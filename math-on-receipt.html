@@ -14,6 +14,33 @@
 <script id="loi-toan">
 'use strict';
 
+/* ================= [1] rng ================= */
+
+function taoRng(hat) {
+  let s = (hat === undefined) ? null : ((hat >>> 0) || 0x9E3779B9);
+  const ke = (s === null)
+    ? Math.random
+    : function () {
+        s ^= s << 13; s >>>= 0;
+        s ^= s >>> 17;
+        s ^= s << 5;  s >>>= 0;
+        return s / 4294967296;
+      };
+  return {
+    ke,
+    nguyen(a, b) { return a + Math.floor(ke() * (b - a + 1)); },
+    chon(mang) { return mang[this.nguyen(0, mang.length - 1)]; },
+    xocXao(mang) {
+      const m = mang.slice();
+      for (let i = m.length - 1; i > 0; i--) {
+        const j = this.nguyen(0, i);
+        const t = m[i]; m[i] = m[j]; m[j] = t;
+      }
+      return m;
+    }
+  };
+}
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
@@ -42,6 +69,86 @@ function chayTatCa(loc) {
 baiKiemTra('khung: bộ chạy hoạt động', () => {
   const loi = [];
   if (1 + 1 !== 2) loi.push('1 + 1 phải bằng 2');
+  return loi;
+});
+
+baiKiemTra('rng: nguyen() nằm trọn trong khoảng và phủ hết khoảng', () => {
+  const loi = [];
+  const r = taoRng(1);
+  const daGap = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const v = r.nguyen(3, 7);
+    if (!Number.isInteger(v)) { loi.push('trả về số không nguyên: ' + v); break; }
+    if (v < 3 || v > 7) { loi.push('trả về ' + v + ' ngoài khoảng [3, 7]'); break; }
+    daGap.add(v);
+  }
+  for (const v of [3, 4, 5, 6, 7]) {
+    if (!daGap.has(v)) loi.push('không bao giờ sinh ra ' + v);
+  }
+  return loi;
+});
+
+baiKiemTra('rng: cùng hạt giống cho cùng dãy số', () => {
+  const loi = [];
+  const a = taoRng(12345);
+  const b = taoRng(12345);
+  for (let i = 0; i < 200; i++) {
+    const x = a.nguyen(0, 1000000);
+    const y = b.nguyen(0, 1000000);
+    if (x !== y) { loi.push('lệch ở bước ' + i + ': ' + x + ' vs ' + y); break; }
+  }
+  return loi;
+});
+
+baiKiemTra('rng: hạt giống khác nhau cho dãy số khác nhau', () => {
+  const loi = [];
+  const a = taoRng(1);
+  const b = taoRng(2);
+  let giong = 0;
+  for (let i = 0; i < 50; i++) {
+    if (a.nguyen(0, 1000000) === b.nguyen(0, 1000000)) giong++;
+  }
+  if (giong > 5) loi.push('hai hạt giống khác nhau cho ' + giong + '/50 giá trị trùng');
+  return loi;
+});
+
+baiKiemTra('rng: hạt giống 0 vẫn chạy được', () => {
+  const loi = [];
+  const r = taoRng(0);
+  const daGap = new Set();
+  for (let i = 0; i < 100; i++) daGap.add(r.nguyen(0, 99));
+  if (daGap.size < 20) loi.push('hạt giống 0 bị kẹt, chỉ sinh ra ' + daGap.size + ' giá trị khác nhau');
+  return loi;
+});
+
+baiKiemTra('rng: chon() luôn trả về phần tử của mảng và phủ hết mảng', () => {
+  const loi = [];
+  const r = taoRng(7);
+  const mang = ['a', 'b', 'c'];
+  const daGap = new Set();
+  for (let i = 0; i < 300; i++) {
+    const v = r.chon(mang);
+    if (!mang.includes(v)) { loi.push('trả về phần tử lạ: ' + v); break; }
+    daGap.add(v);
+  }
+  if (daGap.size !== 3) loi.push('chỉ phủ được ' + daGap.size + '/3 phần tử');
+  return loi;
+});
+
+baiKiemTra('rng: xocXao() giữ nguyên tập phần tử và không sửa mảng gốc', () => {
+  const loi = [];
+  const r = taoRng(9);
+  const goc = [1, 2, 3, 4, 5, 6, 7, 8];
+  const xao = r.xocXao(goc);
+  if (goc.join(',') !== '1,2,3,4,5,6,7,8') loi.push('mảng gốc bị sửa: ' + goc.join(','));
+  if (xao.length !== goc.length) loi.push('độ dài lệch: ' + xao.length);
+  if (xao.slice().sort((x, y) => x - y).join(',') !== '1,2,3,4,5,6,7,8')
+    loi.push('tập phần tử bị đổi: ' + xao.join(','));
+  let coDoiChoIt = false;
+  for (let i = 0; i < 20; i++) {
+    if (taoRng(i + 1).xocXao(goc).join(',') !== goc.join(',')) { coDoiChoIt = true; break; }
+  }
+  if (!coDoiChoIt) loi.push('xocXao không bao giờ đổi thứ tự');
   return loi;
 });
 
