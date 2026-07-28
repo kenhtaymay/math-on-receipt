@@ -103,6 +103,133 @@ function dangKy(bs) {
 function layTheoLop(lop) { return soDangKy.filter(b => b.lop === lop); }
 function layTheoId(id) { return soDangKy.find(b => b.id === id); }
 
+/* ---- Lớp 1 ---- */
+
+dangKy({
+  id: 'l1-cong-pv10', lop: 1, ten: 'Cộng trong phạm vi 10', bienThe: 30,
+  sinh(r) {
+    const a = r.nguyen(1, 9);
+    const b = r.nguyen(1, 10 - a);
+    return {
+      de: { nhan: null, noiDung: [a + ' + ' + b] },
+      dap: a + b,
+      khoa: a + '+' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('+').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 1 || p[1] < 1) return 'toán hạng phải từ 1 trở lên: ' + kq.khoa;
+    if (kq.dap !== p[0] + p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap > 10) return 'đáp án ' + kq.dap + ' vượt phạm vi 10';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l1-tru-pv10', lop: 1, ten: 'Trừ trong phạm vi 10', bienThe: 30,
+  sinh(r) {
+    const a = r.nguyen(2, 10);
+    const b = r.nguyen(1, a);
+    return {
+      de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
+      dap: a - b,
+      khoa: a + '-' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] > 10) return 'số bị trừ ' + p[0] + ' vượt phạm vi 10';
+    if (p[1] < 1) return 'số trừ phải từ 1 trở lên: ' + kq.khoa;
+    if (kq.dap !== p[0] - p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l1-cong-tru-pv20', lop: 1, ten: 'Cộng, trừ trong phạm vi 20', bienThe: 60,
+  sinh(r) {
+    if (r.nguyen(0, 1) === 0) {
+      const a = r.nguyen(1, 19);
+      const b = r.nguyen(1, 20 - a);
+      return {
+        de: { nhan: null, noiDung: [a + ' + ' + b] },
+        dap: a + b, khoa: a + '+' + b
+      };
+    }
+    const a = r.nguyen(2, 20);
+    const b = r.nguyen(1, a);
+    return {
+      de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
+      dap: a - b, khoa: a + '-' + b
+    };
+  },
+  batBien(kq) {
+    const cong = kq.khoa.indexOf('+') >= 0;
+    const p = kq.khoa.split(cong ? '+' : '-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    const mongDoi = cong ? p[0] + p[1] : p[0] - p[1];
+    if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0 || kq.dap > 20) return 'đáp án ' + kq.dap + ' ngoài phạm vi 20';
+    if (p[0] > 20 || p[1] > 20) return 'toán hạng vượt 20: ' + kq.khoa;
+    if (p[1] < 1) return 'toán hạng thứ hai phải từ 1 trở lên: ' + kq.khoa;
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l1-cong-pv100', lop: 1, ten: 'Cộng không nhớ trong phạm vi 100', bienThe: 200,
+  sinh(r) {
+    const dv1 = r.nguyen(0, 9);
+    const dv2 = r.nguyen(0, 9 - dv1);
+    const ch1 = r.nguyen(1, 8);
+    const ch2 = r.nguyen(1, 9 - ch1);
+    const a = ch1 * 10 + dv1;
+    const b = ch2 * 10 + dv2;
+    return {
+      de: { nhan: null, noiDung: [a + ' + ' + b] },
+      dap: a + b, khoa: a + '+' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('+').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (soHoc.coNho(p[0], p[1])) return kq.khoa + ' là phép cộng CÓ nhớ';
+    if (p[0] < 10 || p[1] < 10) return 'cả hai toán hạng phải có hai chữ số: ' + kq.khoa;
+    if (kq.dap !== p[0] + p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap > 99) return 'đáp án ' + kq.dap + ' vượt 99';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l1-tru-pv100', lop: 1, ten: 'Trừ không nhớ trong phạm vi 100', bienThe: 200,
+  sinh(r) {
+    const ch1 = r.nguyen(2, 9);
+    const dv1 = r.nguyen(0, 9);
+    const ch2 = r.nguyen(1, ch1);
+    const dv2 = r.nguyen(0, dv1);
+    const a = ch1 * 10 + dv1;
+    const b = ch2 * 10 + dv2;
+    return {
+      de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
+      dap: a - b, khoa: a + '-' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (soHoc.coMuon(p[0], p[1])) return kq.khoa + ' là phép trừ PHẢI mượn';
+    if (p[0] < 10 || p[1] < 10) return 'cả hai toán hạng phải có hai chữ số: ' + kq.khoa;
+    if (p[0] > 99) return 'số bị trừ ' + p[0] + ' vượt 99';
+    if (kq.dap !== p[0] - p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    return true;
+  }
+});
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
