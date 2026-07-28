@@ -1968,7 +1968,7 @@ git commit -m "Thêm bộ chọn đề: phân bổ đều, chống trùng, xử 
 ### Task 10: Khối [5] render — dựng DOM từ giá trị có cấu trúc
 
 **Files:**
-- Modify: `math-on-receipt.html` — thêm khối `[5]` giữa khối `[4]` và `[6]`, mở rộng khối `[7]`
+- Modify: `math-on-receipt.html` — thêm khối `[5]` giữa khối `[4]` và `[7]`, mở rộng khối `[7]`
 
 **Interfaces:**
 - Consumes: `chuoiHoa`
