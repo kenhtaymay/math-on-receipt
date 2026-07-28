@@ -91,6 +91,18 @@ function chuoiHoa(pt) {
   throw new Error('Không chuyển được thành chuỗi: ' + JSON.stringify(pt));
 }
 
+/* ================= [4] boSinh ================= */
+
+const soDangKy = [];
+
+function dangKy(bs) {
+  if (soDangKy.some(x => x.id === bs.id)) throw new Error('Trùng mã bộ sinh: ' + bs.id);
+  soDangKy.push(bs);
+}
+
+function layTheoLop(lop) { return soDangKy.filter(b => b.lop === lop); }
+function layTheoId(id) { return soDangKy.find(b => b.id === id); }
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
@@ -114,6 +126,80 @@ function chayTatCa(loc) {
     else hong.push({ ten: b.ten, chiTiet });
   }
   return { tong: chon.length, dat, hong };
+}
+
+const SO_CA_MAC_DINH = 1000;
+const TOI_DA_LOI_BAO = 20;
+
+function quetBoSinh(bs, soCa) {
+  if (soCa === undefined) soCa = SO_CA_MAC_DINH;
+  const loi = [];
+  const khoaDaGap = new Set();
+
+  for (let i = 0; i < soCa; i++) {
+    if (loi.length >= TOI_DA_LOI_BAO) { loi.push('… bỏ qua các lỗi còn lại'); break; }
+
+    const nhan = 'hạt ' + (i + 1) + ': ';
+    let kq;
+    try {
+      kq = bs.sinh(taoRng(i + 1));
+    } catch (e) {
+      loi.push(nhan + 'ném lỗi — ' + (e && e.message ? e.message : e));
+      continue;
+    }
+
+    if (!kq || typeof kq !== 'object') { loi.push(nhan + 'sinh() không trả về đối tượng'); continue; }
+    if (!kq.de || !Array.isArray(kq.de.noiDung) || kq.de.noiDung.length === 0) loi.push(nhan + 'đề rỗng');
+    if (typeof kq.khoa !== 'string' || kq.khoa === '') loi.push(nhan + 'khóa rỗng');
+    if (kq.dap === undefined || kq.dap === null) loi.push(nhan + 'thiếu đáp án');
+    if (typeof kq.dap === 'number' && !Number.isFinite(kq.dap)) loi.push(nhan + 'đáp án không hữu hạn (' + kq.dap + ')');
+
+    if (typeof kq.ktra === 'function') {
+      let ok;
+      try { ok = kq.ktra(kq.dap); } catch (e) { ok = 'ném lỗi: ' + e.message; }
+      if (ok !== true) loi.push(nhan + 'kiểm tra ngược thất bại — ' + kq.khoa);
+    }
+
+    if (typeof bs.batBien === 'function') {
+      let bb;
+      try { bb = bs.batBien(kq); } catch (e) { bb = 'batBien ném lỗi: ' + e.message; }
+      if (bb !== true) loi.push(nhan + bb + ' — ' + kq.khoa);
+    }
+
+    if (typeof kq.khoa === 'string' && kq.khoa !== '') khoaDaGap.add(kq.khoa);
+  }
+
+  return { loi, soKhoaKhacNhau: khoaDaGap.size };
+}
+
+function dangKyKiemTraChoMoiBoSinh() {
+  for (const bs of soDangKy) {
+    baiKiemTra(bs.id + ': bất biến qua ' + SO_CA_MAC_DINH + ' ca', (function (bs) {
+      return function () { return quetBoSinh(bs).loi; };
+    })(bs));
+
+    baiKiemTra(bs.id + ': đủ biến thể', (function (bs) {
+      return function () {
+        const kq = quetBoSinh(bs);
+        if (kq.soKhoaKhacNhau < bs.bienThe) {
+          return ['chỉ sinh được ' + kq.soKhoaKhacNhau + ' đề khác nhau, cần ít nhất ' + bs.bienThe];
+        }
+        return [];
+      };
+    })(bs));
+
+    baiKiemTra(bs.id + ': cùng hạt giống cho cùng đề', (function (bs) {
+      return function () {
+        const loi = [];
+        for (const hat of [1, 2, 3, 42, 999]) {
+          const a = bs.sinh(taoRng(hat));
+          const b = bs.sinh(taoRng(hat));
+          if (a.khoa !== b.khoa) loi.push('hạt ' + hat + ': ' + a.khoa + ' vs ' + b.khoa);
+        }
+        return loi;
+      };
+    })(bs));
+  }
 }
 
 baiKiemTra('khung: bộ chạy hoạt động', () => {
@@ -307,7 +393,90 @@ baiKiemTra('chuoiHoa: xử lý chuỗi, số và thương-dư', () => {
   return loi;
 });
 
-globalThis.__MOR__ = { baiKiemTra, chayTatCa };
+baiKiemTra('sổ đăng ký: từ chối id trùng', () => {
+  const loi = [];
+  const mau = { id: 'thu-trung', lop: 1, ten: 'Thử', bienThe: 1, sinh: () => ({ de: { nhan: null, noiDung: ['1'] }, dap: 1, khoa: '1' }) };
+  let daNem = false;
+  try {
+    dangKy(mau);
+    try { dangKy(mau); } catch (e) { daNem = true; }
+  } finally {
+    const chiSo = soDangKy.findIndex(b => b.id === 'thu-trung');
+    if (chiSo >= 0) soDangKy.splice(chiSo, 1);
+  }
+  if (!daNem) loi.push('đăng ký trùng id mà không ném lỗi');
+  return loi;
+});
+
+baiKiemTra('quetBoSinh: đối chứng âm — bắt được bộ sinh vi phạm bất biến', () => {
+  const loi = [];
+  const boSinhSai = {
+    id: 'doi-chung-am-1', lop: 1, ten: 'Đối chứng âm', bienThe: 1,
+    sinh(r) {
+      const a = r.nguyen(1, 9);
+      return { de: { nhan: null, noiDung: [a + ' + 1'] }, dap: a + 999, khoa: a + '+1', ktra: d => d === a + 1 };
+    },
+    batBien(kq) { return kq.dap <= 10 ? true : 'đáp án ' + kq.dap + ' vượt 10'; }
+  };
+  const kq = quetBoSinh(boSinhSai, 20);
+  if (kq.loi.length === 0) loi.push('không bắt được bộ sinh có đáp án sai');
+  const coLoiKtra = kq.loi.some(x => x.indexOf('kiểm tra ngược') >= 0);
+  const coLoiBatBien = kq.loi.some(x => x.indexOf('vượt 10') >= 0);
+  if (!coLoiKtra) loi.push('không báo lỗi kiểm tra ngược');
+  if (!coLoiBatBien) loi.push('không báo lỗi bất biến');
+  return loi;
+});
+
+baiKiemTra('quetBoSinh: đối chứng âm — bắt được bộ sinh ném lỗi', () => {
+  const loi = [];
+  const boSinhNem = {
+    id: 'doi-chung-am-2', lop: 1, ten: 'Đối chứng ném', bienThe: 1,
+    sinh() { throw new Error('cố tình hỏng'); }
+  };
+  const kq = quetBoSinh(boSinhNem, 5);
+  if (!kq.loi.some(x => x.indexOf('cố tình hỏng') >= 0)) loi.push('không bắt được bộ sinh ném lỗi');
+  return loi;
+});
+
+baiKiemTra('quetBoSinh: đối chứng âm — bắt được đề rỗng và khóa rỗng', () => {
+  const loi = [];
+  const kq = quetBoSinh({
+    id: 'doi-chung-am-3', lop: 1, ten: 'Đối chứng rỗng', bienThe: 1,
+    sinh() { return { de: { nhan: null, noiDung: [] }, dap: 1, khoa: '' }; }
+  }, 3);
+  if (!kq.loi.some(x => x.indexOf('đề rỗng') >= 0)) loi.push('không bắt được đề rỗng');
+  if (!kq.loi.some(x => x.indexOf('khóa rỗng') >= 0)) loi.push('không bắt được khóa rỗng');
+  return loi;
+});
+
+baiKiemTra('quetBoSinh: đối chứng âm — bắt được đáp án không hữu hạn', () => {
+  const loi = [];
+  const kq = quetBoSinh({
+    id: 'doi-chung-am-4', lop: 1, ten: 'Đối chứng NaN', bienThe: 1,
+    sinh() { return { de: { nhan: null, noiDung: ['x'] }, dap: NaN, khoa: 'x' }; }
+  }, 3);
+  if (!kq.loi.some(x => x.indexOf('không hữu hạn') >= 0)) loi.push('không bắt được đáp án NaN');
+  return loi;
+});
+
+baiKiemTra('quetBoSinh: chấp nhận bộ sinh đúng', () => {
+  const loi = [];
+  const kq = quetBoSinh({
+    id: 'doi-chung-duong', lop: 1, ten: 'Đối chứng dương', bienThe: 1,
+    sinh(r) {
+      const a = r.nguyen(1, 9), b = r.nguyen(1, 10 - a);
+      return { de: { nhan: null, noiDung: [a + ' + ' + b] }, dap: a + b, khoa: a + '+' + b, ktra: d => d === a + b };
+    },
+    batBien(kq) { return kq.dap <= 10 ? true : 'vượt 10'; }
+  }, 200);
+  if (kq.loi.length > 0) loi.push('báo lỗi oan: ' + kq.loi.join(' | '));
+  if (kq.soKhoaKhacNhau < 20) loi.push('đếm biến thể sai: ' + kq.soKhoaKhacNhau);
+  return loi;
+});
+
+dangKyKiemTraChoMoiBoSinh();
+
+globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, baiKiemTra, chayTatCa };
 </script>
 </body>
 </html>
