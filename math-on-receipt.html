@@ -734,6 +734,56 @@ function chonDe(camNhap) {
   return { bai: bai, canhBao: canhBao };
 }
 
+/* ================= [5] render ================= */
+
+function dungPhanTu(pt) {
+  return document.createTextNode(chuoiHoa(pt));
+}
+
+function dungDe(de) {
+  const goc = document.createElement('div');
+  goc.className = 'noi-dung-de';
+  if (de.nhan) {
+    const n = document.createElement('div');
+    n.className = 'nhan-de';
+    n.textContent = de.nhan;
+    goc.appendChild(n);
+  }
+  for (const pt of de.noiDung) {
+    const d = document.createElement('div');
+    d.className = 'dong-de';
+    d.appendChild(dungPhanTu(pt));
+    goc.appendChild(d);
+  }
+  return goc;
+}
+
+function dungBai(stt, muc, soDong) {
+  const goc = document.createElement('div');
+  goc.className = 'bai';
+
+  const dau = document.createElement('div');
+  dau.className = 'so-thu-tu';
+  dau.textContent = stt + ')';
+  goc.appendChild(dau);
+
+  goc.appendChild(dungDe(muc.kq.de));
+
+  for (let i = 0; i < soDong; i++) {
+    const dk = document.createElement('div');
+    dk.className = 'dong-ke';
+    goc.appendChild(dk);
+  }
+  return goc;
+}
+
+function dungDapAn(stt, muc) {
+  const d = document.createElement('div');
+  d.className = 'dong-dap-an';
+  d.textContent = stt + ')  ' + chuoiHoa(muc.kq.dap);
+  return d;
+}
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
@@ -1208,7 +1258,36 @@ baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo
 
 dangKyKiemTraChoMoiBoSinh();
 
-globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, baiKiemTra, chayTatCa };
+baiKiemTra('render: chuoiHoa dựng được mọi phần tử của cả 22 bộ sinh', () => {
+  const loi = [];
+  for (const bs of soDangKy) {
+    for (let i = 0; i < 100; i++) {
+      const kq = bs.sinh(taoRng(i + 1));
+      try {
+        for (const pt of kq.de.noiDung) {
+          const s = chuoiHoa(pt);
+          if (typeof s !== 'string' || s === '') throw new Error('phần tử đề cho ra chuỗi rỗng');
+        }
+        const sd = chuoiHoa(kq.dap);
+        if (typeof sd !== 'string' || sd === '') throw new Error('đáp án cho ra chuỗi rỗng');
+      } catch (e) {
+        loi.push(bs.id + ' hạt ' + (i + 1) + ': ' + e.message);
+        break;
+      }
+    }
+  }
+  return loi;
+});
+
+baiKiemTra('render: khối [5] đã được khai báo', () => {
+  const loi = [];
+  for (const ten of ['dungPhanTu', 'dungDe', 'dungBai', 'dungDapAn']) {
+    if (typeof globalThis.__MOR__[ten] !== 'function') loi.push('thiếu hàm ' + ten);
+  }
+  return loi;
+});
+
+globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, dungPhanTu, dungDe, dungBai, dungDapAn, baiKiemTra, chayTatCa };
 </script>
 </body>
 </html>
