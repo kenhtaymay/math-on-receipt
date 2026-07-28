@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toán trên giấy in nhiệt</title>
 <style>
+/* Nếu máy in cắt mất mép giấy, giảm --kho-in (ví dụ 44mm).
+   Nếu chữ quá nhỏ hoặc quá to, chỉnh --co-chu.
+   Hai biến này là chỗ duy nhất cần sửa để hợp với từng máy in. */
 :root { --kho-in: 48mm; --co-chu: 11px; }
 body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.5; }
 h1 { font-size: 1.25rem; margin: 0 0 16px; }
@@ -30,6 +33,29 @@ input[type="number"] { width: 5em; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
 @media (max-width: 700px) { #ket-qua { flex-direction: column; } }
+
+@media print {
+  @page { size: 58mm auto; margin: 0; }
+
+  html, body { margin: 0; padding: 0; background: #fff; }
+  h1 { display: none; }
+  .khong-in { display: none !important; }
+
+  #ket-qua { display: block; margin: 0; gap: 0; }
+  #cot-de { flex: none; min-width: 0; }
+
+  #to-de {
+    width: var(--kho-in);
+    margin: 0 auto;
+    border: none;
+    padding: 3mm 0 8mm;
+    color: #000;
+    font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace;
+  }
+
+  .bai { break-inside: avoid; page-break-inside: avoid; }
+  .dong-ke { border-bottom: 1px solid #000; height: 5mm; }
+}
 </style>
 </head>
 <body>
