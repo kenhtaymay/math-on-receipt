@@ -1693,11 +1693,18 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
   },
 ```
 
-`l3-chia-co-du` — số dư luôn nằm trong khoảng 1 đến `b − 1`, nên không bao giờ rơi vào phép chia hết:
+`l3-chia-co-du` — số dư luôn nằm trong khoảng 1 đến `b − 1`, nên không bao giờ rơi vào phép chia hết.
+Khoảng của thương được tính **theo số chia** chứ không cố định, để số bị chia luôn có 2–3 chữ số:
+cận dưới `ceil(9 / b)` đẩy số bị chia lên ít nhất 10, cận trên `floor((1000 − b) / b)` giữ nó dưới 1000.
+
+Một khoảng cố định `2..99` **không dùng được** ở đây: với `b = 2, thuong = 2, du = 1` thì số bị chia
+chỉ bằng 5, vi phạm chính điều kiện 2–3 chữ số mà `batBien` kiểm. Có sáu tổ hợp rơi vào bẫy này
+(`2×2+1`, `2×3+1`, `2×4+1`, `3×2+1`, `3×3+1`, `4×2+1`).
+
 ```js
   sinh(r) {
     const b = r.nguyen(2, 9);
-    const thuong = r.nguyen(2, 99);
+    const thuong = r.nguyen(Math.ceil(9 / b), Math.floor((1000 - b) / b));
     const du = r.nguyen(1, b - 1);
     const a = b * thuong + du;
     return {
