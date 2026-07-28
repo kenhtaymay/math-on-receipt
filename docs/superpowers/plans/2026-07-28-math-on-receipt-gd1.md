@@ -273,6 +273,35 @@ baiKiemTra('rng: hạt giống 0 vẫn chạy được', () => {
   return loi;
 });
 
+baiKiemTra('rng: rút đầu tiên từ các hạt giống liên tiếp phải phân bố đều', () => {
+  const loi = [];
+  const dem = {};
+  for (let hat = 1; hat <= 1000; hat++) {
+    const v = taoRng(hat).nguyen(1, 9);
+    dem[v] = (dem[v] || 0) + 1;
+  }
+  const soGiaTri = Object.keys(dem).length;
+  if (soGiaTri < 9) loi.push('rút đầu tiên chỉ phủ được ' + soGiaTri + '/9 giá trị');
+  for (const v of Object.keys(dem)) {
+    if (dem[v] > 250) loi.push('giá trị ' + v + ' chiếm ' + dem[v] + '/1000 rút đầu tiên, ngưỡng là 250');
+  }
+  return loi;
+});
+
+baiKiemTra('rng: rút đầu tiên phải đổi được cả hai nhánh của nguyen(0, 1)', () => {
+  const loi = [];
+  let so0 = 0, so1 = 0;
+  for (let hat = 1; hat <= 2000; hat++) {
+    if (taoRng(hat).nguyen(0, 1) === 0) so0++; else so1++;
+  }
+  if (so0 === 0 || so1 === 0) {
+    loi.push('rút đầu tiên luôn cho cùng một nhánh: ' + so0 + ' số 0, ' + so1 + ' số 1');
+  } else if (so0 < 700 || so1 < 700) {
+    loi.push('hai nhánh lệch nặng: ' + so0 + ' số 0, ' + so1 + ' số 1 — mỗi bên cần ít nhất 700/2000');
+  }
+  return loi;
+});
+
 baiKiemTra('rng: chon() luôn trả về phần tử của mảng và phủ hết mảng', () => {
   const loi = [];
   const r = taoRng(7);
@@ -309,7 +338,13 @@ baiKiemTra('rng: xocXao() giữ nguyên tập phần tử và không sửa mản
 
 Chạy: `node chay-test.js rng:`
 
-Kỳ vọng: cả 6 bài đều HỎNG với thông báo `ném lỗi: ReferenceError: taoRng is not defined`.
+Kỳ vọng: cả 8 bài đều HỎNG với thông báo `ném lỗi: ReferenceError: taoRng is not defined`.
+
+Hai bài cuối — `rút đầu tiên ... phân bố đều` và `rút đầu tiên ... cả hai nhánh` — là bài chống tái
+phát, đừng bỏ. Sáu bài đầu đều rút **nhiều lần từ ít hạt giống**, nên không bài nào thấy được lỗi
+tương quan hạt giống. Hai bài này làm ngược lại: rút **đúng một lần từ rất nhiều hạt giống liên
+tiếp** — đúng cách mà 22 bộ sinh đề ở Task 5–8 sẽ dùng. Một bản cài đặt trộn chậm sẽ đạt sáu bài đầu
+và trượt thẳng hai bài này.
 
 - [ ] **Step 3: Viết phần cài đặt tối thiểu**
 
@@ -319,14 +354,14 @@ Thêm khối `[1]` vào `math-on-receipt.html`, đặt ngay sau `'use strict';` 
 /* ================= [1] rng ================= */
 
 function taoRng(hat) {
-  let s = (hat === undefined) ? null : ((hat >>> 0) || 0x9E3779B9);
-  const ke = (s === null)
+  let s = hat >>> 0;
+  const ke = (hat === undefined)
     ? Math.random
     : function () {
-        s ^= s << 13; s >>>= 0;
-        s ^= s >>> 17;
-        s ^= s << 5;  s >>>= 0;
-        return s / 4294967296;
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
   return {
     ke,
@@ -344,13 +379,26 @@ function taoRng(hat) {
 }
 ```
 
-Ghi chú về `(hat >>> 0) || 0x9E3779B9`: thuật toán xorshift kẹt vĩnh viễn ở 0, nên hạt giống 0 được thay bằng một hằng số khác 0. Đây chính là điều bài kiểm tra `hạt giống 0 vẫn chạy được` bắt.
+**Vì sao mulberry32 chứ không phải xorshift.** Cách dùng của dự án này rất đặc thù: mỗi ca kiểm tra
+tạo một bộ sinh mới bằng `taoRng(i + 1)` rồi chỉ đọc vài rút **đầu tiên**. Xorshift cần chạy vài vòng
+mới trộn đủ, nên với hạt giống nhỏ liên tiếp, rút đầu tiên của nó gần như tỉ lệ thuận với hạt giống.
+Đo thực tế trên bản xorshift: `nguyen(1, 9)` trả về `1` ở cả **1000/1000** hạt giống, và `nguyen(0, 1)`
+trả về `0` ở cả **2000/2000** hạt giống. Bộ sinh đề nào chọn nhánh bằng `r.nguyen(0, 1)` — như
+`l1-cong-tru-pv20` và `l2-cong-tru-1000` — sẽ chỉ chạy đúng một nhánh trong toàn bộ đợt quét, biến
+1000 ca kiểm tra thành vô nghĩa.
+
+mulberry32 trộn bằng phép nhân 32 bit ngay bên trong mỗi lần gọi nên không có giai đoạn khởi động
+nguội. Nó cũng không kẹt ở trạng thái 0, nên hạt giống 0 là một hạt giống bình thường, không cần
+thay bằng hằng số nào — đó là lý do dòng đầu rút gọn còn `let s = hat >>> 0;`.
+
+`Math.imul` là phép nhân số nguyên 32 bit của JavaScript. **Không thay nó bằng `*`** — phép nhân
+thường mất chữ số ở dải trên và phá luôn tính chất trộn của thuật toán.
 
 - [ ] **Step 4: Chạy test để xác nhận nó đạt**
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `7/7 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `9/9 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -519,7 +567,7 @@ Ghi chú về `coNho`: hàm chỉ xét tổng thô của từng cột, không c�
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `12/12 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `14/14 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -789,7 +837,7 @@ globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, la
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `18/18 bài kiểm tra đạt`, mã thoát 0. Chưa có bộ sinh thật nào nên `dangKyKiemTraChoMoiBoSinh` chưa thêm bài nào.
+Kỳ vọng: `20/20 bài kiểm tra đạt`, mã thoát 0. Chưa có bộ sinh thật nào nên `dangKyKiemTraChoMoiBoSinh` chưa thêm bài nào.
 
 - [ ] **Step 5: Commit**
 
@@ -1000,7 +1048,7 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `33/33 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `35/35 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1123,7 +1171,7 @@ function taoSoSanh(r, min, max) {
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `39/39 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `41/41 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1407,7 +1455,7 @@ function taoBangChia(r, cacBang, nMin, nMax) {
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `60/60 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `62/62 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1666,7 +1714,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `84/84 bài kiểm tra đạt`, mã thoát 0. Tính ra: 12 bài khung + 6 bài sổ đăng ký và đối chứng + 22 bộ sinh × 3 bài = 84.
+Kỳ vọng: `86/86 bài kiểm tra đạt`, mã thoát 0. Tính ra: 14 bài khung + 6 bài sổ đăng ký và đối chứng + 22 bộ sinh × 3 bài = 86.
 
 - [ ] **Step 5: Kiểm tra đủ 22 bộ sinh đã đăng ký**
 
@@ -1857,7 +1905,7 @@ globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, la
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `92/92 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `94/94 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1992,7 +2040,7 @@ Bốn hàm này gọi `document`, nhưng chỉ gọi **khi được thực thi**
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `94/94 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `96/96 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -2283,7 +2331,7 @@ globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, la
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `97/97 bài kiểm tra đạt`, mã thoát 0. Không có lỗi `document is not defined` — nếu có, nghĩa là `khoiDongGiaoDien()` đang bị gọi mà thiếu hàng rào `typeof document !== 'undefined'`.
+Kỳ vọng: `99/99 bài kiểm tra đạt`, mã thoát 0. Không có lỗi `document is not defined` — nếu có, nghĩa là `khoiDongGiaoDien()` đang bị gọi mà thiếu hàng rào `typeof document !== 'undefined'`.
 
 - [ ] **Step 6: Kiểm tra bằng tay trong trình duyệt**
 
@@ -2398,7 +2446,7 @@ Thêm bình luận ngay phía trên dòng `:root` trong thẻ `<style>`:
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `97/97 bài kiểm tra đạt`.
+Kỳ vọng: `99/99 bài kiểm tra đạt`.
 
 ```bash
 git add math-on-receipt.html
@@ -2562,13 +2610,13 @@ Phép đo khổ giấy **không** được đăng ký ở chế độ Node, vì 
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `97/97 bài kiểm tra đạt`, mã thoát 0. Con số vẫn là 97 chứ không phải 119 — đúng như thiết kế, 22 bài đo khổ giấy chỉ chạy trong trình duyệt.
+Kỳ vọng: `99/99 bài kiểm tra đạt`, mã thoát 0. Con số vẫn là 99 chứ không phải 121 — đúng như thiết kế, 22 bài đo khổ giấy chỉ chạy trong trình duyệt.
 
 - [ ] **Step 5: Chạy trang tự kiểm tra trong trình duyệt**
 
 Mở `math-on-receipt.html?test=1`.
 
-Kỳ vọng: trang hiện danh sách **119 bài** (97 bài của Node cộng 22 bài đo khổ giấy), chạy hết trong vài giây với thanh tiến độ nhích dần, và kết thúc bằng dòng xanh `TẤT CẢ 119 BÀI ĐỀU ĐẠT`.
+Kỳ vọng: trang hiện danh sách **121 bài** (99 bài của Node cộng 22 bài đo khổ giấy), chạy hết trong vài giây với thanh tiến độ nhích dần, và kết thúc bằng dòng xanh `TẤT CẢ 121 BÀI ĐỀU ĐẠT`.
 
 Nếu có bài `vừa khổ giấy 58mm` bị hỏng, thông báo sẽ chỉ đúng bộ sinh và hạt giống gây tràn. Cách xử lý: rút gọn đề bài của bộ sinh đó, hoặc tách nhãn xuống dòng riêng, chứ **không** nới `--kho-in` — vì con số 48mm là giới hạn vật lý của máy in.
 
@@ -2592,8 +2640,8 @@ Chạy hết bảy mục dưới đây trước khi coi giai đoạn là xong.
 | # | Việc cần làm | Kết quả phải đạt |
 |---|---|---|
 | 1 | Nhấp đúp `math-on-receipt.html` | Trang hiện đầy đủ, không cần máy chủ, không cần mạng, bảng điều khiển trình duyệt sạch lỗi |
-| 2 | `node chay-test.js` | `97/97 bài kiểm tra đạt`, mã thoát 0 |
-| 3 | Mở `math-on-receipt.html?test=1` | `TẤT CẢ 119 BÀI ĐỀU ĐẠT` |
+| 2 | `node chay-test.js` | `99/99 bài kiểm tra đạt`, mã thoát 0 |
+| 3 | Mở `math-on-receipt.html?test=1` | `TẤT CẢ 121 BÀI ĐỀU ĐẠT` |
 | 4 | Chọn từng lớp 1, 2, 3 rồi Tạo đề | Đề và đáp án hiện đúng, số dòng kẻ mặc định lần lượt là 3, 3, 6 |
 | 5 | Bấm In đề, xem bản xem trước | Chỉ có câu hỏi; **không có đáp án**, không có form, rộng đúng 48mm |
 | 6 | Xóa `chay-test.js` rồi mở lại trang | Ứng dụng vẫn chạy đầy đủ (rồi khôi phục lại file) |
