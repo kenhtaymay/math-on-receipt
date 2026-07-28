@@ -559,15 +559,30 @@ Task này dựng bộ máy sẽ kiểm tra toàn bộ 22 bộ sinh ở các task
     return {
       de: { nhan: null, noiDung: ['3 + 5'] },  // nhan là dòng nhãn hoặc null
       dap: 8,                                   // đáp án, số hoặc đối tượng có .kieu
-      khoa: '3+5',                              // khóa so trùng trong cùng một tờ đề
-      ktra(dap) { return dap === 8; }            // kiểm tra ngược, trả về đúng true
+      khoa: '3+5'                               // khóa so trùng trong cùng một tờ đề
     };
   },
-  batBien(kq) {               // tùy chọn; trả true, hoặc chuỗi mô tả vi phạm
+  batBien(kq) {               // trả true, hoặc chuỗi mô tả vi phạm
     return true;
   }
 }
 ```
+
+**Về trường `ktra` — quan trọng, đọc kỹ trước khi viết bộ sinh.** Khung `quetBoSinh` có hỗ trợ một
+trường `ktra(dap)` tùy chọn trong đối tượng mà `sinh` trả về, nhưng **không bộ sinh nào của Giai đoạn 1
+được có nó**. Lý do: mọi bộ sinh ở đây đều dựng đề **ngược từ đáp án** — chẳng hạn `l3-chia-co-du`
+tính `a = b × thương + dư` rồi mới hỏi `a : b`. Viết `ktra` kiểm tra `thương × b + dư === a` chỉ là
+chép lại chính phép dựng đó, nên nó không bao giờ có thể sai. Một khẳng định không bao giờ sai được
+là một khẳng định vô giá trị.
+
+Việc kiểm tra ở Giai đoạn 1 do **`batBien` đảm nhiệm**: nó tách lại các toán hạng từ chuỗi `khoa` —
+một cách biểu diễn khác — rồi mới đối chiếu với `dap`. Nhờ đi qua vòng chuyển đổi đó, nó bắt được
+lớp lỗi mà `ktra` không bắt được: `khoa` dựng từ nhầm biến, `de` và `dap` lệch nhau, toán hạng rơi
+ra ngoài phạm vi của lớp.
+
+Cơ chế `ktra` vẫn được giữ trong khung, và các đối chứng âm dưới đây vẫn kiểm tra nó, vì từ Giai đoạn 4
+trở đi sẽ có đường kiểm tra độc lập thật — ví dụ thế 5 giá trị `x` ngẫu nhiên vào hai vế của một
+hằng đẳng thức đã khai triển.
 
 - [ ] **Step 1: Viết bài kiểm tra sẽ hỏng**
 
@@ -577,12 +592,15 @@ Thêm vào khối `[7]`:
 baiKiemTra('sổ đăng ký: từ chối id trùng', () => {
   const loi = [];
   const mau = { id: 'thu-trung', lop: 1, ten: 'Thử', bienThe: 1, sinh: () => ({ de: { nhan: null, noiDung: ['1'] }, dap: 1, khoa: '1' }) };
-  dangKy(mau);
   let daNem = false;
-  try { dangKy(mau); } catch (e) { daNem = true; }
+  try {
+    dangKy(mau);
+    try { dangKy(mau); } catch (e) { daNem = true; }
+  } finally {
+    const chiSo = soDangKy.findIndex(b => b.id === 'thu-trung');
+    if (chiSo >= 0) soDangKy.splice(chiSo, 1);
+  }
   if (!daNem) loi.push('đăng ký trùng id mà không ném lỗi');
-  const chiSo = soDangKy.findIndex(b => b.id === 'thu-trung');
-  if (chiSo >= 0) soDangKy.splice(chiSo, 1);
   return loi;
 });
 
@@ -793,6 +811,10 @@ Từ Task 5 trở đi, mọi bộ sinh đều đi theo đúng một nhịp:
 
 `batBien` chính là phần đặc tả được viết trước. Đây là lý do nhịp này là TDD thật chứ không phải viết code rồi bọc test sau.
 
+**Không bộ sinh nào ở Giai đoạn 1 có trường `ktra`** — lý do đã giải thích ở Task 4. Nếu bạn thấy mình
+sắp viết một `ktra` tính lại đúng biểu thức vừa dùng để dựng đề, đừng viết: hãy chuyển phép kiểm tra
+đó vào `batBien`, nơi nó tách lại toán hạng từ `khoa` và vì thế mới có khả năng phát hiện sai.
+
 Toàn bộ mã ở Task 5–8 được đặt trong khối `[4]`, phía dưới hàm `layTheoId`.
 
 ---
@@ -904,8 +926,7 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
     return {
       de: { nhan: null, noiDung: [a + ' + ' + b] },
       dap: a + b,
-      khoa: a + '+' + b,
-      ktra(d) { return d === a + b; }
+      khoa: a + '+' + b
     };
   },
 ```
@@ -918,8 +939,7 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
       dap: a - b,
-      khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      khoa: a + '-' + b
     };
   },
 ```
@@ -932,16 +952,14 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
       const b = r.nguyen(1, 20 - a);
       return {
         de: { nhan: null, noiDung: [a + ' + ' + b] },
-        dap: a + b, khoa: a + '+' + b,
-        ktra(d) { return d === a + b; }
+        dap: a + b, khoa: a + '+' + b
       };
     }
     const a = r.nguyen(2, 20);
     const b = r.nguyen(1, a);
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
-      dap: a - b, khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      dap: a - b, khoa: a + '-' + b
     };
   },
 ```
@@ -957,8 +975,7 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
     const b = ch2 * 10 + dv2;
     return {
       de: { nhan: null, noiDung: [a + ' + ' + b] },
-      dap: a + b, khoa: a + '+' + b,
-      ktra(d) { return d === a + b; }
+      dap: a + b, khoa: a + '+' + b
     };
   },
 ```
@@ -974,8 +991,7 @@ Thay từng thân `sinh(r) { throw new Error('chưa làm'); }` bằng mã dướ
     const b = ch2 * 10 + dv2;
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
-      dap: a - b, khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      dap: a - b, khoa: a + '-' + b
     };
   },
 ```
@@ -1004,23 +1020,35 @@ Hai dạng này khác các dạng trước ở chỗ đáp án không phải k�
 
 **Interfaces:**
 - Consumes: `dangKy`, `dinhDangSo`
-- Produces: các bộ sinh mang id `l1-so-sanh`, `l1-dien-so`
+- Produces:
+  - các bộ sinh mang id `l1-so-sanh`, `l1-dien-so`
+  - `taoSoSanh(r, min, max)` → `{de, dap, khoa}` — hàm dùng chung, Task 7 gọi lại với khoảng 100..1000
+  - `batBienSoSanh(kq, min, max)` → `true | string` — hàm dùng chung, Task 7 gọi lại
 
 - [ ] **Step 1: Viết đặc tả dưới dạng bất biến, thân hàm để trống**
 
 ```js
+/* ---- Hàm dùng chung: dạng so sánh hai số ---- */
+/* Lớp 2 sẽ dùng lại cặp hàm này với khoảng số khác, xem Task 7. */
+
+function batBienSoSanh(kq, min, max) {
+  if (['<', '>', '='].indexOf(kq.dap) < 0) {
+    return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
+  }
+  const p = kq.khoa.replace('ss:', '').split('?').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  if (p[0] < min || p[0] > max || p[1] < min || p[1] > max) {
+    return 'số ngoài khoảng ' + min + '..' + max + ': ' + kq.khoa;
+  }
+  const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
+  if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
+  return true;
+}
+
 dangKy({
   id: 'l1-so-sanh', lop: 1, ten: 'So sánh số trong phạm vi 100', bienThe: 300,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
-    const p = kq.khoa.replace('ss:', '').split('?').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[0] < 1 || p[0] > 100 || p[1] < 1 || p[1] > 100) return 'số ngoài phạm vi 100: ' + kq.khoa;
-    const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
-    if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
-    return true;
-  }
+  batBien(kq) { return batBienSoSanh(kq, 1, 100); }
 });
 
 dangKy({
@@ -1050,22 +1078,27 @@ Kỳ vọng: mỗi lệnh cho 3 bài HỎNG với `ném lỗi — chưa làm`.
 
 - [ ] **Step 3: Viết thân hàm sinh**
 
-`l1-so-sanh` — một phần năm số ca cho hai số bằng nhau, để dấu `=` cũng xuất hiện thường xuyên:
+Trước tiên thêm hàm sinh dùng chung, đặt ngay dưới `batBienSoSanh`. Cứ một phần năm số ca cho hai
+số bằng nhau, để dấu `=` cũng xuất hiện thường xuyên chứ không hiếm như khi bốc hai số độc lập:
+
 ```js
-  sinh(r) {
-    const a = r.nguyen(1, 100);
-    const b = (r.nguyen(0, 4) === 0) ? a : r.nguyen(1, 100);
-    const dap = a > b ? '>' : (a < b ? '<' : '=');
-    return {
-      de: {
-        nhan: 'Điền dấu >, < hoặc =',
-        noiDung: [dinhDangSo(a) + '  ....  ' + dinhDangSo(b)]
-      },
-      dap: dap,
-      khoa: 'ss:' + a + '?' + b,
-      ktra(d) { return d === (a > b ? '>' : (a < b ? '<' : '=')); }
-    };
-  },
+function taoSoSanh(r, min, max) {
+  const a = r.nguyen(min, max);
+  const b = (r.nguyen(0, 4) === 0) ? a : r.nguyen(min, max);
+  return {
+    de: {
+      nhan: 'Điền dấu >, < hoặc =',
+      noiDung: [dinhDangSo(a) + '  ....  ' + dinhDangSo(b)]
+    },
+    dap: a > b ? '>' : (a < b ? '<' : '='),
+    khoa: 'ss:' + a + '?' + b
+  };
+}
+```
+
+`l1-so-sanh` — thân hàm rút gọn còn một dòng:
+```js
+  sinh(r) { return taoSoSanh(r, 1, 100); },
 ```
 
 `l1-dien-so`:
@@ -1081,8 +1114,7 @@ Kỳ vọng: mỗi lệnh cho 3 bài HỎNG với `ném lỗi — chưa làm`.
     return {
       de: { nhan: 'Điền số còn thiếu', noiDung: noiDung },
       dap: giauTrai ? a : b,
-      khoa: 'ds:' + (giauTrai ? '?' : a) + '+' + (giauTrai ? b : '?') + '=' + c,
-      ktra(d) { return d + (giauTrai ? b : a) === c; }
+      khoa: 'ds:' + (giauTrai ? '?' : a) + '+' + (giauTrai ? b : '?') + '=' + c
     };
   },
 ```
@@ -1108,8 +1140,14 @@ git commit -m "Thêm bộ sinh so sánh số và điền số còn thiếu lớp
 - Modify: `math-on-receipt.html` — thêm 7 lời gọi `dangKy` vào khối `[4]`
 
 **Interfaces:**
-- Consumes: `dangKy`, `soHoc.coNho`, `soHoc.coMuon`, `dinhDangSo`, `DAU_TRU`, `DAU_NHAN`
-- Produces: `l2-cong-co-nho`, `l2-tru-co-nho`, `l2-bang-nhan`, `l2-bang-chia`, `l2-cong-tru-1000`, `l2-so-sanh-1000`, `l2-day-hai-phep`
+- Consumes: `dangKy`, `soHoc.coNho`, `soHoc.coMuon`, `dinhDangSo`, `DAU_TRU`, `DAU_NHAN`, và hai hàm dùng chung từ Task 6: `taoSoSanh(r, min, max)`, `batBienSoSanh(kq, min, max)`
+- Produces:
+  - `l2-cong-co-nho`, `l2-tru-co-nho`, `l2-bang-nhan`, `l2-bang-chia`, `l2-cong-tru-1000`, `l2-so-sanh-1000`, `l2-day-hai-phep`
+  - `BANG_LOP_2 = [2, 5]`
+  - `taoBangNhan(r, cacBang, nMin, nMax)` → `{de, dap, khoa}` — hàm dùng chung, Task 8 gọi lại
+  - `taoBangChia(r, cacBang, nMin, nMax)` → `{de, dap, khoa}` — hàm dùng chung, Task 8 gọi lại
+  - `batBienBangNhan(kq, cacBang, nMin, nMax)` → `true | string` — hàm dùng chung, Task 8 gọi lại
+  - `batBienBangChia(kq, cacBang, nMin, nMax)` → `true | string` — hàm dùng chung, Task 8 gọi lại
 
 - [ ] **Step 1: Viết đặc tả dưới dạng bất biến, thân hàm để trống**
 
@@ -1145,31 +1183,47 @@ dangKy({
   }
 });
 
+/* ---- Hàm dùng chung: bảng nhân và bảng chia ---- */
+/* Lớp 3 dùng lại đúng cặp hàm này với bảng rộng hơn, xem Task 8. */
+
+const BANG_LOP_2 = [2, 5];
+
+function batBienBangNhan(kq, cacBang, nMin, nMax) {
+  const p = kq.khoa.split('x').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  const hopLe = (cacBang.indexOf(p[0]) >= 0 && p[1] >= nMin && p[1] <= nMax)
+             || (cacBang.indexOf(p[1]) >= 0 && p[0] >= nMin && p[0] <= nMax);
+  if (!hopLe) {
+    return 'cặp thừa số không hợp bảng [' + cacBang.join(',') + '] × '
+      + nMin + '..' + nMax + ': ' + kq.khoa;
+  }
+  if (kq.dap !== p[0] * p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+  return true;
+}
+
+function batBienBangChia(kq, cacBang, nMin, nMax) {
+  const p = kq.khoa.split(':').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  if (cacBang.indexOf(p[1]) < 0) {
+    return 'số chia ' + p[1] + ' không thuộc bảng [' + cacBang.join(',') + ']';
+  }
+  if (p[0] % p[1] !== 0) return p[0] + ' không chia hết cho ' + p[1];
+  const thuong = p[0] / p[1];
+  if (kq.dap !== thuong) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+  if (thuong < nMin || thuong > nMax) return 'thương ' + thuong + ' ngoài ' + nMin + '..' + nMax;
+  return true;
+}
+
 dangKy({
   id: 'l2-bang-nhan', lop: 2, ten: 'Bảng nhân 2 và 5', bienThe: 15,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    const p = kq.khoa.split('x').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p.indexOf(2) < 0 && p.indexOf(5) < 0) return 'phải có thừa số 2 hoặc 5: ' + kq.khoa;
-    if (p[0] > 10 || p[1] > 10 || p[0] < 1 || p[1] < 1) return 'thừa số ngoài 1..10: ' + kq.khoa;
-    if (kq.dap !== p[0] * p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
-    return true;
-  }
+  batBien(kq) { return batBienBangNhan(kq, BANG_LOP_2, 1, 10); }
 });
 
 dangKy({
   id: 'l2-bang-chia', lop: 2, ten: 'Bảng chia 2 và 5', bienThe: 15,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    const p = kq.khoa.split(':').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[1] !== 2 && p[1] !== 5) return 'số chia phải là 2 hoặc 5: ' + kq.khoa;
-    if (p[0] % p[1] !== 0) return p[0] + ' không chia hết cho ' + p[1];
-    if (kq.dap !== p[0] / p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
-    if (kq.dap < 1 || kq.dap > 10) return 'thương ' + kq.dap + ' ngoài bảng chia';
-    return true;
-  }
+  batBien(kq) { return batBienBangChia(kq, BANG_LOP_2, 1, 10); }
 });
 
 dangKy({
@@ -1196,15 +1250,7 @@ dangKy({
 dangKy({
   id: 'l2-so-sanh-1000', lop: 2, ten: 'So sánh số đến 1 000', bienThe: 400,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
-    const p = kq.khoa.replace('ss:', '').split('?').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[0] < 100 || p[0] > 1000 || p[1] < 100 || p[1] > 1000) return 'số ngoài khoảng 100..1000: ' + kq.khoa;
-    const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
-    if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung;
-    return true;
-  }
+  batBien(kq) { return batBienSoSanh(kq, 100, 1000); }
 });
 
 dangKy({
@@ -1232,6 +1278,38 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
 
 - [ ] **Step 3: Viết thân hàm sinh**
 
+Trước tiên thêm hai hàm sinh dùng chung, đặt ngay dưới `batBienBangChia`. Cả hai nhận danh sách bảng
+và khoảng thừa số, nên lớp 3 dùng lại được nguyên vẹn:
+
+```js
+function taoBangNhan(r, cacBang, nMin, nMax) {
+  const bang = r.chon(cacBang);
+  const n = r.nguyen(nMin, nMax);
+  const dao = r.nguyen(0, 1) === 0;
+  const x = dao ? bang : n;
+  const y = dao ? n : bang;
+  return {
+    de: { nhan: null, noiDung: [x + ' ' + DAU_NHAN + ' ' + y] },
+    dap: x * y,
+    khoa: x + 'x' + y
+  };
+}
+
+function taoBangChia(r, cacBang, nMin, nMax) {
+  const bang = r.chon(cacBang);
+  const n = r.nguyen(nMin, nMax);
+  const a = bang * n;
+  return {
+    de: { nhan: null, noiDung: [a + ' : ' + bang] },
+    dap: n,
+    khoa: a + ':' + bang
+  };
+}
+```
+
+`taoBangNhan` đảo vị trí hai thừa số để học sinh gặp cả `2 × 7` lẫn `7 × 2`. Đó cũng là lý do
+`batBienBangNhan` phải chấp nhận thừa số thuộc bảng nằm ở vị trí nào cũng được.
+
 `l2-cong-co-nho` — hàng đơn vị bắt buộc `dv1 + dv2 ≥ 10` để chắc chắn có nhớ; hàng chục giữ `ch1 + ch2 ≤ 8` nên tổng lớn nhất là `80 + 18 = 98`, không vượt 99:
 ```js
   sinh(r) {
@@ -1243,8 +1321,7 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const b = ch2 * 10 + dv2;
     return {
       de: { nhan: null, noiDung: [a + ' + ' + b] },
-      dap: a + b, khoa: a + '+' + b,
-      ktra(d) { return d === a + b; }
+      dap: a + b, khoa: a + '+' + b
     };
   },
 ```
@@ -1260,40 +1337,19 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const b = ch2 * 10 + dv2;
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
-      dap: a - b, khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      dap: a - b, khoa: a + '-' + b
     };
   },
 ```
 
-`l2-bang-nhan` — đảo vị trí hai thừa số để học sinh gặp cả `2 × 7` lẫn `7 × 2`:
+`l2-bang-nhan`:
 ```js
-  sinh(r) {
-    const bang = r.chon([2, 5]);
-    const n = r.nguyen(1, 10);
-    const dao = r.nguyen(0, 1) === 0;
-    const x = dao ? bang : n;
-    const y = dao ? n : bang;
-    return {
-      de: { nhan: null, noiDung: [x + ' ' + DAU_NHAN + ' ' + y] },
-      dap: x * y, khoa: x + 'x' + y,
-      ktra(d) { return d === x * y; }
-    };
-  },
+  sinh(r) { return taoBangNhan(r, BANG_LOP_2, 1, 10); },
 ```
 
 `l2-bang-chia`:
 ```js
-  sinh(r) {
-    const bang = r.chon([2, 5]);
-    const n = r.nguyen(1, 10);
-    const a = bang * n;
-    return {
-      de: { nhan: null, noiDung: [a + ' : ' + bang] },
-      dap: n, khoa: a + ':' + bang,
-      ktra(d) { return d * bang === a; }
-    };
-  },
+  sinh(r) { return taoBangChia(r, BANG_LOP_2, 1, 10); },
 ```
 
 `l2-cong-tru-1000` — dựng theo từng chữ số ở cả hai nhánh:
@@ -1307,8 +1363,7 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
       const b = tr2 * 100 + ch2 * 10 + dv2;
       return {
         de: { nhan: null, noiDung: [dinhDangSo(a) + ' + ' + dinhDangSo(b)] },
-        dap: a + b, khoa: a + '+' + b,
-        ktra(d) { return d === a + b; }
+        dap: a + b, khoa: a + '+' + b
       };
     }
     const tr1 = r.nguyen(2, 9), ch1 = r.nguyen(0, 9), dv1 = r.nguyen(0, 9);
@@ -1317,27 +1372,14 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const b = tr2 * 100 + ch2 * 10 + dv2;
     return {
       de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_TRU + ' ' + dinhDangSo(b)] },
-      dap: a - b, khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      dap: a - b, khoa: a + '-' + b
     };
   },
 ```
 
 `l2-so-sanh-1000`:
 ```js
-  sinh(r) {
-    const a = r.nguyen(100, 1000);
-    const b = (r.nguyen(0, 4) === 0) ? a : r.nguyen(100, 1000);
-    const dap = a > b ? '>' : (a < b ? '<' : '=');
-    return {
-      de: {
-        nhan: 'Điền dấu >, < hoặc =',
-        noiDung: [dinhDangSo(a) + '  ....  ' + dinhDangSo(b)]
-      },
-      dap: dap, khoa: 'ss:' + a + '?' + b,
-      ktra(d) { return d === (a > b ? '>' : (a < b ? '<' : '=')); }
-    };
-  },
+  sinh(r) { return taoSoSanh(r, 100, 1000); },
 ```
 
 `l2-day-hai-phep` — mọi kết quả trung gian được ép nằm trong 0..100:
@@ -1349,16 +1391,14 @@ Kỳ vọng: 21 bài HỎNG (7 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
       const c = r.nguyen(1, a + b);
       return {
         de: { nhan: null, noiDung: [a + ' + ' + b + ' ' + DAU_TRU + ' ' + c] },
-        dap: a + b - c, khoa: a + '+' + b + '-' + c,
-        ktra(d) { return d === a + b - c; }
+        dap: a + b - c, khoa: a + '+' + b + '-' + c
       };
     }
     const b = r.nguyen(1, a);
     const c = r.nguyen(1, 100 - (a - b));
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b + ' + ' + c] },
-      dap: a - b + c, khoa: a + '-' + b + '+' + c,
-      ktra(d) { return d === a - b + c; }
+      dap: a - b + c, khoa: a + '-' + b + '+' + c
     };
   },
 ```
@@ -1384,8 +1424,8 @@ git commit -m "Thêm 7 bộ sinh lớp 2"
 - Modify: `math-on-receipt.html` — thêm 8 lời gọi `dangKy` vào khối `[4]`
 
 **Interfaces:**
-- Consumes: `dangKy`, `dinhDangSo`, `DAU_TRU`, `DAU_NHAN`
-- Produces: `l3-bang-nhan`, `l3-bang-chia`, `l3-cong-tru-100k`, `l3-nhan-1cs`, `l3-chia-1cs`, `l3-chia-co-du`, `l3-bieu-thuc`, `l3-bieu-thuc-ngoac`
+- Consumes: `dangKy`, `dinhDangSo`, `DAU_TRU`, `DAU_NHAN`, và bốn hàm dùng chung từ Task 7: `taoBangNhan`, `taoBangChia`, `batBienBangNhan`, `batBienBangChia`
+- Produces: `BANG_LOP_3 = [2,3,4,5,6,7,8,9]` và các bộ sinh `l3-bang-nhan`, `l3-bang-chia`, `l3-cong-tru-100k`, `l3-nhan-1cs`, `l3-chia-1cs`, `l3-chia-co-du`, `l3-bieu-thuc`, `l3-bieu-thuc-ngoac`
 - Ghi chú: `l3-chia-co-du` là bộ sinh đầu tiên trả về đáp án dạng đối tượng `{ kieu: 'thuongDu', thuong, du }` thay vì một con số. `chuoiHoa` ở Task 3 đã biết dựng kiểu này.
 
 - [ ] **Step 1: Viết đặc tả dưới dạng bất biến, thân hàm để trống**
@@ -1393,31 +1433,18 @@ git commit -m "Thêm 7 bộ sinh lớp 2"
 ```js
 /* ---- Lớp 3 ---- */
 
+const BANG_LOP_3 = [2, 3, 4, 5, 6, 7, 8, 9];
+
 dangKy({
   id: 'l3-bang-nhan', lop: 3, ten: 'Bảng nhân 2–9', bienThe: 40,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    const p = kq.khoa.split('x').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[0] < 2 || p[0] > 9) return 'thừa số ' + p[0] + ' ngoài bảng 2..9';
-    if (p[1] < 2 || p[1] > 10) return 'thừa số ' + p[1] + ' ngoài 2..10';
-    if (kq.dap !== p[0] * p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
-    return true;
-  }
+  batBien(kq) { return batBienBangNhan(kq, BANG_LOP_3, 2, 10); }
 });
 
 dangKy({
   id: 'l3-bang-chia', lop: 3, ten: 'Bảng chia 2–9', bienThe: 40,
   sinh(r) { throw new Error('chưa làm'); },
-  batBien(kq) {
-    const p = kq.khoa.split(':').map(Number);
-    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[1] < 2 || p[1] > 9) return 'số chia ' + p[1] + ' ngoài bảng 2..9';
-    if (p[0] % p[1] !== 0) return p[0] + ' không chia hết cho ' + p[1];
-    if (kq.dap !== p[0] / p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
-    if (kq.dap < 2 || kq.dap > 10) return 'thương ' + kq.dap + ' ngoài 2..10';
-    return true;
-  }
+  batBien(kq) { return batBienBangChia(kq, BANG_LOP_3, 2, 10); }
 });
 
 dangKy({
@@ -1523,30 +1550,12 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
 
 - [ ] **Step 3: Viết thân hàm sinh**
 
-`l3-bang-nhan`:
+`l3-bang-nhan` và `l3-bang-chia` dùng lại hai hàm đã viết ở Task 7, chỉ đổi bảng và khoảng thừa số:
 ```js
-  sinh(r) {
-    const a = r.nguyen(2, 9);
-    const b = r.nguyen(2, 10);
-    return {
-      de: { nhan: null, noiDung: [a + ' ' + DAU_NHAN + ' ' + b] },
-      dap: a * b, khoa: a + 'x' + b,
-      ktra(d) { return d === a * b; }
-    };
-  },
+  sinh(r) { return taoBangNhan(r, BANG_LOP_3, 2, 10); },
 ```
-
-`l3-bang-chia`:
 ```js
-  sinh(r) {
-    const a = r.nguyen(2, 9);
-    const b = r.nguyen(2, 10);
-    return {
-      de: { nhan: null, noiDung: [(a * b) + ' : ' + a] },
-      dap: b, khoa: (a * b) + ':' + a,
-      ktra(d) { return d * a === a * b; }
-    };
-  },
+  sinh(r) { return taoBangChia(r, BANG_LOP_3, 2, 10); },
 ```
 
 `l3-cong-tru-100k` — nhánh cộng chọn `a` tối đa 89 999 rồi `b` trong khoảng còn lại, nên tổng không bao giờ vượt 99 999:
@@ -1557,16 +1566,14 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
       const b = r.nguyen(1000, 99999 - a);
       return {
         de: { nhan: null, noiDung: [dinhDangSo(a) + ' + ' + dinhDangSo(b)] },
-        dap: a + b, khoa: a + '+' + b,
-        ktra(d) { return d === a + b; }
+        dap: a + b, khoa: a + '+' + b
       };
     }
     const a = r.nguyen(2000, 99999);
     const b = r.nguyen(1000, a - 1);
     return {
       de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_TRU + ' ' + dinhDangSo(b)] },
-      dap: a - b, khoa: a + '-' + b,
-      ktra(d) { return d === a - b; }
+      dap: a - b, khoa: a + '-' + b
     };
   },
 ```
@@ -1578,8 +1585,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const b = r.nguyen(2, 9);
     return {
       de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_NHAN + ' ' + b] },
-      dap: a * b, khoa: a + 'x' + b,
-      ktra(d) { return d === a * b; }
+      dap: a * b, khoa: a + 'x' + b
     };
   },
 ```
@@ -1592,8 +1598,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const a = b * thuong;
     return {
       de: { nhan: null, noiDung: [dinhDangSo(a) + ' : ' + b] },
-      dap: thuong, khoa: a + ':' + b,
-      ktra(d) { return d * b === a; }
+      dap: thuong, khoa: a + ':' + b
     };
   },
 ```
@@ -1608,8 +1613,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     return {
       de: { nhan: null, noiDung: [dinhDangSo(a) + ' : ' + b] },
       dap: { kieu: 'thuongDu', thuong: thuong, du: du },
-      khoa: 'cd:' + a + ':' + b,
-      ktra(d) { return d.thuong * b + d.du === a && d.du > 0 && d.du < b; }
+      khoa: 'cd:' + a + ':' + b
     };
   },
 ```
@@ -1624,15 +1628,13 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
       const a = r.nguyen(1, 50);
       return {
         de: { nhan: null, noiDung: [a + ' + ' + b + ' ' + DAU_NHAN + ' ' + c] },
-        dap: a + tich, khoa: a + '+' + b + 'x' + c,
-        ktra(d) { return d === a + b * c; }
+        dap: a + tich, khoa: a + '+' + b + 'x' + c
       };
     }
     const a = r.nguyen(tich, tich + 50);
     return {
       de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b + ' ' + DAU_NHAN + ' ' + c] },
-      dap: a - tich, khoa: a + '-' + b + 'x' + c,
-      ktra(d) { return d === a - b * c; }
+      dap: a - tich, khoa: a + '-' + b + 'x' + c
     };
   },
 ```
@@ -1647,8 +1649,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
       const b = tong - a;
       return {
         de: { nhan: null, noiDung: ['(' + a + ' + ' + b + ') : ' + c] },
-        dap: tong / c, khoa: '(' + a + '+' + b + '):' + c,
-        ktra(d) { return d * c === a + b; }
+        dap: tong / c, khoa: '(' + a + '+' + b + '):' + c
       };
     }
     const a = r.nguyen(20, 99);
@@ -1656,8 +1657,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
     const c = r.nguyen(2, 9);
     return {
       de: { nhan: null, noiDung: ['(' + a + ' ' + DAU_TRU + ' ' + b + ') ' + DAU_NHAN + ' ' + c] },
-      dap: (a - b) * c, khoa: '(' + a + '-' + b + ')x' + c,
-      ktra(d) { return d === (a - b) * c; }
+      dap: (a - b) * c, khoa: '(' + a + '-' + b + ')x' + c
     };
   },
 ```
