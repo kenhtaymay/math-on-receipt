@@ -6,10 +6,65 @@
 <title>Toán trên giấy in nhiệt</title>
 <style>
 :root { --kho-in: 48mm; --co-chu: 11px; }
+body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.5; }
+h1 { font-size: 1.25rem; margin: 0 0 16px; }
+.hang { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+label { display: inline-flex; gap: 6px; align-items: center; }
+input[type="number"] { width: 5em; }
+#khung-dang-bai { margin: 12px 0; border: 1px solid #ccc; border-radius: 6px; }
+#danh-sach-dang-bai { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; }
+.nhac-nho { color: #a00; min-height: 1.5em; margin: 4px 0; }
+#nut-tao-de { font-size: 1rem; padding: 8px 20px; }
+#ket-qua { display: flex; gap: 24px; align-items: flex-start; margin-top: 20px; }
+#cot-de, #cot-dap-an { flex: 1 1 320px; min-width: 0; }
+#to-de { width: var(--kho-in); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; }
+.dau-to-de { text-align: center; font-weight: bold; margin-bottom: 2mm; }
+.dong-dau { margin: 0 3mm; }
+.duong-ngan { border-top: 1px solid #000; margin: 2mm 3mm; }
+.bai { margin: 0 3mm 4mm; }
+.so-thu-tu { font-weight: bold; }
+.nhan-de { margin-bottom: 1mm; }
+.dong-de { white-space: pre-wrap; }
+.dong-ke { border-bottom: 1px solid #000; height: 5mm; }
+.dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
+.ghi-chu { color: #666; font-size: 0.85rem; }
+@media (max-width: 700px) { #ket-qua { flex-direction: column; } }
 </style>
 </head>
 <body>
-<div id="goc"></div>
+<div id="goc">
+  <h1>Toán trên giấy in nhiệt</h1>
+
+  <div id="bang-dieu-khien" class="khong-in">
+    <div class="hang">
+      <label>Lớp <select id="o-lop"></select></label>
+      <label>Số bài <input id="o-so-bai" type="number" min="1" max="50" value="20"></label>
+      <label>Số dòng kẻ <input id="o-so-dong" type="number" min="0" max="15"></label>
+    </div>
+    <fieldset id="khung-dang-bai">
+      <legend>Dạng bài</legend>
+      <div class="hang">
+        <button type="button" id="nut-chon-het">Chọn hết</button>
+        <button type="button" id="nut-bo-het">Bỏ hết</button>
+      </div>
+      <div id="danh-sach-dang-bai"></div>
+    </fieldset>
+    <p id="nhac-nho" class="nhac-nho"></p>
+    <button type="button" id="nut-tao-de">Tạo đề</button>
+  </div>
+
+  <div id="ket-qua">
+    <div id="cot-de">
+      <div id="to-de"></div>
+      <button type="button" id="nut-in" class="khong-in">In đề</button>
+    </div>
+    <div id="cot-dap-an" class="khong-in">
+      <h2>Đáp án</h2>
+      <p class="ghi-chu">Phần này không bao giờ được in ra giấy.</p>
+      <div id="danh-sach-dap-an"></div>
+    </div>
+  </div>
+</div>
 
 <script id="loi-toan">
 'use strict';
@@ -784,6 +839,142 @@ function dungDapAn(stt, muc) {
   return d;
 }
 
+/* ================= [6] ui ================= */
+
+const SO_DONG_THEO_LOP = { 1: 3, 2: 3, 3: 6, 4: 6, 5: 6, 6: 8, 7: 8, 8: 10, 9: 10 };
+const SO_BAI_MAC_DINH = 20;
+const SO_BAI_MIN = 1, SO_BAI_MAX = 50;
+const SO_DONG_MIN = 0, SO_DONG_MAX = 15;
+
+function soDongMacDinh(lop) {
+  return SO_DONG_THEO_LOP[lop] || 6;
+}
+
+function kepTrongKhoang(v, min, max, macDinh) {
+  if (v === '' || v === null || v === undefined) return macDinh;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return macDinh;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function khoiDongGiaoDien() {
+  const oLop = document.getElementById('o-lop');
+  const oSoBai = document.getElementById('o-so-bai');
+  const oSoDong = document.getElementById('o-so-dong');
+  const dsDangBai = document.getElementById('danh-sach-dang-bai');
+  const nhacNho = document.getElementById('nhac-nho');
+  const nutTaoDe = document.getElementById('nut-tao-de');
+  const toDe = document.getElementById('to-de');
+  const dsDapAn = document.getElementById('danh-sach-dap-an');
+  const nutIn = document.getElementById('nut-in');
+
+  const cacLop = Array.from(new Set(soDangKy.map(b => b.lop))).sort((a, b) => a - b);
+  for (const lop of cacLop) {
+    const o = document.createElement('option');
+    o.value = String(lop);
+    o.textContent = 'Lớp ' + lop;
+    oLop.appendChild(o);
+  }
+
+  function lopDangChon() { return Number(oLop.value); }
+
+  function dungDanhSachDangBai() {
+    dsDangBai.innerHTML = '';
+    for (const bs of layTheoLop(lopDangChon())) {
+      const nhan = document.createElement('label');
+      const o = document.createElement('input');
+      o.type = 'checkbox';
+      o.value = bs.id;
+      o.checked = true;
+      o.addEventListener('change', capNhatTrangThaiNut);
+      nhan.appendChild(o);
+      nhan.appendChild(document.createTextNode(' ' + bs.ten));
+      dsDangBai.appendChild(nhan);
+    }
+  }
+
+  function idDuocChon() {
+    return Array.prototype.slice
+      .call(dsDangBai.querySelectorAll('input[type="checkbox"]'))
+      .filter(o => o.checked)
+      .map(o => o.value);
+  }
+
+  function capNhatTrangThaiNut() {
+    const trong = idDuocChon().length === 0;
+    nutTaoDe.disabled = trong;
+    nhacNho.textContent = trong ? 'Hãy chọn ít nhất một dạng bài.' : '';
+  }
+
+  function doiLop() {
+    dungDanhSachDangBai();
+    oSoDong.value = String(soDongMacDinh(lopDangChon()));
+    capNhatTrangThaiNut();
+  }
+
+  function taoDe() {
+    const lop = lopDangChon();
+    const soBai = kepTrongKhoang(oSoBai.value, SO_BAI_MIN, SO_BAI_MAX, SO_BAI_MAC_DINH);
+    const soDong = kepTrongKhoang(oSoDong.value, SO_DONG_MIN, SO_DONG_MAX, soDongMacDinh(lop));
+    oSoBai.value = String(soBai);
+    oSoDong.value = String(soDong);
+
+    let kq;
+    try {
+      kq = chonDe({ idDuocChon: idDuocChon(), soBai: soBai });
+    } catch (e) {
+      nhacNho.textContent = 'Không tạo được đề: ' + e.message;
+      return;
+    }
+
+    toDe.innerHTML = '';
+    const dau = document.createElement('div');
+    dau.className = 'dau-to-de';
+    dau.textContent = 'TOÁN LỚP ' + lop;
+    toDe.appendChild(dau);
+
+    const hoTen = document.createElement('div');
+    hoTen.className = 'dong-dau';
+    hoTen.textContent = 'Họ tên: ..............';
+    toDe.appendChild(hoTen);
+
+    const ngay = document.createElement('div');
+    ngay.className = 'dong-dau';
+    ngay.textContent = 'Ngày:  ..../..../.....';
+    toDe.appendChild(ngay);
+
+    const duong = document.createElement('div');
+    duong.className = 'duong-ngan';
+    toDe.appendChild(duong);
+
+    dsDapAn.innerHTML = '';
+    kq.bai.forEach(function (muc, i) {
+      toDe.appendChild(dungBai(i + 1, muc, soDong));
+      dsDapAn.appendChild(dungDapAn(i + 1, muc));
+    });
+
+    nhacNho.textContent = kq.canhBao.length
+      ? 'Dạng bài sau có ít biến thể nên một số bài bị lặp lại: ' + kq.canhBao.join(', ')
+      : '';
+  }
+
+  function datTatCa(giaTri) {
+    const cac = dsDangBai.querySelectorAll('input[type="checkbox"]');
+    for (let i = 0; i < cac.length; i++) cac[i].checked = giaTri;
+    capNhatTrangThaiNut();
+  }
+  document.getElementById('nut-chon-het').addEventListener('click', function () { datTatCa(true); });
+  document.getElementById('nut-bo-het').addEventListener('click', function () { datTatCa(false); });
+
+  oLop.addEventListener('change', doiLop);
+  nutTaoDe.addEventListener('click', taoDe);
+  nutIn.addEventListener('click', function () { window.print(); });
+
+  oLop.value = String(cacLop[0]);
+  oSoBai.value = String(SO_BAI_MAC_DINH);
+  doiLop();
+}
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
@@ -1287,7 +1478,47 @@ baiKiemTra('render: khối [5] đã được khai báo', () => {
   return loi;
 });
 
-globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, dungPhanTu, dungDe, dungBai, dungDapAn, baiKiemTra, chayTatCa };
+baiKiemTra('giao diện: soDongMacDinh đúng theo bảng của spec', () => {
+  const loi = [];
+  const mongDoi = { 1: 3, 2: 3, 3: 6, 4: 6, 5: 6, 6: 8, 7: 8, 8: 10, 9: 10 };
+  for (const lop of Object.keys(mongDoi)) {
+    const thuc = soDongMacDinh(Number(lop));
+    if (thuc !== mongDoi[lop]) loi.push('lớp ' + lop + ': ' + thuc + ', mong đợi ' + mongDoi[lop]);
+  }
+  return loi;
+});
+
+baiKiemTra('giao diện: kepTrongKhoang xử lý mọi kiểu nhập bậy', () => {
+  const loi = [];
+  const ca = [
+    [20, 20], [0, 1], [-5, 1], [51, 50], [999, 50], [1, 1], [50, 50],
+    ['', 20], ['abc', 20], [null, 20], [undefined, 20], [NaN, 20], [Infinity, 20],
+    ['30', 30], [7.4, 7], [7.6, 8]
+  ];
+  for (const [vao, ra] of ca) {
+    const thuc = kepTrongKhoang(vao, 1, 50, 20);
+    if (thuc !== ra) loi.push('kepTrongKhoang(' + JSON.stringify(vao) + ') = ' + thuc + ', mong đợi ' + ra);
+  }
+  return loi;
+});
+
+baiKiemTra('giao diện: mọi lớp có bộ sinh đều có ít nhất một dạng bài', () => {
+  const loi = [];
+  const cacLop = Array.from(new Set(soDangKy.map(b => b.lop)));
+  if (cacLop.length === 0) loi.push('chưa có bộ sinh nào');
+  for (const lop of cacLop) {
+    const ds = layTheoLop(lop);
+    if (ds.length === 0) loi.push('lớp ' + lop + ' không có dạng bài nào');
+    for (const bs of ds) {
+      if (typeof bs.ten !== 'string' || bs.ten === '') loi.push(bs.id + ' thiếu nhãn hiển thị');
+    }
+  }
+  return loi;
+});
+
+globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, dungPhanTu, dungDe, dungBai, dungDapAn, soDongMacDinh, kepTrongKhoang, baiKiemTra, chayTatCa };
+
+if (typeof document !== 'undefined') khoiDongGiaoDien();
 </script>
 </body>
 </html>
