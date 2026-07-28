@@ -300,6 +300,208 @@ dangKy({
   }
 });
 
+/* ---- Lớp 2 ---- */
+
+dangKy({
+  id: 'l2-cong-co-nho', lop: 2, ten: 'Cộng có nhớ trong phạm vi 100', bienThe: 200,
+  sinh(r) {
+    const dv1 = r.nguyen(1, 9);
+    const dv2 = r.nguyen(10 - dv1, 9);
+    const ch1 = r.nguyen(1, 7);
+    const ch2 = r.nguyen(1, 8 - ch1);
+    const a = ch1 * 10 + dv1;
+    const b = ch2 * 10 + dv2;
+    return {
+      de: { nhan: null, noiDung: [a + ' + ' + b] },
+      dap: a + b, khoa: a + '+' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('+').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (!soHoc.coNho(p[0], p[1])) return kq.khoa + ' KHÔNG có nhớ';
+    if (p[0] < 10 || p[1] < 10) return 'cả hai toán hạng phải có hai chữ số: ' + kq.khoa;
+    if (kq.dap !== p[0] + p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap > 99) return 'đáp án ' + kq.dap + ' vượt 99';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l2-tru-co-nho', lop: 2, ten: 'Trừ có nhớ trong phạm vi 100', bienThe: 200,
+  sinh(r) {
+    const dv1 = r.nguyen(0, 8);
+    const dv2 = r.nguyen(dv1 + 1, 9);
+    const ch1 = r.nguyen(2, 9);
+    const ch2 = r.nguyen(1, ch1 - 1);
+    const a = ch1 * 10 + dv1;
+    const b = ch2 * 10 + dv2;
+    return {
+      de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b] },
+      dap: a - b, khoa: a + '-' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (!soHoc.coMuon(p[0], p[1])) return kq.khoa + ' KHÔNG phải mượn';
+    if (p[0] < 10 || p[1] < 10) return 'cả hai toán hạng phải có hai chữ số: ' + kq.khoa;
+    if (p[0] > 99) return 'số bị trừ ' + p[0] + ' vượt 99';
+    if (kq.dap !== p[0] - p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    return true;
+  }
+});
+
+/* ---- Hàm dùng chung: bảng nhân và bảng chia ---- */
+/* Lớp 3 dùng lại đúng cặp hàm này với bảng rộng hơn, xem Task 8. */
+
+const BANG_LOP_2 = [2, 5];
+
+function batBienBangNhan(kq, cacBang, nMin, nMax) {
+  const p = kq.khoa.split('x').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  const hopLe = (cacBang.indexOf(p[0]) >= 0 && p[1] >= nMin && p[1] <= nMax)
+             || (cacBang.indexOf(p[1]) >= 0 && p[0] >= nMin && p[0] <= nMax);
+  if (!hopLe) {
+    return 'cặp thừa số không hợp bảng [' + cacBang.join(',') + '] × '
+      + nMin + '..' + nMax + ': ' + kq.khoa;
+  }
+  if (kq.dap !== p[0] * p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+  return true;
+}
+
+function batBienBangChia(kq, cacBang, nMin, nMax) {
+  const p = kq.khoa.split(':').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  if (cacBang.indexOf(p[1]) < 0) {
+    return 'số chia ' + p[1] + ' không thuộc bảng [' + cacBang.join(',') + ']';
+  }
+  if (p[0] % p[1] !== 0) return p[0] + ' không chia hết cho ' + p[1];
+  const thuong = p[0] / p[1];
+  if (kq.dap !== thuong) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+  if (thuong < nMin || thuong > nMax) return 'thương ' + thuong + ' ngoài ' + nMin + '..' + nMax;
+  return true;
+}
+
+function taoBangNhan(r, cacBang, nMin, nMax) {
+  const bang = r.chon(cacBang);
+  const n = r.nguyen(nMin, nMax);
+  const dao = r.nguyen(0, 1) === 0;
+  const x = dao ? bang : n;
+  const y = dao ? n : bang;
+  return {
+    de: { nhan: null, noiDung: [x + ' ' + DAU_NHAN + ' ' + y] },
+    dap: x * y,
+    khoa: x + 'x' + y
+  };
+}
+
+function taoBangChia(r, cacBang, nMin, nMax) {
+  const bang = r.chon(cacBang);
+  const n = r.nguyen(nMin, nMax);
+  const a = bang * n;
+  return {
+    de: { nhan: null, noiDung: [a + ' : ' + bang] },
+    dap: n,
+    khoa: a + ':' + bang
+  };
+}
+
+dangKy({
+  id: 'l2-bang-nhan', lop: 2, ten: 'Bảng nhân 2 và 5', bienThe: 15,
+  sinh(r) { return taoBangNhan(r, BANG_LOP_2, 1, 10); },
+  batBien(kq) { return batBienBangNhan(kq, BANG_LOP_2, 1, 10); }
+});
+
+dangKy({
+  id: 'l2-bang-chia', lop: 2, ten: 'Bảng chia 2 và 5', bienThe: 15,
+  sinh(r) { return taoBangChia(r, BANG_LOP_2, 1, 10); },
+  batBien(kq) { return batBienBangChia(kq, BANG_LOP_2, 1, 10); }
+});
+
+dangKy({
+  id: 'l2-cong-tru-1000', lop: 2, ten: 'Cộng, trừ số đến 1 000', bienThe: 400,
+  sinh(r) {
+    if (r.nguyen(0, 1) === 0) {
+      const dv1 = r.nguyen(0, 9), dv2 = r.nguyen(0, 9 - dv1);
+      const ch1 = r.nguyen(0, 9), ch2 = r.nguyen(0, 9 - ch1);
+      const tr1 = r.nguyen(1, 8), tr2 = r.nguyen(1, 9 - tr1);
+      const a = tr1 * 100 + ch1 * 10 + dv1;
+      const b = tr2 * 100 + ch2 * 10 + dv2;
+      return {
+        de: { nhan: null, noiDung: [dinhDangSo(a) + ' + ' + dinhDangSo(b)] },
+        dap: a + b, khoa: a + '+' + b
+      };
+    }
+    const tr1 = r.nguyen(2, 9), ch1 = r.nguyen(0, 9), dv1 = r.nguyen(0, 9);
+    const tr2 = r.nguyen(1, tr1), ch2 = r.nguyen(0, ch1), dv2 = r.nguyen(0, dv1);
+    const a = tr1 * 100 + ch1 * 10 + dv1;
+    const b = tr2 * 100 + ch2 * 10 + dv2;
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_TRU + ' ' + dinhDangSo(b)] },
+      dap: a - b, khoa: a + '-' + b
+    };
+  },
+  batBien(kq) {
+    const cong = kq.khoa.indexOf('+') >= 0;
+    const p = kq.khoa.split(cong ? '+' : '-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100 || p[1] < 100) return 'cả hai toán hạng phải có ba chữ số: ' + kq.khoa;
+    if (p[0] > 999 || p[1] > 999) return 'toán hạng vượt 999: ' + kq.khoa;
+    if (cong) {
+      if (soHoc.coNho(p[0], p[1])) return kq.khoa + ' có nhớ, lớp 2 chưa học cộng có nhớ quá 100';
+      if (kq.dap !== p[0] + p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+      if (kq.dap > 999) return 'đáp án ' + kq.dap + ' vượt 999';
+    } else {
+      if (soHoc.coMuon(p[0], p[1])) return kq.khoa + ' phải mượn';
+      if (kq.dap !== p[0] - p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+      if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l2-so-sanh-1000', lop: 2, ten: 'So sánh số đến 1 000', bienThe: 400,
+  sinh(r) { return taoSoSanh(r, 100, 1000); },
+  batBien(kq) { return batBienSoSanh(kq, 100, 1000); }
+});
+
+dangKy({
+  id: 'l2-day-hai-phep', lop: 2, ten: 'Dãy hai phép tính', bienThe: 400,
+  sinh(r) {
+    const a = r.nguyen(10, 60);
+    if (r.nguyen(0, 1) === 0) {
+      const b = r.nguyen(1, 100 - a);
+      const c = r.nguyen(1, a + b);
+      return {
+        de: { nhan: null, noiDung: [a + ' + ' + b + ' ' + DAU_TRU + ' ' + c] },
+        dap: a + b - c, khoa: a + '+' + b + '-' + c
+      };
+    }
+    const b = r.nguyen(1, a);
+    const c = r.nguyen(1, 100 - (a - b));
+    return {
+      de: { nhan: null, noiDung: [a + ' ' + DAU_TRU + ' ' + b + ' + ' + c] },
+      dap: a - b + c, khoa: a + '-' + b + '+' + c
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^(\d+)([+-])(\d+)([+-])(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[1]), b = Number(m[3]), c = Number(m[5]);
+    if (a < 1 || b < 1 || c < 1) return 'mọi số hạng phải từ 1 trở lên: ' + kq.khoa;
+    if (a > 100 || b > 100 || c > 100) return 'số hạng vượt 100: ' + kq.khoa;
+    const buoc1 = m[2] === '+' ? a + b : a - b;
+    const ketQua = m[4] === '+' ? buoc1 + c : buoc1 - c;
+    if (buoc1 < 0 || buoc1 > 100) return 'kết quả trung gian ' + buoc1 + ' ngoài phạm vi 100';
+    if (kq.dap !== ketQua) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0 || kq.dap > 100) return 'đáp án ' + kq.dap + ' ngoài phạm vi 100';
+    return true;
+  }
+});
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
