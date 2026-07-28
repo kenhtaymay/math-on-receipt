@@ -689,6 +689,51 @@ dangKy({
   }
 });
 
+/* ---- Chọn đề ---- */
+
+const TOI_DA_THU_LAI = 50;
+
+function sinhMotBai(bs, r, khoaDaDung) {
+  let duPhong = null;
+  let loiCuoi = null;
+  for (let lan = 0; lan < TOI_DA_THU_LAI; lan++) {
+    let thu;
+    try {
+      thu = bs.sinh(r);
+    } catch (e) {
+      loiCuoi = e;
+      continue;
+    }
+    if (!khoaDaDung.has(thu.khoa)) return { kq: thu, trung: false };
+    duPhong = thu;
+  }
+  if (duPhong) return { kq: duPhong, trung: true };
+  throw new Error('Bộ sinh "' + bs.ten + '" hỏng sau ' + TOI_DA_THU_LAI
+    + ' lần thử: ' + (loiCuoi ? loiCuoi.message : 'không rõ nguyên nhân'));
+}
+
+function chonDe(camNhap) {
+  const ds = camNhap.idDuocChon.map(layTheoId).filter(Boolean);
+  if (ds.length === 0) throw new Error('Chưa chọn dạng bài nào');
+
+  const r = camNhap.rng || taoRng();
+
+  const thuTu = [];
+  for (let i = 0; i < camNhap.soBai; i++) thuTu.push(ds[i % ds.length]);
+  const daXao = r.xocXao(thuTu);
+
+  const khoaDaDung = new Set();
+  const bai = [];
+  const canhBao = [];
+  for (const bs of daXao) {
+    const mot = sinhMotBai(bs, r, khoaDaDung);
+    khoaDaDung.add(mot.kq.khoa);
+    bai.push({ bs: bs, kq: mot.kq });
+    if (mot.trung && canhBao.indexOf(bs.ten) < 0) canhBao.push(bs.ten);
+  }
+  return { bai: bai, canhBao: canhBao };
+}
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
@@ -1080,9 +1125,90 @@ baiKiemTra('quetBoSinh: chấp nhận bộ sinh đúng', () => {
   return loi;
 });
 
+baiKiemTra('chonDe: phân bổ đều giữa các dạng bài', () => {
+  const loi = [];
+  const ids = ['l3-bang-nhan', 'l3-bang-chia', 'l3-chia-co-du'];
+  const kq = chonDe({ idDuocChon: ids, soBai: 9, rng: taoRng(5) });
+  if (kq.bai.length !== 9) loi.push('sinh ra ' + kq.bai.length + ' bài, cần 9');
+  for (const id of ids) {
+    const dem = kq.bai.filter(b => b.bs.id === id).length;
+    if (dem !== 3) loi.push(id + ' xuất hiện ' + dem + ' lần, cần 3');
+  }
+  return loi;
+});
+
+baiKiemTra('chonDe: số bài không chia hết vẫn lệch nhau tối đa 1', () => {
+  const loi = [];
+  const ids = ['l3-bang-nhan', 'l3-bang-chia', 'l3-chia-co-du'];
+  const kq = chonDe({ idDuocChon: ids, soBai: 10, rng: taoRng(6) });
+  if (kq.bai.length !== 10) loi.push('sinh ra ' + kq.bai.length + ' bài, cần 10');
+  const dem = ids.map(id => kq.bai.filter(b => b.bs.id === id).length);
+  if (Math.max.apply(null, dem) - Math.min.apply(null, dem) > 1) {
+    loi.push('phân bổ lệch quá 1: ' + dem.join(','));
+  }
+  return loi;
+});
+
+baiKiemTra('chonDe: thứ tự các dạng bài được xáo trộn', () => {
+  const loi = [];
+  const ids = ['l3-bang-nhan', 'l3-bang-chia'];
+  let coXao = false;
+  for (let hat = 1; hat <= 30; hat++) {
+    const kq = chonDe({ idDuocChon: ids, soBai: 8, rng: taoRng(hat) });
+    const chuoi = kq.bai.map(b => b.bs.id === ids[0] ? 'A' : 'B').join('');
+    if (chuoi !== 'ABABABAB') { coXao = true; break; }
+  }
+  if (!coXao) loi.push('các dạng bài luôn xen kẽ đều, không hề xáo trộn');
+  return loi;
+});
+
+baiKiemTra('chonDe: không có bài trùng khi không gian mẫu đủ lớn', () => {
+  const loi = [];
+  const kq = chonDe({ idDuocChon: ['l3-cong-tru-100k'], soBai: 50, rng: taoRng(11) });
+  const khoa = new Set(kq.bai.map(b => b.kq.khoa));
+  if (khoa.size !== 50) loi.push('có bài trùng: chỉ ' + khoa.size + '/50 khóa khác nhau');
+  if (kq.canhBao.length !== 0) loi.push('cảnh báo oan: ' + kq.canhBao.join(', '));
+  return loi;
+});
+
+baiKiemTra('chonDe: dạng ít biến thể vẫn trả đủ số bài và có cảnh báo', () => {
+  const loi = [];
+  const kq = chonDe({ idDuocChon: ['l2-bang-chia'], soBai: 30, rng: taoRng(13) });
+  if (kq.bai.length !== 30) loi.push('sinh ra ' + kq.bai.length + ' bài, cần đủ 30');
+  if (kq.canhBao.indexOf('Bảng chia 2 và 5') < 0) {
+    loi.push('không cảnh báo dạng ít biến thể, cảnh báo hiện có: ' + JSON.stringify(kq.canhBao));
+  }
+  return loi;
+});
+
+baiKiemTra('chonDe: không chọn dạng nào thì ném lỗi', () => {
+  const loi = [];
+  let daNem = false;
+  try { chonDe({ idDuocChon: [], soBai: 10 }); } catch (e) { daNem = true; }
+  if (!daNem) loi.push('không ném lỗi khi danh sách dạng bài rỗng');
+  return loi;
+});
+
+baiKiemTra('chonDe: bỏ qua id không tồn tại', () => {
+  const loi = [];
+  const kq = chonDe({ idDuocChon: ['l1-cong-pv10', 'khong-ton-tai'], soBai: 6, rng: taoRng(3) });
+  if (kq.bai.length !== 6) loi.push('sinh ra ' + kq.bai.length + ' bài, cần 6');
+  if (kq.bai.some(b => b.bs.id !== 'l1-cong-pv10')) loi.push('có bài từ bộ sinh lạ');
+  return loi;
+});
+
+baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo', () => {
+  const loi = [];
+  const hong = { id: 'x', ten: 'Hỏng', sinh() { throw new Error('luôn hỏng'); } };
+  let daNem = false;
+  try { sinhMotBai(hong, taoRng(1), new Set()); } catch (e) { daNem = true; }
+  if (!daNem) loi.push('không ném lỗi khi bộ sinh luôn hỏng');
+  return loi;
+});
+
 dangKyKiemTraChoMoiBoSinh();
 
-globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, baiKiemTra, chayTatCa };
+globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, baiKiemTra, chayTatCa };
 </script>
 </body>
 </html>
