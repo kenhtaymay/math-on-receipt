@@ -2221,11 +2221,20 @@ input[type="number"] { width: 5em; }
 .dong-dau { margin: 0 3mm; }
 .duong-ngan { border-top: 1px solid #000; margin: 2mm 3mm; }
 .bai { margin: 0 3mm 4mm; }
-.so-thu-tu { font-weight: bold; }
+.so-thu-tu { font-weight: bold; float: left; margin-right: 2mm; }
+.noi-dung-de { overflow: hidden; }
 .nhan-de { margin-bottom: 1mm; }
 .dong-de { white-space: pre-wrap; }
-.dong-ke { border-bottom: 1px solid #000; height: 5mm; }
+.dong-ke { border-bottom: 1px solid #000; height: 5mm; clear: both; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
+
+/* Ba quy tắc float ở trên là thứ đặt số thứ tự và đề bài trên CÙNG MỘT DÒNG,
+   đúng như mọi hình mô phỏng trong spec. Không có chúng, `.so-thu-tu` và
+   `.noi-dung-de` đều là div khối nên xếp chồng lên nhau, tốn trọn một dòng
+   mỗi bài chỉ để in "1)" — tờ 20 bài dài thêm khoảng 10cm giấy.
+   `overflow: hidden` tạo ngữ cảnh định dạng khối để đề dài xuống dòng thì
+   thụt vào thẳng cột thay vì chui xuống dưới số thứ tự.
+   `clear: both` giữ các dòng kẻ luôn bắt đầu bên dưới phần đề. */
 .ghi-chu { color: #666; font-size: 0.85rem; }
 @media (max-width: 700px) { #ket-qua { flex-direction: column; } }
 ```
@@ -2537,6 +2546,11 @@ Thêm vào thẻ `<style>`, phía trên khối `@media print`:
 
 Khung đo dùng đúng bề rộng `--kho-in` và đúng phông, cỡ chữ, giãn dòng của bản in. Nhờ vậy con số đo được là con số thật sẽ xảy ra trên giấy.
 
+**Phải đo `dungBai`, không phải `dungDe`.** Số thứ tự bài được thả nổi sang trái và chiếm mất một
+phần bề rộng, nên đề bài thực tế chỉ còn khoảng 48mm trừ đi chỗ của `"20)"` cộng lề. Đo riêng
+`dungDe` sẽ cho kết quả rộng rãi hơn sự thật và bỏ lọt đúng những đề sát mép. Tham số `soDong` truyền
+`0` vì phép đo chỉ quan tâm phần đề, không cần các dòng kẻ trống.
+
 - [ ] **Step 2: Thêm hàm đo và trang kiểm tra vào khối `[7]`**
 
 ```js
@@ -2562,7 +2576,7 @@ function doKhoGiay(bs, soCa) {
   for (let i = 0; i < soCa && loi.length < 10; i++) {
     const kq = bs.sinh(taoRng(i + 1));
     khung.innerHTML = '';
-    khung.appendChild(dungDe(kq.de));
+    khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
 
     if (khung.scrollWidth > khung.clientWidth + 1) {
       loi.push('hạt ' + (i + 1) + ': tràn ngang ' + khung.scrollWidth + 'px > '
