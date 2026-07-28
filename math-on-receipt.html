@@ -514,6 +514,26 @@ baiKiemTra('rng: xocXao() giữ nguyên tập phần tử và không sửa mản
   return loi;
 });
 
+baiKiemTra('taoSoSanh: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
+  const loi = [];
+  const dem = { '<': 0, '>': 0, '=': 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const kq = taoSoSanh(taoRng(hat), 1, 100);
+    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
+    dem[kq.dap]++;
+  }
+  for (const dau of ['<', '>', '=']) {
+    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
+  }
+  if (dem['='] < 200) {
+    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép hai số bằng nhau có thể đã hỏng');
+  }
+  if (dem['='] > 600) {
+    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
+  }
+  return loi;
+});
+
 baiKiemTra('soHoc: coNho nhận diện đúng phép cộng có nhớ', () => {
   const loi = [];
   const caCoNho = [[7, 5], [47, 38], [19, 81], [95, 5], [40, 70], [999, 1]];
