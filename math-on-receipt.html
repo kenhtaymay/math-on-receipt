@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toán trên giấy in nhiệt</title>
+<style>
+:root { --kho-in: 48mm; --co-chu: 11px; }
+</style>
+</head>
+<body>
+<div id="goc"></div>
+
+<script id="loi-toan">
+'use strict';
+
+/* ================= [7] tuKiemTra ================= */
+
+const boKiemTra = [];
+
+function baiKiemTra(ten, ham) {
+  boKiemTra.push({ ten, ham });
+}
+
+function chayTatCa(loc) {
+  const chon = loc ? boKiemTra.filter(b => b.ten.includes(loc)) : boKiemTra;
+  const hong = [];
+  let dat = 0;
+  for (const b of chon) {
+    let chiTiet;
+    try {
+      chiTiet = b.ham();
+    } catch (e) {
+      chiTiet = ['ném lỗi: ' + (e && e.stack ? e.stack : e)];
+    }
+    if (!chiTiet || chiTiet.length === 0) dat++;
+    else hong.push({ ten: b.ten, chiTiet });
+  }
+  return { tong: chon.length, dat, hong };
+}
+
+baiKiemTra('khung: bộ chạy hoạt động', () => {
+  const loi = [];
+  if (1 + 1 !== 2) loi.push('1 + 1 phải bằng 2');
+  return loi;
+});
+
+globalThis.__MOR__ = { baiKiemTra, chayTatCa };
+</script>
+</body>
+</html>
