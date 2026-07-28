@@ -1121,11 +1121,44 @@ dangKy({
 });
 ```
 
+Thêm tiếp một bài kiểm tra vào khối `[7]`, cùng chỗ với các bài của `rng`:
+
+```js
+baiKiemTra('taoSoSanh: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
+  const loi = [];
+  const dem = { '<': 0, '>': 0, '=': 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const kq = taoSoSanh(taoRng(hat), 1, 100);
+    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
+    dem[kq.dap]++;
+  }
+  for (const dau of ['<', '>', '=']) {
+    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
+  }
+  if (dem['='] < 200) {
+    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép hai số bằng nhau có thể đã hỏng');
+  }
+  if (dem['='] > 600) {
+    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
+  }
+  return loi;
+});
+```
+
+**Vì sao cần bài này.** Ba bài tự động sinh cho mỗi bộ sinh đều chỉ nhìn **một ca tại một thời điểm**,
+nên chúng mù hoàn toàn với phân bố. `batBienSoSanh` chỉ kiểm tra rằng dấu đúng với cặp số đã sinh ra —
+nếu nhánh ép hai số bằng nhau bị hỏng (chẳng hạn gõ nhầm `r.nguyen(0, 4) === 1`, hay xóa mất toán tử
+ba ngôi), mọi bài vẫn xanh vì hai số bốc độc lập thỉnh thoảng vẫn trùng nhau và dấu vẫn nhất quán.
+Học sinh sẽ gần như không bao giờ gặp dấu `=` mà không ai biết.
+
+Ngưỡng 200..600 bắt được cả hai chiều hỏng: bỏ hẳn phần ép thì hai số bốc độc lập trong 1..100 chỉ
+trùng khoảng 20/2000 lần; ép luôn luôn thì ra 2000/2000. Phân bố đo được hiện nay là 399/2000.
+
 - [ ] **Step 2: Chạy test để xác nhận nó hỏng**
 
 Chạy: `node chay-test.js l1-so-sanh` rồi `node chay-test.js l1-dien-so`
 
-Kỳ vọng: mỗi lệnh cho 3 bài HỎNG với `ném lỗi — chưa làm`.
+Kỳ vọng: mỗi lệnh cho 3 bài HỎNG (bài taoSoSanh cũng hỏng vì hàm chưa tồn tại) với `ném lỗi — chưa làm`.
 
 - [ ] **Step 3: Viết thân hàm sinh**
 
@@ -1174,7 +1207,7 @@ function taoSoSanh(r, min, max) {
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `41/41 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `42/42 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1461,7 +1494,7 @@ function taoBangChia(r, cacBang, nMin, nMax) {
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `62/62 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `63/63 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -1723,7 +1756,7 @@ Kỳ vọng: 24 bài HỎNG (8 bộ sinh × 3 bài), mỗi bài báo `ném lỗi
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `86/86 bài kiểm tra đạt`, mã thoát 0. Tính ra: 14 bài khung + 6 bài sổ đăng ký và đối chứng + 22 bộ sinh × 3 bài = 86.
+Kỳ vọng: `87/87 bài kiểm tra đạt`, mã thoát 0. Tính ra: 15 bài khung + 6 bài sổ đăng ký và đối chứng + 22 bộ sinh × 3 bài = 87.
 
 - [ ] **Step 5: Kiểm tra đủ 22 bộ sinh đã đăng ký**
 
@@ -1914,7 +1947,7 @@ globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, la
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `94/94 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `95/95 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -2049,7 +2082,7 @@ Bốn hàm này gọi `document`, nhưng chỉ gọi **khi được thực thi**
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `96/96 bài kiểm tra đạt`, mã thoát 0.
+Kỳ vọng: `97/97 bài kiểm tra đạt`, mã thoát 0.
 
 - [ ] **Step 5: Commit**
 
@@ -2340,7 +2373,7 @@ globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, la
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `99/99 bài kiểm tra đạt`, mã thoát 0. Không có lỗi `document is not defined` — nếu có, nghĩa là `khoiDongGiaoDien()` đang bị gọi mà thiếu hàng rào `typeof document !== 'undefined'`.
+Kỳ vọng: `100/100 bài kiểm tra đạt`, mã thoát 0. Không có lỗi `document is not defined` — nếu có, nghĩa là `khoiDongGiaoDien()` đang bị gọi mà thiếu hàng rào `typeof document !== 'undefined'`.
 
 - [ ] **Step 6: Kiểm tra bằng tay trong trình duyệt**
 
@@ -2455,7 +2488,7 @@ Thêm bình luận ngay phía trên dòng `:root` trong thẻ `<style>`:
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `99/99 bài kiểm tra đạt`.
+Kỳ vọng: `100/100 bài kiểm tra đạt`.
 
 ```bash
 git add math-on-receipt.html
@@ -2619,13 +2652,13 @@ Phép đo khổ giấy **không** được đăng ký ở chế độ Node, vì 
 
 Chạy: `node chay-test.js`
 
-Kỳ vọng: `99/99 bài kiểm tra đạt`, mã thoát 0. Con số vẫn là 99 chứ không phải 121 — đúng như thiết kế, 22 bài đo khổ giấy chỉ chạy trong trình duyệt.
+Kỳ vọng: `100/100 bài kiểm tra đạt`, mã thoát 0. Con số vẫn là 100 chứ không phải 122 — đúng như thiết kế, 22 bài đo khổ giấy chỉ chạy trong trình duyệt.
 
 - [ ] **Step 5: Chạy trang tự kiểm tra trong trình duyệt**
 
 Mở `math-on-receipt.html?test=1`.
 
-Kỳ vọng: trang hiện danh sách **121 bài** (99 bài của Node cộng 22 bài đo khổ giấy), chạy hết trong vài giây với thanh tiến độ nhích dần, và kết thúc bằng dòng xanh `TẤT CẢ 121 BÀI ĐỀU ĐẠT`.
+Kỳ vọng: trang hiện danh sách **122 bài** (100 bài của Node cộng 22 bài đo khổ giấy), chạy hết trong vài giây với thanh tiến độ nhích dần, và kết thúc bằng dòng xanh `TẤT CẢ 122 BÀI ĐỀU ĐẠT`.
 
 Nếu có bài `vừa khổ giấy 58mm` bị hỏng, thông báo sẽ chỉ đúng bộ sinh và hạt giống gây tràn. Cách xử lý: rút gọn đề bài của bộ sinh đó, hoặc tách nhãn xuống dòng riêng, chứ **không** nới `--kho-in` — vì con số 48mm là giới hạn vật lý của máy in.
 
@@ -2649,8 +2682,8 @@ Chạy hết bảy mục dưới đây trước khi coi giai đoạn là xong.
 | # | Việc cần làm | Kết quả phải đạt |
 |---|---|---|
 | 1 | Nhấp đúp `math-on-receipt.html` | Trang hiện đầy đủ, không cần máy chủ, không cần mạng, bảng điều khiển trình duyệt sạch lỗi |
-| 2 | `node chay-test.js` | `99/99 bài kiểm tra đạt`, mã thoát 0 |
-| 3 | Mở `math-on-receipt.html?test=1` | `TẤT CẢ 121 BÀI ĐỀU ĐẠT` |
+| 2 | `node chay-test.js` | `100/100 bài kiểm tra đạt`, mã thoát 0 |
+| 3 | Mở `math-on-receipt.html?test=1` | `TẤT CẢ 122 BÀI ĐỀU ĐẠT` |
 | 4 | Chọn từng lớp 1, 2, 3 rồi Tạo đề | Đề và đáp án hiện đúng, số dòng kẻ mặc định lần lượt là 3, 3, 6 |
 | 5 | Bấm In đề, xem bản xem trước | Chỉ có câu hỏi; **không có đáp án**, không có form, rộng đúng 48mm |
 | 6 | Xóa `chay-test.js` rồi mở lại trang | Ứng dụng vẫn chạy đầy đủ (rồi khôi phục lại file) |
