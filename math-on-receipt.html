@@ -231,6 +231,75 @@ dangKy({
   }
 });
 
+/* ---- Hàm dùng chung: dạng so sánh hai số ---- */
+/* Lớp 2 sẽ dùng lại cặp hàm này với khoảng số khác, xem Task 7. */
+
+function batBienSoSanh(kq, min, max) {
+  if (['<', '>', '='].indexOf(kq.dap) < 0) {
+    return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
+  }
+  const p = kq.khoa.replace('ss:', '').split('?').map(Number);
+  if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+  if (p[0] < min || p[0] > max || p[1] < min || p[1] > max) {
+    return 'số ngoài khoảng ' + min + '..' + max + ': ' + kq.khoa;
+  }
+  const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
+  if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
+  return true;
+}
+
+function taoSoSanh(r, min, max) {
+  const a = r.nguyen(min, max);
+  const b = (r.nguyen(0, 4) === 0) ? a : r.nguyen(min, max);
+  return {
+    de: {
+      nhan: 'Điền dấu >, < hoặc =',
+      noiDung: [dinhDangSo(a) + '  ....  ' + dinhDangSo(b)]
+    },
+    dap: a > b ? '>' : (a < b ? '<' : '='),
+    khoa: 'ss:' + a + '?' + b
+  };
+}
+
+dangKy({
+  id: 'l1-so-sanh', lop: 1, ten: 'So sánh số trong phạm vi 100', bienThe: 300,
+  sinh(r) { return taoSoSanh(r, 1, 100); },
+  batBien(kq) { return batBienSoSanh(kq, 1, 100); }
+});
+
+dangKy({
+  id: 'l1-dien-so', lop: 1, ten: 'Điền số còn thiếu', bienThe: 60,
+  sinh(r) {
+    const a = r.nguyen(1, 9);
+    const b = r.nguyen(1, 10 - a);
+    const c = a + b;
+    const giauTrai = r.nguyen(0, 1) === 0;
+    const noiDung = giauTrai
+      ? ['....  +  ' + b + '  =  ' + c]
+      : [a + '  +  ....  =  ' + c];
+    return {
+      de: { nhan: 'Điền số còn thiếu', noiDung: noiDung },
+      dap: giauTrai ? a : b,
+      khoa: 'ds:' + (giauTrai ? '?' : a) + '+' + (giauTrai ? b : '?') + '=' + c
+    };
+  },
+  batBien(kq) {
+    if (kq.dap < 1 || kq.dap > 9) return 'đáp án ' + kq.dap + ' ngoài khoảng 1..9';
+    const than = kq.khoa.replace('ds:', '');
+    const veTrai = than.split('=')[0];
+    const tong = Number(than.split('=')[1]);
+    if (tong > 10) return 'tổng ' + tong + ' vượt phạm vi 10';
+    if (tong < 2) return 'tổng ' + tong + ' phải từ 2 trở lên';
+    const hang = veTrai.split('+');
+    if (hang.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if ((hang[0] === '?') === (hang[1] === '?')) return 'phải giấu đúng một toán hạng: ' + kq.khoa;
+    const daBiet = Number(hang[0] === '?' ? hang[1] : hang[0]);
+    if (daBiet < 1 || daBiet > 9) return 'toán hạng đã biết ' + daBiet + ' ngoài khoảng 1..9';
+    if (kq.dap + daBiet !== tong) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    return true;
+  }
+});
+
 /* ================= [7] tuKiemTra ================= */
 
 const boKiemTra = [];
