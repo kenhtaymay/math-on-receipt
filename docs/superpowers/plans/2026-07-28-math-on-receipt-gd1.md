@@ -921,6 +921,7 @@ dangKy({
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
     if (kq.dap < 0 || kq.dap > 20) return 'đáp án ' + kq.dap + ' ngoài phạm vi 20';
     if (p[0] > 20 || p[1] > 20) return 'toán hạng vượt 20: ' + kq.khoa;
+    if (p[0] < 1) return 'toán hạng thứ nhất phải từ 1 trở lên: ' + kq.khoa;
     if (p[1] < 1) return 'toán hạng thứ hai phải từ 1 trở lên: ' + kq.khoa;
     return true;
   }
@@ -1108,10 +1109,12 @@ dangKy({
     const veTrai = than.split('=')[0];
     const tong = Number(than.split('=')[1]);
     if (tong > 10) return 'tổng ' + tong + ' vượt phạm vi 10';
+    if (tong < 2) return 'tổng ' + tong + ' phải từ 2 trở lên';
     const hang = veTrai.split('+');
     if (hang.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
     if ((hang[0] === '?') === (hang[1] === '?')) return 'phải giấu đúng một toán hạng: ' + kq.khoa;
     const daBiet = Number(hang[0] === '?' ? hang[1] : hang[0]);
+    if (daBiet < 1 || daBiet > 9) return 'toán hạng đã biết ' + daBiet + ' ngoài khoảng 1..9';
     if (kq.dap + daBiet !== tong) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
     return true;
   }
@@ -1282,6 +1285,7 @@ dangKy({
     const p = kq.khoa.split(cong ? '+' : '-').map(Number);
     if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
     if (p[0] < 100 || p[1] < 100) return 'cả hai toán hạng phải có ba chữ số: ' + kq.khoa;
+    if (p[0] > 999 || p[1] > 999) return 'toán hạng vượt 999: ' + kq.khoa;
     if (cong) {
       if (soHoc.coNho(p[0], p[1])) return kq.khoa + ' có nhớ, lớp 2 chưa học cộng có nhớ quá 100';
       if (kq.dap !== p[0] + p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
@@ -1308,6 +1312,8 @@ dangKy({
     const m = kq.khoa.match(/^(\d+)([+-])(\d+)([+-])(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
     const a = Number(m[1]), b = Number(m[3]), c = Number(m[5]);
+    if (a < 1 || b < 1 || c < 1) return 'mọi số hạng phải từ 1 trở lên: ' + kq.khoa;
+    if (a > 100 || b > 100 || c > 100) return 'số hạng vượt 100: ' + kq.khoa;
     const buoc1 = m[2] === '+' ? a + b : a - b;
     const ketQua = m[4] === '+' ? buoc1 + c : buoc1 - c;
     if (buoc1 < 0 || buoc1 > 100) return 'kết quả trung gian ' + buoc1 + ' ngoài phạm vi 100';
@@ -1567,6 +1573,7 @@ dangKy({
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa + ' (nhân phải làm trước)';
     if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
     if (b < 2 || b > 9 || c < 2 || c > 9) return 'thừa số ngoài 2..9: ' + kq.khoa;
+    if (a < 1 || a > 200) return 'số hạng đầu ' + a + ' ngoài khoảng 1..200: ' + kq.khoa;
     return true;
   }
 });
@@ -1585,6 +1592,8 @@ dangKy({
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa + ' (ngoặc phải làm trước)';
     if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
     if (c < 2 || c > 9) return 'số thứ ba ngoài 2..9: ' + kq.khoa;
+    if (a < 1 || b < 1) return 'số trong ngoặc phải từ 1 trở lên: ' + kq.khoa;
+    if (a > 108 || b > 108) return 'số trong ngoặc vượt 108: ' + kq.khoa;
     return true;
   }
 });
