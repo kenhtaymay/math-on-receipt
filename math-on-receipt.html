@@ -947,6 +947,166 @@ dangKy({
   }
 });
 
+/* Liệt kê sẵn mọi cặp (tu0, mau0) nguyên tố cùng nhau với tu0 trong 1..11, mau0 trong
+   tu0+1..12. Dùng r.chon() rút đều trên danh sách này thay vì vòng lặp bốc-thử-lại:
+   bốc lại (t, m) độc lập mỗi lần rồi chấp nhận cặp nguyên tố cùng nhau đầu tiên nghe
+   có vẻ đúng, nhưng làm lệch phân bố nặng — cặp có ít lựa chọn mau0 (như 11/12, chỉ
+   một mau0 khả dĩ) được chấp nhận gần như chắc chắn mỗi lần bốc trúng tu0=11, trong
+   khi cặp có nhiều lựa chọn (như 2/5) phải cạnh tranh với nhiều mau0 khác nên hiếm
+   khi trúng. Đo thực tế trên 1000 hạt: 11/12 xuất hiện 133 lần, 2/5 chỉ 4 lần, khiến
+   số khóa phân biệt tụt còn 285/1000 — dưới ngưỡng bienThe 300. Rút đều trên danh sách
+   liệt kê sẵn cho tần suất đều hơn nhiều (16..36 lần/cặp) và 307 khóa phân biệt. */
+const L4_CAP_TOI_GIAN = (function () {
+  const ds = [];
+  for (let t = 1; t <= 11; t++) {
+    for (let m = t + 1; m <= 12; m++) {
+      if (soHoc.ucln(t, m) === 1) ds.push([t, m]);
+    }
+  }
+  return ds;
+})();
+
+dangKy({
+  id: 'l4-rut-gon-phan-so', lop: 4, ten: 'Rút gọn phân số', bienThe: 300,
+  sinh(r) {
+    const cap = r.chon(L4_CAP_TOI_GIAN);
+    const k = r.nguyen(2, 8);
+    const ps = new Frac(cap[0] * k, cap[1] * k);
+    return {
+      de: { nhan: 'Rút gọn phân số:', noiDung: [ps] },
+      dap: ps.rutGon(),
+      khoa: 'rg:' + ps.chuoi()
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.replace('rg:', '').split('/').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[1] <= 0) return 'mẫu số phải dương: ' + kq.khoa;
+    if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
+    if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
+    if (kq.dap.mau <= 0) return 'mẫu số đáp án phải dương: ' + kq.dap.chuoi();
+    if (!kq.dap.bang(new Frac(p[0], p[1]))) return 'đáp án ' + kq.dap.chuoi() + ' không bằng ' + kq.khoa;
+    if (soHoc.ucln(p[0], p[1]) === 1) return 'đề ' + kq.khoa + ' đã tối giản sẵn, không có gì để rút gọn';
+    return true;
+  }
+});
+
+function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
+  const a = boc();
+  const b = (r.nguyen(0, 4) === 0) ? bangVoi(a) : boc();
+  return { a: a, b: b, dap: soSanh(a, b) };
+}
+
+dangKy({
+  id: 'l4-so-sanh-phan-so', lop: 4, ten: 'So sánh phân số', bienThe: 400,
+  sinh(r) {
+    const kq = taoSoSanhTongQuat(r,
+      () => new Frac(r.nguyen(1, 9), r.nguyen(2, 12)),
+      a => new Frac(a.tu * 2, a.mau * 2),
+      (a, b) => {
+        const trai = a.tu * b.mau, phai = b.tu * a.mau;
+        return trai > phai ? '>' : (trai < phai ? '<' : '=');
+      });
+    return {
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [[kq.a, '  ....  ', kq.b]] },
+      dap: kq.dap,
+      khoa: 'ssp:' + kq.a.chuoi() + '?' + kq.b.chuoi()
+    };
+  },
+  nhomKhoa(khoa) {
+    const ve = khoa.replace('ssp:', '').split('?');
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    const trai = a[0] * b[1], phai = b[0] * a[1];
+    return trai > phai ? 'lon' : (trai < phai ? 'be' : 'bang');
+  },
+  batBien(kq) {
+    if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
+    const ve = kq.khoa.replace('ssp:', '').split('?');
+    if (ve.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    if (a.length !== 2 || b.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (a[1] <= 0 || b[1] <= 0) return 'mẫu số phải dương: ' + kq.khoa;
+    const trai = a[0] * b[1], phai = b[0] * a[1];
+    const dung = trai > phai ? '>' : (trai < phai ? '<' : '=');
+    if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l4-cong-tru-phan-so', lop: 4, ten: 'Cộng, trừ phân số', bienThe: 400,
+  sinh(r) {
+    const a = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
+    const b = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
+    if (r.nguyen(0, 1) === 0) {
+      return {
+        de: { nhan: 'Tính:', noiDung: [[a, ' + ', b]] },
+        dap: a.cong(b).rutGon(),
+        khoa: 'cp:' + a.chuoi() + '+' + b.chuoi()
+      };
+    }
+    const lon = (a.tu * b.mau >= b.tu * a.mau) ? a : b;
+    const nho = (lon === a) ? b : a;
+    return {
+      de: { nhan: 'Tính:', noiDung: [[lon, ' ' + DAU_TRU + ' ', nho]] },
+      dap: lon.tru(nho).rutGon(),
+      khoa: 'tp:' + lon.chuoi() + '-' + nho.chuoi()
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('cp:') === 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const cong = kq.khoa.indexOf('cp:') === 0;
+    const than = kq.khoa.replace(cong ? 'cp:' : 'tp:', '');
+    const ve = than.split(cong ? '+' : '-');
+    if (ve.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    if (a.length !== 2 || b.length !== 2 || a[1] <= 0 || b[1] <= 0) return 'khóa sai dạng: ' + kq.khoa;
+    if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
+    const A = new Frac(a[0], a[1]), B = new Frac(b[0], b[1]);
+    const mongDoi = cong ? A.cong(B) : A.tru(B);
+    if (!kq.dap.bang(mongDoi)) return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
+    if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
+    if (kq.dap.tu < 0) return 'đáp án âm ' + kq.dap.chuoi() + ' — lớp 4 chưa học phân số âm';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l4-nhan-chia-phan-so', lop: 4, ten: 'Nhân, chia phân số', bienThe: 400,
+  sinh(r) {
+    const a = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
+    const b = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
+    if (r.nguyen(0, 1) === 0) {
+      return {
+        de: { nhan: 'Tính:', noiDung: [[a, ' ' + DAU_NHAN + ' ', b]] },
+        dap: a.nhan(b).rutGon(),
+        khoa: 'np:' + a.chuoi() + 'x' + b.chuoi()
+      };
+    }
+    return {
+      de: { nhan: 'Tính:', noiDung: [[a, ' : ', b]] },
+      dap: a.chia(b).rutGon(),
+      khoa: 'dp:' + a.chuoi() + '#' + b.chuoi()
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('np:') === 0 ? 'nhan' : 'chia'; },
+  batBien(kq) {
+    const nhan = kq.khoa.indexOf('np:') === 0;
+    const than = kq.khoa.replace(nhan ? 'np:' : 'dp:', '');
+    const ve = than.split(nhan ? 'x' : '#');
+    if (ve.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    if (a.length !== 2 || b.length !== 2 || a[1] <= 0 || b[1] <= 0) return 'khóa sai dạng: ' + kq.khoa;
+    if (b[0] === 0) return 'chia cho phân số bằng 0: ' + kq.khoa;
+    if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
+    const A = new Frac(a[0], a[1]), B = new Frac(b[0], b[1]);
+    const mongDoi = nhan ? A.nhan(B) : A.chia(B);
+    if (!kq.dap.bang(mongDoi)) return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
+    if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -1501,6 +1661,30 @@ baiKiemTra('taoSoSanh: cả ba dấu đều xuất hiện và dấu = không qu�
   }
   if (dem['='] < 200) {
     loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép hai số bằng nhau có thể đã hỏng');
+  }
+  if (dem['='] > 600) {
+    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
+  }
+  return loi;
+});
+
+baiKiemTra('taoSoSanhTongQuat: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
+  const loi = [];
+  const dem = { '<': 0, '>': 0, '=': 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const r = taoRng(hat);
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(1, 100),
+      a => a,
+      (a, b) => a > b ? '>' : (a < b ? '<' : '='));
+    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
+    dem[kq.dap]++;
+  }
+  for (const dau of ['<', '>', '=']) {
+    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
+  }
+  if (dem['='] < 200) {
+    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép bằng nhau có thể đã hỏng');
   }
   if (dem['='] > 600) {
     loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
