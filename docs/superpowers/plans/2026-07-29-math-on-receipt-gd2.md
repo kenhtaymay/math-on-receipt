@@ -1197,6 +1197,46 @@ thành:
 
 Không đổi phần kiểm tiền tố `id` phía dưới.
 
+**Chỗ thứ ba phải sửa, và đây là chỗ dễ bỏ qua nhất.** Task 6 đã thêm một **sàn 10%** cho mọi nhóm
+trong bài `'<id>: cả hai nhánh sinh đều được dùng'`, vì bài ấy vốn chỉ đòi "≥2 nhóm xuất hiện" và
+"không nhóm nào >85%" — không đủ cho `nhomKhoa` ba giá trị. Nhưng sàn ấy **không thấy được nhóm vắng
+mặt**: nhóm không xuất hiện lần nào thì không có trong bảng đếm. Với `nhomKhoa` hai giá trị, phép kiểm
+"≥2 nhóm" đỡ chỗ đó. Với ba giá trị mà một nhóm chết đúng 0 còn hai nhóm kia chia đều thì **không ai đỡ**.
+
+`l4-so-sanh-phan-so` thoát được vì hai phân số độc lập trùng giá trị khá thường xuyên (`2/4` bằng
+`1/2`), nên khi nhánh ép bằng chết thì nhóm `bang` vẫn còn khoảng 2,5% và bị sàn bắt. **`l5-so-sanh-thap-phan`
+không có may mắn đó**: hai số nguyên trong `100..9999` chỉ trùng nhau với xác suất `1/9900`, nên qua
+1000 hạt kỳ vọng chỉ 0,1 lần — tức khoảng **90% khả năng nhóm `bang` về đúng 0** nếu nhánh ép bằng
+chết. Vắng mặt hoàn toàn, sàn không thấy, `≥2 nhóm` vẫn thoả. Lọt lưới.
+
+Bịt bằng cách cho bộ sinh **khai báo trước danh sách nhóm bắt buộc phải xuất hiện**. Trong cùng bài
+kiểm tra nhánh, sau vòng đếm, thêm:
+
+```js
+          if (Array.isArray(bs.cacNhom)) {
+            for (const nhom of bs.cacNhom) {
+              if (!dem[nhom]) {
+                loi.push('nhóm "' + nhom + '" được khai trong cacNhom nhưng không xuất hiện lần nào '
+                  + 'trong ' + tong + ' ca — nhánh sinh ra nó có thể đã chết');
+              }
+            }
+          }
+```
+
+rồi khai báo trên **cả hai** bộ sinh so sánh. Thêm vào `l5-so-sanh-thap-phan` ở Step 2 dưới đây, và
+thêm luôn vào `l4-so-sanh-phan-so` đã có sẵn từ Task 6:
+
+```js
+  cacNhom: ['lon', 'be', 'bang'],
+```
+
+Đây là danh sách viết tay, giống danh sách `duocPhep` ở trên, và vì cùng một lý do: một nhóm bị quên
+khai thì mất guard, nên việc khai phải là hành động có ý thức.
+
+**Phải chứng minh nó cắn được** ở Step 6: trên bản sao vứt đi, đổi `bangVoi` của `l5-so-sanh-thap-phan`
+từ `A => A` thành `A => A + 1` (không bao giờ bằng), rồi xác nhận bài nhánh của nó báo HỎNG với thông
+báo về `cacNhom`. Không có phép này thì phần sửa trên chỉ là mã chưa ai thấy chạy.
+
 Chạy `node chay-test.js` — kỳ vọng **176/176**: 175 cộng đúng bài canh cờ vừa thêm. Chưa bộ sinh nào
 đặt cờ nên nó xanh ngay, và số bài đối chiếu chưa giảm.
 
@@ -1274,6 +1314,7 @@ dangKy({
 dangKy({
   id: 'l5-so-sanh-thap-phan', lop: 5, ten: 'So sánh số thập phân', bienThe: 500,
   khoaKhongPhaiSoDe: true,
+  cacNhom: ['lon', 'be', 'bang'],
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) {
     const p = khoa.replace('sst:', '').split('?').map(Number);
@@ -1402,7 +1443,11 @@ làm mạnh nó. Chứng minh trên một **bản sao vứt đi**, không phải
    thông báo `đề in ra ... không khớp khóa`.
 4. Trong cùng bản sao, thử tiếp: đặt `khoaKhongPhaiSoDe: true` cho một bộ sinh lớp 4 bất kỳ và xác
    nhận bài canh cờ báo HỎNG.
-5. Dán nguyên văn output của cả hai phép. Xóa bản sao.
+5. Phép thứ ba, cho phần `cacNhom` ở Step 1: đổi `bangVoi` của `l5-so-sanh-thap-phan` từ `A => A`
+   thành `A => A + 1` (không bao giờ bằng) và xác nhận bài nhánh của nó báo HỎNG với thông báo về
+   `cacNhom`. Đây là phép quan trọng nhất trong ba phép, vì nó canh đúng chỗ mà sàn 10% không thấy.
+6. Dán nguyên văn output của cả ba phép. Phục hồi bản sao về mã lành giữa các phép — chúng có tiền đề
+   loại trừ nhau. Xóa bản sao khi xong.
 
 - [ ] **Step 7: Commit**
 
