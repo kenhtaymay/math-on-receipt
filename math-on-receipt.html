@@ -986,11 +986,21 @@ dangKy({
     const p = kq.khoa.replace('rg:', '').split('/').map(Number);
     if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
     if (p[1] <= 0) return 'mẫu số phải dương: ' + kq.khoa;
+    /* Cận miền: cặp tối giản (t0, m0) lấy từ L4_CAP_TOI_GIAN có t0 trong 1..11, m0 trong 2..12,
+       hệ số k trong 2..9. Vậy tử = t0·k trong 2..99 và mẫu = m0·k trong 4..108. Đo thực tế
+       1000 hạt: tử 2..99, mẫu 4..108, k 2..9 — khớp đúng cận lý thuyết. Không có cận này thì
+       nới k lên 2..90 hay nhân tử/mẫu lên gấp 10 vẫn xanh hết, vì phép đo khổ giấy không phân
+       biệt được: phân số xếp chồng cao như nhau bất kể số chữ số. */
+    if (p[0] < 2 || p[0] > 99) return 'tử số ' + p[0] + ' ngoài 2..99: ' + kq.khoa;
+    if (p[1] < 4 || p[1] > 108) return 'mẫu số ' + p[1] + ' ngoài 4..108: ' + kq.khoa;
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
     if (kq.dap.mau <= 0) return 'mẫu số đáp án phải dương: ' + kq.dap.chuoi();
     if (!kq.dap.bang(new Frac(p[0], p[1]))) return 'đáp án ' + kq.dap.chuoi() + ' không bằng ' + kq.khoa;
     if (soHoc.ucln(p[0], p[1]) === 1) return 'đề ' + kq.khoa + ' đã tối giản sẵn, không có gì để rút gọn';
+    // Đáp án đã được xác nhận tối giản và bằng đề, nên mẫu đề chia mẫu đáp án chính là k.
+    const k = p[1] / kq.dap.mau;
+    if (!Number.isInteger(k) || k < 2 || k > 9) return 'hệ số nhân ' + k + ' ngoài 2..9: ' + kq.khoa;
     return true;
   }
 });
@@ -1031,6 +1041,12 @@ dangKy({
     const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
     if (a.length !== 2 || b.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
     if (a[1] <= 0 || b[1] <= 0) return 'mẫu số phải dương: ' + kq.khoa;
+    /* Cận miền: hai phân số bốc từ tử 1..9, mẫu 2..12; riêng nhánh ép bằng nhau nhân đôi cả tử
+       lẫn mẫu nên vế phải rộng gấp đôi. Đo thực tế 1000 hạt: tử 1..18, mẫu 2..24. */
+    for (const ps of [a, b]) {
+      if (ps[0] < 1 || ps[0] > 18) return 'tử số ' + ps[0] + ' ngoài 1..18: ' + kq.khoa;
+      if (ps[1] < 2 || ps[1] > 24) return 'mẫu số ' + ps[1] + ' ngoài 2..24: ' + kq.khoa;
+    }
     const trai = a[0] * b[1], phai = b[0] * a[1];
     const dung = trai > phai ? '>' : (trai < phai ? '<' : '=');
     if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
@@ -1066,6 +1082,12 @@ dangKy({
     if (ve.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
     const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
     if (a.length !== 2 || b.length !== 2 || a[1] <= 0 || b[1] <= 0) return 'khóa sai dạng: ' + kq.khoa;
+    /* Cận miền: cả hai phân số bốc thẳng từ tử 1..9, mẫu 2..12, không nhánh nào nới ra.
+       Đo thực tế 1000 hạt: tử 1..9, mẫu 2..12. */
+    for (const ps of [a, b]) {
+      if (ps[0] < 1 || ps[0] > 9) return 'tử số ' + ps[0] + ' ngoài 1..9: ' + kq.khoa;
+      if (ps[1] < 2 || ps[1] > 12) return 'mẫu số ' + ps[1] + ' ngoài 2..12: ' + kq.khoa;
+    }
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     const A = new Frac(a[0], a[1]), B = new Frac(b[0], b[1]);
     const mongDoi = cong ? A.cong(B) : A.tru(B);
@@ -1102,6 +1124,12 @@ dangKy({
     if (ve.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
     const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
     if (a.length !== 2 || b.length !== 2 || a[1] <= 0 || b[1] <= 0) return 'khóa sai dạng: ' + kq.khoa;
+    /* Cận miền: cả hai phân số bốc thẳng từ tử 1..9, mẫu 2..12, không nhánh nào nới ra.
+       Đo thực tế 1000 hạt: tử 1..9, mẫu 2..12. */
+    for (const ps of [a, b]) {
+      if (ps[0] < 1 || ps[0] > 9) return 'tử số ' + ps[0] + ' ngoài 1..9: ' + kq.khoa;
+      if (ps[1] < 2 || ps[1] > 12) return 'mẫu số ' + ps[1] + ' ngoài 2..12: ' + kq.khoa;
+    }
     if (b[0] === 0) return 'chia cho phân số bằng 0: ' + kq.khoa;
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     const A = new Frac(a[0], a[1]), B = new Frac(b[0], b[1]);
@@ -1252,7 +1280,12 @@ dangKy({
   sinh(r) {
     if (r.nguyen(0, 1) === 0) {
       const mau = r.chon(MAU_THAP_PHAN);
-      const tu = r.nguyen(1, mau * 3);
+      /* Bốc tử số trong các số 1..3·mẫu KHÔNG chia hết cho mẫu. Chỉ số i chạy 1..3(mẫu−1) rồi
+         được trải đều qua ba đoạn [1..mẫu−1], [mẫu+1..2mẫu−1], [2mẫu+1..3mẫu−1]. Cách này cho
+         cận cứng, không cần thử lại. Nếu tử chia hết cho mẫu thì đáp án ra số nguyên trần và đề
+         "Viết thành số thập phân" mất ý nghĩa — cùng lý do đã bịt nhánh dtp: ở commit trước. */
+      const i = r.nguyen(1, mau * 3 - 3);
+      const tu = Math.floor((i - 1) / (mau - 1)) * mau + ((i - 1) % (mau - 1)) + 1;
       const ps = new Frac(tu, mau);
       return {
         de: { nhan: 'Viết thành số thập phân:', noiDung: [ps] },
@@ -1276,6 +1309,8 @@ dangKy({
       if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
       if (p[0] < 1) return 'tử số ' + p[0] + ' phải >= 1: ' + kq.khoa;
       if (MAU_THAP_PHAN.indexOf(p[1]) < 0) return 'mẫu số ' + p[1] + ' không đổi được thành thập phân hữu hạn';
+      if (p[0] > p[1] * 3) return 'tử số ' + p[0] + ' vượt 3 lần mẫu số: ' + kq.khoa;
+      if (p[0] % p[1] === 0) return 'khóa ' + kq.khoa + ' cho đáp án nguyên trần, không còn là số thập phân';
       if (typeof kq.dap !== 'number') return 'đáp án phải là số';
       if (Math.abs(kq.dap - p[0] / p[1]) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
       const deMongDoi = new Frac(p[0], p[1]).chuoi();
@@ -1301,7 +1336,11 @@ dangKy({
 });
 
 dangKy({
-  id: 'l5-ti-so-phan-tram', lop: 5, ten: 'Tìm tỉ số phần trăm', bienThe: 300,
+  /* bienThe 250 chứ không phải 300: không gian khóa toàn phần là 360, nhưng b được bốc đều trong
+     8 giá trị của MAU_TI_SO rồi a mới bốc trong 1..b, nên các khóa thuộc nhóm b nhỏ bị lấy mẫu
+     dày hơn hẳn. Đo thực tế 305/1000 — dư 5 so với ngưỡng 300, quá mỏng. Khác với l4-rut-gon-phan-so
+     (nới không gian khóa), ở đây nới nghĩa là thêm mẫu số vào MAU_TI_SO, tức đổi nội dung sư phạm. */
+  id: 'l5-ti-so-phan-tram', lop: 5, ten: 'Tìm tỉ số phần trăm', bienThe: 250,
   sinh(r) {
     const b = r.chon(MAU_TI_SO);
     const buoc = b / soHoc.ucln(b, 100);
@@ -1824,9 +1863,11 @@ function dangKyKiemTraChoMoiBoSinh() {
             // Sàn dưới cho từng nhóm: với nhomKhoa từ ba giá trị trở lên, chỉ đòi "≥2 nhóm xuất
             // hiện" và "không nhóm nào >85%" không đủ — mất gần hết một trong ba nhóm vẫn để lại
             // hai nhóm còn lại ở tỉ lệ an toàn (vd 57,7% / 40,5% / 1,8%), lọt qua cả hai phép
-            // kiểm trên. Đo thực tế trên cả 10 bộ sinh đang khai nhomKhoa: nhóm hiếm nhất là
-            // 19,2% (l4-so-sanh-phan-so, nhóm "bang"). Sàn 10% có biên độ gần gấp đôi so với đó,
-            // không bộ sinh nào đang đạt bị ảnh hưởng, nhưng bắt được nhánh gần chết.
+            // kiểm trên. Đo thực tế trên cả 14 bộ sinh đang khai nhomKhoa: nhóm hiếm nhất là
+            // 18,8% (l5-so-sanh-thap-phan, nhóm "bang"), kế đó là 19,2% (l4-so-sanh-phan-so,
+            // nhóm "bang"); mười hai bộ còn lại đều từ 48,0% trở lên. Sàn 10% có biên độ gần gấp
+            // đôi so với 18,8%, không bộ sinh nào đang đạt bị ảnh hưởng, nhưng bắt được nhánh
+            // gần chết.
             if (tiLe < 0.10) {
               loi.push('nhóm "' + nhom + '" chỉ chiếm ' + dem[nhom] + '/' + tong + ' (' + (tiLe * 100).toFixed(1) + '%), dưới sàn 10%');
             }
@@ -2370,6 +2411,27 @@ baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo
 });
 
 dangKyKiemTraChoMoiBoSinh();
+
+baiKiemTra('bộ sinh mang cờ khoaKhongPhaiSoDe: batBien phải từ chối đề bị bóp méo', () => {
+  /* Cờ khoaKhongPhaiSoDe gỡ bỏ bài "đề in ra khớp số với khóa", và thứ thay thế nó là mấy dòng
+     dựng lại chuỗi đề từ khóa nằm trong chính batBien. Nếu ai gỡ mấy dòng ấy thì không bài nào
+     báo đỏ — đã thử và cả 206 bài vẫn xanh. Bài này canh đúng chỗ đó: giữ nguyên khóa và đáp án
+     thật, chỉ thay phần đề bằng một chuỗi vô nghĩa, rồi đòi batBien nhận ra. */
+  const loi = [];
+  for (const bs of soDangKy) {
+    if (!bs.khoaKhongPhaiSoDe) continue;
+    for (let hat = 1; hat <= 50; hat++) {
+      const kq = bs.sinh(taoRng(hat));
+      const gia = { de: { nhan: kq.de.nhan, noiDung: ['0'] }, dap: kq.dap, khoa: kq.khoa };
+      if (bs.batBien(gia) === true) {
+        loi.push(bs.id + ' hạt ' + hat + ': batBien chấp nhận một đề hoàn toàn sai — '
+          + 'phần bù cho cờ khoaKhongPhaiSoDe đã mất');
+        break;
+      }
+    }
+  }
+  return loi;
+});
 
 baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đã duyệt', () => {
   const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
