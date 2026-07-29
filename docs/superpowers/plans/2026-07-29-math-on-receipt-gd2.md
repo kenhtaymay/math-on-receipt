@@ -1590,13 +1590,51 @@ Cùng với việc thêm cờ, phải nới danh sách `duocPhep` trong bài can
 
 Quên bước này thì bài canh cờ sẽ đỏ — đó chính là việc nó sinh ra để làm.
 
+- [ ] **Step 1b: Bịt một lỗ có sẵn — lời gọi `sinh()` nằm ngoài `try`**
+
+Rà soát Task 7 phát hiện điều này; nó có từ Giai đoạn 1, không liên quan bộ sinh mới, nhưng phải bịt
+trước khi giao giai đoạn. Trong bài `'render: chuoiHoa dựng được mọi phần tử của cả sổ đăng ký, kể cả
+dạng mảng'` ở khối `[7]`, lời gọi `bs.sinh(...)` nằm **ngoài** khối `try` của chính nó:
+
+```js
+    for (let i = 0; i < 100; i++) {
+      const kq = bs.sinh(taoRng(i + 1));
+      try {
+```
+
+Hậu quả không chỉ là ồn ào lúc chạy đỏ. Nếu một bộ sinh **thật** ném lỗi, ngoại lệ thoát khỏi cả vòng
+lặp ngoài `for (const bs of soDangKy)`, nên **mọi bộ sinh đứng sau nó lặng lẽ không được kiểm** trong
+lượt chạy đó — và thông báo chỉ là một stack trace không nêu `bs.id` hay hạt nào. Đây đúng lớp lỗi
+"phép kiểm ngừng kiểm mà không ai biết" mà dự án đã dính bốn lần.
+
+Sửa: đưa lời gọi vào trong `try`.
+
+```js
+    for (let i = 0; i < 100; i++) {
+      try {
+        const kq = bs.sinh(taoRng(i + 1));
+```
+
+Giữ nguyên phần thân còn lại, kể cả `catch` đẩy `bs.id + ' hạt ' + (i + 1) + ': ' + e.message` và
+`break`. Sau khi sửa, một bộ sinh ném lỗi sẽ được báo đúng tên và vòng lặp đi tiếp sang bộ kế.
+
+**Chứng minh nó cắn được:** trên bản sao vứt đi, cho một bộ sinh lớp 1 ném lỗi ngay, rồi xác nhận bài
+này báo HỎNG **có nêu id của bộ sinh đó**, và các bộ sinh đứng sau vẫn được kiểm (nghĩa là nếu bạn làm
+hai bộ sinh cùng ném thì phải thấy **cả hai** id trong danh sách lỗi, không phải chỉ bộ đầu). Dán
+nguyên văn output. Đây là phần quan trọng nhất của bước này — chính việc "chỉ thấy bộ đầu" là triệu
+chứng của lỗi đang sửa.
+
+Số bài không đổi.
+
 - [ ] **Step 2: Chạy để xác nhận đỏ**
 
 ```
 node chay-test.js l5- > .superpowers/gd2-task8-red.txt 2>&1
 ```
 
-Kỳ vọng **14 bài HỎNG** trong số các bài của bốn bộ sinh mới. Bộ lọc `l5-` cũng bắt cả bốn bộ sinh của
+Kỳ vọng **14 bài HỎNG** trong số các bài của bốn bộ sinh mới. Bài `'render: chuoiHoa ...'` vừa sửa ở
+Step 1b cũng đỏ trong lượt chạy **không lọc** (vì bốn `sinh` còn ném lỗi `'chưa làm'`), nhưng tên nó
+không bắt đầu bằng `l5-` nên bộ lọc loại nó ra. Nếu bạn chạy không lọc thì con số sẽ là 15. Bộ lọc `l5-` cũng bắt cả bốn bộ sinh của
 Task 7, nhưng chúng đã xanh nên không tính vào con số này.
 
 Chia nhỏ: hai bộ mang cờ (`l5-chuyen-doi`, `l5-bieu-thuc-thap-phan`) mỗi bộ 3 bài đỏ; hai bộ không
