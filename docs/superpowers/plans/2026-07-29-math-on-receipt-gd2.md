@@ -68,7 +68,7 @@ của chúng tự dựng lại chuỗi đề từ khóa rồi so với đề th�
 | 1 — `Frac`, `ucln`, `dinhDangSo` | 135 | 157 |
 | 2 — dựng phân số | 136 | 158 |
 | 3 — ngân sách chiều cao | 136 | 158 |
-| 4 — `nhomKhoa` cho 2 bộ sinh cũ | 138 | 160 |
+| 4 — bịt hai lỗ nhánh chết | 138 | 160 |
 | 5 — lớp 4, 4 bộ sinh số học | 155 | 181 |
 | 6 — lớp 4, 4 bộ sinh phân số | 175 | 205 |
 | 7 — lớp 5, 4 bộ sinh thập phân | 190 | 224 |
@@ -542,7 +542,7 @@ git commit -m "Đổi phép đo khổ giấy từ đếm dòng sang ngân sách 
 
 **Interfaces:**
 - Consumes: cơ chế `nhomKhoa` và bài kiểm tra tự động của nó (Giai đoạn 1)
-- Produces: `nhomKhoa` cho `l2-day-hai-phep` và `l2-bang-nhan`; một ghi chú tại chỗ giải thích vì sao `l3-bang-nhan` không có
+- Produces: `nhomKhoa` cho `l2-day-hai-phep`; bài kiểm tra `taoBangNhan: cả hai thứ tự thừa số đều xuất hiện` canh nhánh đảo cho cả hai bộ sinh bảng nhân
 
 **Bối cảnh.** Rà soát cuối Giai đoạn 1 tìm thấy hai chỗ còn sót cùng lớp lỗi "một nhánh sinh chết mà không ai bắt được": `l2-day-hai-phep`, và nhánh đảo thứ tự thừa số trong `taoBangNhan` (dùng bởi `l2-bang-nhan` và `l3-bang-nhan`). Mỗi nhánh riêng của chúng vẫn cho ra nhiều đề khác nhau hơn ngưỡng `bienThe`, nên bài "đủ biến thể" không thấy gì. Bài kiểm tra nhánh đã có sẵn và tổng quát; chỉ cần khai báo `nhomKhoa`.
 
@@ -556,33 +556,62 @@ Khóa của nó có dạng `a+b-c` hoặc `a-b+c`. Thêm vào đối tượng b�
   nhomKhoa(khoa) { return khoa.indexOf('+') < khoa.indexOf('-') ? 'cong-truoc' : 'tru-truoc'; },
 ```
 
-- [ ] **Step 2: Thêm `nhomKhoa` cho `l2-bang-nhan` — và CHỈ cho nó**
+- [ ] **Step 2: Canh nhánh đảo của `taoBangNhan` bằng một bài kiểm tra thẳng lên hàm — không dùng `nhomKhoa`**
 
-`taoBangNhan` đảo vị trí hai thừa số, nên nhóm theo việc thừa số thuộc bảng đứng trước hay đứng sau. Thêm vào `l2-bang-nhan`:
+`taoBangNhan` đảo vị trí hai thừa số, và **không bộ sinh nào trong hai bộ dùng nó khai báo `nhomKhoa`
+được cho tử tế.** Lý do là `nhomKhoa` chỉ nhận được chuỗi `khoa`, mà từ `x × y` thì không thể biết
+thừa số nào vốn thuộc bảng khi cả hai đều thuộc bảng. Đã đo thật, cả hai chiều chết nhánh:
+
+| Ép | `l2-bang-nhan` với `BANG_LOP_2 = [2,5]`, thừa số tự do `1..10` | `l3-bang-nhan` với `BANG_LOP_3 = [2..9]`, thừa số tự do `2..10` |
+|---|---|---|
+| lành mạnh | 60,2% / 39,8% — xanh, đúng | 94,5% / 5,5% — **đỏ oan ngay** |
+| nhánh sau chết | 100% / 0% — đỏ, bắt được | — |
+| nhánh trước chết | 81,1% / 18,9% — **lọt lưới** | — |
+
+Với lớp 3 thì bộ phân nhóm đỏ oan trên mã lành. Với lớp 2 thì nó chỉ bắt được **một chiều**: khi nhánh
+đảo chết, thừa số tự do chạy `1..10` vẫn trùng `2` hoặc `5` ở 2/10 số ca nên `'bang-truoc'` vẫn xuất
+hiện 18,9%, hai nhóm đều có mặt và không nhóm nào vượt 85% — bài kiểm tra im lặng dù một nhánh đã chết
+hoàn toàn. Một guard nửa mù còn nguy hiểm hơn không có guard, vì nó tạo cảm giác đã bịt xong.
+
+Cách bịt sạch là **thử thẳng lên hàm dùng chung với một bảng và một khoảng thừa số làm hai nhánh phân
+biệt tuyệt đối**. Chọn bảng `[7]` và thừa số tự do `1..5`: `7` không bao giờ nằm trong `1..5`, nên
+`p[0] === 7` tương đương chính xác với "thừa số thuộc bảng đứng trước". Đặt trong khối `[7]`:
 
 ```js
-  nhomKhoa(khoa) {
-    const p = khoa.split('x').map(Number);
-    return BANG_LOP_2.indexOf(p[0]) >= 0 ? 'bang-truoc' : 'bang-sau';
-  },
+baiKiemTra('taoBangNhan: cả hai thứ tự thừa số đều xuất hiện', () => {
+  /* Bảng [7] và thừa số tự do 1..5 được chọn để hai nhánh phân biệt tuyệt đối: 7 không bao giờ
+     trùng thừa số tự do, nên p[0] === 7 đúng bằng "thừa số thuộc bảng đứng trước". Với BANG_LOP_2
+     hay BANG_LOP_3 thật thì hai miền chồng lấn nhau và phép phân loại mất chính xác. */
+  const loi = [];
+  const dem = { truoc: 0, sau: 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const p = taoBangNhan(taoRng(hat), [7], 1, 5).khoa.split('x').map(Number);
+    dem[p[0] === 7 ? 'truoc' : 'sau']++;
+  }
+  for (const nhom of ['truoc', 'sau']) {
+    if (dem[nhom] === 0) {
+      loi.push('thứ tự "bảng đứng ' + nhom + '" không xuất hiện lần nào trong 2000 ca — nhánh đảo đã chết');
+    }
+  }
+  const lech = Math.max(dem.truoc, dem.sau) / 2000;
+  if (lech > 0.85) loi.push('một thứ tự chiếm ' + (100 * lech).toFixed(1) + '% — phân bố lệch bất thường');
+  return loi;
+});
 ```
 
-`BANG_LOP_2 = [2, 5]` còn thừa số kia chạy `1..10`, nên khi đảo thứ tự vẫn có 2/10 số ca rơi nhầm
-vào `'bang-truoc'`. Đo thật trên 2000 hạt: `bang-truoc` 58,3%, `bang-sau` 41,8% — nằm gọn trong
-ngưỡng 85%, và nếu nhánh đảo chết thì `bang-sau` về 0 nên bài kiểm tra cắn.
+Đo trên mã lành: 50,5% / 49,5%. Ép nhánh trước chết: 100% / 0% — đỏ. Ép nhánh sau chết: 0% / 100% —
+đỏ. **Cả hai chiều đều bắt được**, điều mà không `nhomKhoa` nào làm nổi.
 
-**`l3-bang-nhan` KHÔNG được thêm `nhomKhoa`.** `BANG_LOP_3 = [2..9]` mà thừa số kia chạy `2..10`,
-hai tập gần trùng nhau: khi đảo thứ tự, `p[0]` vẫn nằm trong bảng ở 8/9 số ca, chỉ `n = 10` mới lộ ra
-nhánh đảo. Đo thật trên 2000 hạt: `bang-truoc` 94,5%, `bang-sau` 5,5% — **vượt ngưỡng 85%, bài kiểm tra
-đỏ ngay**. Và không bộ phân nhóm nào dựa trên khóa cứu được, vì với `x, y ∈ 2..9` hai nhánh sinh ra
-đúng cùng một phân bố khóa. Nhánh `dao` ở lớp 3 đóng góp duy nhất dạng `10 × k` (dạng `k × 10` vẫn
-xuất hiện qua nhánh kia), nên mất nó gần như vô hại. Thay vì ép một bộ phân nhóm không kiểm được gì,
-ghi thẳng lý do vào mã ngay trên `dangKy` của `l3-bang-nhan`:
+Bài này canh hàm dùng chung nên phục vụ cả `l2-bang-nhan` lẫn `l3-bang-nhan`. Ghi lý do ngay trên
+`taoBangNhan` để người sau không tưởng là bỏ sót:
 
 ```js
-/* l3-bang-nhan không khai báo nhomKhoa: BANG_LOP_3 là 2..9 còn thừa số kia là 2..10, nên hai nhánh
-   của taoBangNhan sinh ra gần như cùng một phân bố khóa (đo được 94,5% / 5,5%) và không bộ phân nhóm
-   nào dựa trên khóa tách được chúng. Nhánh đảo ở đây chỉ đóng góp riêng dạng 10 × k. */
+/* Cả l2-bang-nhan lẫn l3-bang-nhan đều KHÔNG khai báo nhomKhoa. nhomKhoa chỉ nhận chuỗi khóa, mà từ
+   "x × y" không thể biết thừa số nào vốn thuộc bảng khi cả hai đều thuộc bảng — với BANG_LOP_3 thì
+   phép phân loại đỏ oan ngay trên mã lành (94,5%/5,5%), còn với BANG_LOP_2 thì nó chỉ bắt được một
+   chiều chết nhánh (chiều kia cho 81,1%/18,9%, lọt lưới). Nhánh đảo được canh bằng bài kiểm tra
+   "taoBangNhan: cả hai thứ tự thừa số đều xuất hiện" ở khối [7], thử thẳng lên hàm này với bảng [7]
+   và thừa số tự do 1..5 để hai nhánh phân biệt tuyệt đối. */
 ```
 
 - [ ] **Step 3: Chạy test**
@@ -591,16 +620,22 @@ ghi thẳng lý do vào mã ngay trên `dangKy` của `l3-bang-nhan`:
 node chay-test.js > .superpowers/gd2-task4-green.txt 2>&1
 ```
 
-Kỳ vọng: **138/138**. Hai bộ sinh được khai báo `nhomKhoa` nên mỗi cái nhận thêm một bài kiểm tra nhánh: 136 + 2 = 138. (`l3-bang-nhan` cố ý không có — xem Step 2.)
+Kỳ vọng: **138/138**. `l2-day-hai-phep` được khai báo `nhomKhoa` nên nhận thêm một bài kiểm tra nhánh, và bài `taoBangNhan` ở Step 2 là bài thứ hai: 136 + 2 = 138. (Hai bộ sinh bảng nhân cố ý không có `nhomKhoa` — xem Step 2.)
 
-- [ ] **Step 4: Chứng minh cả hai bài mới đều cắn**
+- [ ] **Step 4: Chứng minh cả hai bài mới đều cắn, theo CẢ HAI chiều**
 
-Trên một bản sao vứt đi: ép `r.nguyen(0, 1)` luôn trả `0`, rồi xác nhận cả `l2-day-hai-phep` lẫn `l2-bang-nhan` đều báo HỎNG với thông báo về nhánh. Dán nguyên văn output. Xóa bản sao.
+Đây là bước quan trọng nhất. Một phép ép nhánh chỉ theo một chiều là chưa đủ: chính vì chỉ thử một
+chiều mà bộ phân nhóm nửa mù của `l2-bang-nhan` suýt được giao đi như một guard hoàn chỉnh.
 
-Trong cùng bản sao vứt đi đó, làm thêm một phép đối chứng cho quyết định ở Step 2: **tạm** thêm vào
-`l3-bang-nhan` đúng đoạn `nhomKhoa` dùng `BANG_LOP_3` mà kế hoạch đã loại, chạy test, và xác nhận nó
-báo HỎNG với thông báo về tỷ lệ nhóm ngay cả khi mã sinh hoàn toàn lành lặn. Đó là bằng chứng cho
-thấy việc loại nó là đúng chứ không phải né việc. Dán nguyên văn output rồi xóa bản sao.
+Trên một **bản sao vứt đi** (không phải file thật), làm bốn phép và dán nguyên văn output từng phép:
+
+1. Ép `r.nguyen(0, 1)` luôn trả `0` → `l2-day-hai-phep` phải báo HỎNG với thông báo về nhánh.
+2. Ép `r.nguyen(0, 1)` luôn trả `1` → `l2-day-hai-phep` phải báo HỎNG lần nữa. Hai chiều, hai lần đỏ.
+3. Ép nhánh `dao` trong `taoBangNhan` luôn `true` → bài `taoBangNhan` phải báo HỎNG.
+4. Ép nhánh `dao` luôn `false` → bài `taoBangNhan` phải báo HỎNG lần nữa.
+
+Giữa các phép, phục hồi bản sao về mã lành — bốn phép có bốn tiền đề loại trừ nhau. Xóa bản sao khi
+xong.
 
 - [ ] **Step 5: Commit**
 
