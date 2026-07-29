@@ -56,11 +56,11 @@ Sáu bộ sinh mới có `nhomKhoa`, và chúng là lý do bảng dưới đây 
 | 1 — `Frac`, `ucln`, `dinhDangSo` | 135 | 157 |
 | 2 — dựng phân số | 136 | 158 |
 | 3 — ngân sách chiều cao | 136 | 158 |
-| 4 — `nhomKhoa` cho 3 bộ sinh cũ | 139 | 161 |
-| 5 — lớp 4, 4 bộ sinh số học | 156 | 182 |
-| 6 — lớp 4, 4 bộ sinh phân số | 176 | 206 |
-| 7 — lớp 5, 4 bộ sinh thập phân | 194 | 228 |
-| 8 — lớp 5, 4 bộ sinh còn lại | 212 | 250 |
+| 4 — `nhomKhoa` cho 2 bộ sinh cũ | 138 | 160 |
+| 5 — lớp 4, 4 bộ sinh số học | 155 | 181 |
+| 6 — lớp 4, 4 bộ sinh phân số | 175 | 205 |
+| 7 — lớp 5, 4 bộ sinh thập phân | 193 | 227 |
+| 8 — lớp 5, 4 bộ sinh còn lại | 211 | 249 |
 
 **Tự tính lại con số của mình ở mỗi task.** Con số trong bảng này là kỳ vọng của người viết kế hoạch, và người viết kế hoạch đã tính sai hai lần ở Giai đoạn 1 — cả hai lần đều do implementer phát hiện và báo lại. Nếu con số của bạn khác, hãy điều tra và nói ai sai, đừng chỉnh cho khớp.
 
@@ -530,7 +530,7 @@ git commit -m "Đổi phép đo khổ giấy từ đếm dòng sang ngân sách 
 
 **Interfaces:**
 - Consumes: cơ chế `nhomKhoa` và bài kiểm tra tự động của nó (Giai đoạn 1)
-- Produces: `nhomKhoa` cho `l2-day-hai-phep`, `l2-bang-nhan`, `l3-bang-nhan`
+- Produces: `nhomKhoa` cho `l2-day-hai-phep` và `l2-bang-nhan`; một ghi chú tại chỗ giải thích vì sao `l3-bang-nhan` không có
 
 **Bối cảnh.** Rà soát cuối Giai đoạn 1 tìm thấy hai chỗ còn sót cùng lớp lỗi "một nhánh sinh chết mà không ai bắt được": `l2-day-hai-phep`, và nhánh đảo thứ tự thừa số trong `taoBangNhan` (dùng bởi `l2-bang-nhan` và `l3-bang-nhan`). Mỗi nhánh riêng của chúng vẫn cho ra nhiều đề khác nhau hơn ngưỡng `bienThe`, nên bài "đủ biến thể" không thấy gì. Bài kiểm tra nhánh đã có sẵn và tổng quát; chỉ cần khai báo `nhomKhoa`.
 
@@ -544,9 +544,9 @@ Khóa của nó có dạng `a+b-c` hoặc `a-b+c`. Thêm vào đối tượng b�
   nhomKhoa(khoa) { return khoa.indexOf('+') < khoa.indexOf('-') ? 'cong-truoc' : 'tru-truoc'; },
 ```
 
-- [ ] **Step 2: Thêm `nhomKhoa` cho hai bộ sinh bảng nhân**
+- [ ] **Step 2: Thêm `nhomKhoa` cho `l2-bang-nhan` — và CHỈ cho nó**
 
-`taoBangNhan` đảo vị trí hai thừa số, nên nhóm theo việc thừa số thuộc bảng đứng trước hay đứng sau. Thêm vào cả `l2-bang-nhan` và `l3-bang-nhan`:
+`taoBangNhan` đảo vị trí hai thừa số, nên nhóm theo việc thừa số thuộc bảng đứng trước hay đứng sau. Thêm vào `l2-bang-nhan`:
 
 ```js
   nhomKhoa(khoa) {
@@ -555,9 +555,23 @@ Khóa của nó có dạng `a+b-c` hoặc `a-b+c`. Thêm vào đối tượng b�
   },
 ```
 
-cho `l2-bang-nhan`, và bản dùng `BANG_LOP_3` cho `l3-bang-nhan`.
+`BANG_LOP_2 = [2, 5]` còn thừa số kia chạy `1..10`, nên khi đảo thứ tự vẫn có 2/10 số ca rơi nhầm
+vào `'bang-truoc'`. Đo thật trên 2000 hạt: `bang-truoc` 58,3%, `bang-sau` 41,8% — nằm gọn trong
+ngưỡng 85%, và nếu nhánh đảo chết thì `bang-sau` về 0 nên bài kiểm tra cắn.
 
-Ca `2 × 2` có cả hai thừa số thuộc bảng nên luôn rơi vào `'bang-truoc'` — vô hại, vì bài kiểm tra chỉ đòi mỗi nhóm xuất hiện ít nhất một lần và không nhóm nào chiếm quá 85%.
+**`l3-bang-nhan` KHÔNG được thêm `nhomKhoa`.** `BANG_LOP_3 = [2..9]` mà thừa số kia chạy `2..10`,
+hai tập gần trùng nhau: khi đảo thứ tự, `p[0]` vẫn nằm trong bảng ở 8/9 số ca, chỉ `n = 10` mới lộ ra
+nhánh đảo. Đo thật trên 2000 hạt: `bang-truoc` 94,5%, `bang-sau` 5,5% — **vượt ngưỡng 85%, bài kiểm tra
+đỏ ngay**. Và không bộ phân nhóm nào dựa trên khóa cứu được, vì với `x, y ∈ 2..9` hai nhánh sinh ra
+đúng cùng một phân bố khóa. Nhánh `dao` ở lớp 3 đóng góp duy nhất dạng `10 × k` (dạng `k × 10` vẫn
+xuất hiện qua nhánh kia), nên mất nó gần như vô hại. Thay vì ép một bộ phân nhóm không kiểm được gì,
+ghi thẳng lý do vào mã ngay trên `dangKy` của `l3-bang-nhan`:
+
+```js
+/* l3-bang-nhan không khai báo nhomKhoa: BANG_LOP_3 là 2..9 còn thừa số kia là 2..10, nên hai nhánh
+   của taoBangNhan sinh ra gần như cùng một phân bố khóa (đo được 94,5% / 5,5%) và không bộ phân nhóm
+   nào dựa trên khóa tách được chúng. Nhánh đảo ở đây chỉ đóng góp riêng dạng 10 × k. */
+```
 
 - [ ] **Step 3: Chạy test**
 
@@ -565,11 +579,16 @@ Ca `2 × 2` có cả hai thừa số thuộc bảng nên luôn rơi vào `'bang-
 node chay-test.js > .superpowers/gd2-task4-green.txt 2>&1
 ```
 
-Kỳ vọng: **139/139**. Ba bộ sinh vừa được khai báo `nhomKhoa` nên mỗi cái nhận thêm một bài kiểm tra nhánh: 136 + 3 = 139.
+Kỳ vọng: **138/138**. Hai bộ sinh được khai báo `nhomKhoa` nên mỗi cái nhận thêm một bài kiểm tra nhánh: 136 + 2 = 138. (`l3-bang-nhan` cố ý không có — xem Step 2.)
 
-- [ ] **Step 4: Chứng minh cả ba bài mới đều cắn**
+- [ ] **Step 4: Chứng minh cả hai bài mới đều cắn**
 
-Trên một bản sao vứt đi: ép `r.nguyen(0, 1)` luôn trả `0` và ép `r.chon` luôn trả phần tử đầu, rồi xác nhận cả ba bộ sinh vừa thêm đều báo HỎNG với thông báo về nhánh. Dán nguyên văn output. Xóa bản sao.
+Trên một bản sao vứt đi: ép `r.nguyen(0, 1)` luôn trả `0`, rồi xác nhận cả `l2-day-hai-phep` lẫn `l2-bang-nhan` đều báo HỎNG với thông báo về nhánh. Dán nguyên văn output. Xóa bản sao.
+
+Trong cùng bản sao vứt đi đó, làm thêm một phép đối chứng cho quyết định ở Step 2: **tạm** thêm vào
+`l3-bang-nhan` đúng đoạn `nhomKhoa` dùng `BANG_LOP_3` mà kế hoạch đã loại, chạy test, và xác nhận nó
+báo HỎNG với thông báo về tỷ lệ nhóm ngay cả khi mã sinh hoàn toàn lành lặn. Đó là bằng chứng cho
+thấy việc loại nó là đúng chứ không phải né việc. Dán nguyên văn output rồi xóa bản sao.
 
 - [ ] **Step 5: Commit**
 
@@ -749,7 +768,7 @@ node chay-test.js > .superpowers/gd2-task5-green.txt 2>&1
 grep -o 'id="tien-do"' .superpowers/gd2-task5-browser.html | head -1
 ```
 
-Kỳ vọng: Node **156** — 139 cộng bốn bộ sinh × bốn bài, cộng một bài nhánh của l4-cong-tru-lon. Trình duyệt **156 + 26 = 182**.
+Kỳ vọng: Node **155** — 138 cộng bốn bộ sinh × bốn bài, cộng một bài nhánh của l4-cong-tru-lon. Trình duyệt **155 + 26 = 181**.
 
 - [ ] **Step 5: Commit**
 
@@ -1463,11 +1482,11 @@ Bổ sung này thêm 1 bài phân bố ở Task 6, cùng `nhomKhoa` cho `l4-so-s
 | 1 — `Frac`, `ucln`, `dinhDangSo` | 135 | 157 |
 | 2 — dựng phân số | 136 | 158 |
 | 3 — ngân sách chiều cao | 136 | 158 |
-| 4 — `nhomKhoa` cho 3 bộ sinh cũ | 139 | 161 |
-| 5 — lớp 4, 4 bộ sinh số học | 156 | 182 |
-| 6 — lớp 4, 4 bộ sinh phân số | 176 | 206 |
-| 7 — lớp 5, 4 bộ sinh thập phân | 194 | 228 |
-| 8 — lớp 5, 4 bộ sinh còn lại | 212 | 250 |
+| 4 — `nhomKhoa` cho 2 bộ sinh cũ | 138 | 160 |
+| 5 — lớp 4, 4 bộ sinh số học | 155 | 181 |
+| 6 — lớp 4, 4 bộ sinh phân số | 175 | 205 |
+| 7 — lớp 5, 4 bộ sinh thập phân | 193 | 227 |
+| 8 — lớp 5, 4 bộ sinh còn lại | 211 | 249 |
 
 Task 6 tăng 20 bài: bốn bộ sinh × bốn bài, cộng ba `nhomKhoa` (`l4-cong-tru-phan-so`,
 `l4-nhan-chia-phan-so`, `l4-so-sanh-phan-so`), cộng một bài phân bố.
