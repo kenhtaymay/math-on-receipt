@@ -845,6 +845,108 @@ dangKy({
   }
 });
 
+/* ---- Lớp 4 ---- */
+
+dangKy({
+  id: 'l4-cong-tru-lon', lop: 4, ten: 'Cộng, trừ số có nhiều chữ số', bienThe: 500,
+  sinh(r) {
+    if (r.nguyen(0, 1) === 0) {
+      const a = r.nguyen(100000, 8999999);
+      const b = r.nguyen(100000, 9999999 - a);
+      return {
+        de: { nhan: null, noiDung: [dinhDangSo(a) + ' + ' + dinhDangSo(b)] },
+        dap: a + b, khoa: a + '+' + b
+      };
+    }
+    const a = r.nguyen(200000, 9999999);
+    const b = r.nguyen(100000, a - 1);
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_TRU + ' ' + dinhDangSo(b)] },
+      dap: a - b, khoa: a + '-' + b
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('+') >= 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const cong = kq.khoa.indexOf('+') >= 0;
+    const p = kq.khoa.split(cong ? '+' : '-').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100000 || p[1] < 100000) return 'toán hạng nhỏ hơn 100 000: ' + kq.khoa;
+    if (p[0] > 9999999 || p[1] > 9999999) return 'toán hạng vượt 9 999 999: ' + kq.khoa;
+    const mongDoi = cong ? p[0] + p[1] : p[0] - p[1];
+    if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    if (kq.dap > 9999999) return 'đáp án ' + kq.dap + ' vượt 9 999 999';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l4-nhan-2-3cs', lop: 4, ten: 'Nhân với số có 2–3 chữ số', bienThe: 500,
+  sinh(r) {
+    const a = r.nguyen(100, 999);
+    const b = r.nguyen(12, 999);
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(a) + ' ' + DAU_NHAN + ' ' + dinhDangSo(b)] },
+      dap: a * b, khoa: a + 'x' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('x').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100 || p[0] > 999) return 'thừa số ' + p[0] + ' không có 3 chữ số';
+    if (p[1] < 12 || p[1] > 999) return 'thừa số ' + p[1] + ' không có 2–3 chữ số';
+    if (kq.dap !== p[0] * p[1]) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l4-chia-2cs', lop: 4, ten: 'Chia cho số có 2 chữ số', bienThe: 500,
+  sinh(r) {
+    const b = r.nguyen(12, 99);
+    const thuong = r.nguyen(10, Math.floor(99999 / b));
+    const a = b * thuong;
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(a) + ' : ' + b] },
+      dap: thuong, khoa: a + ':' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split(':').map(Number);
+    if (p.length !== 2) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[1] < 12 || p[1] > 99) return 'số chia ' + p[1] + ' không có 2 chữ số';
+    if (p[0] % p[1] !== 0) return p[0] + ' không chia hết cho ' + p[1];
+    if (p[0] > 99999) return 'số bị chia ' + p[0] + ' vượt 99 999';
+    const thuong = p[0] / p[1];
+    if (kq.dap !== thuong) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (thuong < 10) return 'thương ' + thuong + ' phải có ít nhất 2 chữ số';
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l4-dau-hieu-chia-het', lop: 4, ten: 'Dấu hiệu chia hết cho 2, 3, 5, 9', bienThe: 500,
+  sinh(r) {
+    const a = r.nguyen(100, 9999);
+    return {
+      de: { nhan: 'Chia hết cho số nào trong 2, 3, 5, 9?', noiDung: [dinhDangSo(a)] },
+      dap: { kieu: 'tapSo', cac: [2, 3, 5, 9].filter(d => a % d === 0) },
+      khoa: 'ch:' + a
+    };
+  },
+  batBien(kq) {
+    const a = Number(kq.khoa.replace('ch:', ''));
+    if (!Number.isInteger(a)) return 'khóa sai dạng: ' + kq.khoa;
+    if (a < 100 || a > 9999) return 'số ' + a + ' ngoài khoảng 100..9999';
+    if (!kq.dap || kq.dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
+    const dung = [2, 3, 5, 9].filter(d => a % d === 0);
+    if (kq.dap.cac.join(',') !== dung.join(',')) {
+      return 'đáp án [' + kq.dap.cac.join(',') + '] sai, phải là [' + dung.join(',') + '] cho ' + a;
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
