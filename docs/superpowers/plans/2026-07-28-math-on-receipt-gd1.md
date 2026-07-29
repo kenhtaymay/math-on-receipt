@@ -2551,6 +2551,24 @@ phần bề rộng, nên đề bài thực tế chỉ còn khoảng 48mm trừ �
 `dungDe` sẽ cho kết quả rộng rãi hơn sự thật và bỏ lọt đúng những đề sát mép. Tham số `soDong` truyền
 `0` vì phép đo chỉ quan tâm phần đề, không cần các dòng kẻ trống.
 
+**Và phải đo trên `.noi-dung-de`, không phải trên khung ngoài.** Đây là chỗ dễ sai nhất của cả task,
+vì sai theo kiểu *trông như đã kiểm tra nhưng không kiểm gì*. `.noi-dung-de` mang `overflow: hidden`
+— quy tắc cần thiết để dựng bố cục thả nổi ở Task 11 — nên nó **cắt phần tràn của chính nó trước khi
+phần tràn đó góp vào `scrollWidth` của khung cha**. Đo bằng `khung.scrollWidth > khung.clientWidth`
+thì con số hai vế luôn bằng nhau và phép đo không bao giờ báo lỗi được.
+
+Đã kiểm chứng bằng Chrome không giao diện: với một đề dài 60 ký tự không ngắt được, cách đo cũ báo
+`TẤT CẢ 122 BÀI ĐỀU ĐẠT`, còn cách đo trên `.noi-dung-de` báo `tràn ngang 363px > 139px`. Con số
+`139px` chính là bề rộng thật còn lại cho đề sau khi số thứ tự chiếm chỗ — khoảng 23 ký tự.
+
+**Mẫu tham chiếu chiều cao cũng phải dựng trong `.noi-dung-de`.** `.bai` có lề dưới 4mm; nếu lấy
+`khung.scrollHeight` làm mẫu thì lề đó lọt vào phép chia và mọi đề bị đếm thừa đúng một dòng, khiến
+ngưỡng `TOI_DA_DONG_DE = 3` thực chất thành 2.
+
+**Toàn bộ thân hàm bọc trong `try ... finally`** để khung đo luôn được gỡ bỏ, kể cả khi một bộ sinh
+ném lỗi giữa chừng. Không có nó, một khung `position: absolute` mồ côi sẽ nằm lại trong trang cho
+đến hết phiên.
+
 - [ ] **Step 2: Thêm hàm đo và trang kiểm tra vào khối `[7]`**
 
 ```js
@@ -2566,30 +2584,44 @@ function doKhoGiay(bs, soCa) {
   khung.className = 'khung-do';
   document.body.appendChild(khung);
 
-  const mau = document.createElement('div');
-  mau.className = 'dong-de';
-  mau.textContent = 'X';
-  khung.appendChild(mau);
-  const caoMotDong = khung.scrollHeight;
-
   const loi = [];
-  for (let i = 0; i < soCa && loi.length < 10; i++) {
-    const kq = bs.sinh(taoRng(i + 1));
-    khung.innerHTML = '';
-    khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+  try {
+    const mauNgoai = document.createElement('div');
+    mauNgoai.className = 'noi-dung-de';
+    const mau = document.createElement('div');
+    mau.className = 'dong-de';
+    mau.textContent = 'X';
+    mauNgoai.appendChild(mau);
+    khung.appendChild(mauNgoai);
+    const caoMotDong = mauNgoai.scrollHeight;
 
-    if (khung.scrollWidth > khung.clientWidth + 1) {
-      loi.push('hạt ' + (i + 1) + ': tràn ngang ' + khung.scrollWidth + 'px > '
-        + khung.clientWidth + 'px — ' + kq.khoa);
+    if (!caoMotDong) return ['không đo được chiều cao một dòng — phông chưa sẵn sàng?'];
+
+    for (let i = 0; i < soCa && loi.length < 10; i++) {
+      const kq = bs.sinh(taoRng(i + 1));
+      khung.innerHTML = '';
+      khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+
+      const noi = khung.querySelector('.noi-dung-de');
+      if (!noi) {
+        loi.push('hạt ' + (i + 1) + ': không dựng được .noi-dung-de');
+        continue;
+      }
+
+      if (noi.scrollWidth > noi.clientWidth + 1) {
+        loi.push('hạt ' + (i + 1) + ': tràn ngang ' + noi.scrollWidth + 'px > '
+          + noi.clientWidth + 'px — ' + kq.khoa);
+      }
+      const soDong = Math.round(noi.scrollHeight / caoMotDong);
+      if (soDong > TOI_DA_DONG_DE) {
+        loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
+          + TOI_DA_DONG_DE + ' — ' + kq.khoa);
+      }
     }
-    const soDong = Math.round(khung.scrollHeight / caoMotDong);
-    if (soDong > TOI_DA_DONG_DE) {
-      loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
-        + TOI_DA_DONG_DE + ' — ' + kq.khoa);
-    }
+  } finally {
+    khung.remove();
   }
 
-  khung.remove();
   return loi;
 }
 
