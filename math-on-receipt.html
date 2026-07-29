@@ -1003,6 +1003,7 @@ function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
 
 dangKy({
   id: 'l4-so-sanh-phan-so', lop: 4, ten: 'So sánh phân số', bienThe: 400,
+  cacNhom: ['lon', 'be', 'bang'],
   sinh(r) {
     const kq = taoSoSanhTongQuat(r,
       () => new Frac(r.nguyen(1, 9), r.nguyen(2, 12)),
@@ -1107,6 +1108,135 @@ dangKy({
     const mongDoi = nhan ? A.nhan(B) : A.chia(B);
     if (!kq.dap.bang(mongDoi)) return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
     if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
+    return true;
+  }
+});
+
+/* ---- Lớp 5 ---- */
+
+dangKy({
+  id: 'l5-cong-tru-thap-phan', lop: 5, ten: 'Cộng, trừ số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const A = r.nguyen(100, 9999);
+    if (r.nguyen(0, 1) === 0) {
+      const B = r.nguyen(100, 9999);
+      return {
+        de: { nhan: null, noiDung: [dinhDangSo(A / 100) + ' + ' + dinhDangSo(B / 100)] },
+        dap: (A + B) / 100, khoa: A + '+' + B
+      };
+    }
+    const B = r.nguyen(100, A);
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(A / 100) + ' ' + DAU_TRU + ' ' + dinhDangSo(B / 100)] },
+      dap: (A - B) / 100, khoa: A + '-' + B
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('+') >= 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const cong = kq.khoa.indexOf('+') >= 0;
+    const p = kq.khoa.split(cong ? '+' : '-').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100 || p[0] > 9999 || p[1] < 100 || p[1] > 9999) return 'số nguyên gốc ngoài 100..9999: ' + kq.khoa;
+    const mongDoi = (cong ? p[0] + p[1] : p[0] - p[1]) / 100;
+    if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + dinhDangSo(p[1] / 100);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l5-nhan-thap-phan', lop: 5, ten: 'Nhân số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const A = r.nguyen(100, 9999);
+    const B = r.nguyen(11, 99);
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(A / 100) + ' ' + DAU_NHAN + ' ' + dinhDangSo(B / 10)] },
+      dap: (A * B) / 1000, khoa: A + 'x' + B
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.split('x').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100 || p[0] > 9999) return 'thừa số gốc ' + p[0] + ' ngoài 100..9999';
+    if (p[1] < 11 || p[1] > 99) return 'thừa số gốc ' + p[1] + ' ngoài 11..99';
+    const mongDoi = (p[0] * p[1]) / 1000;
+    if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + ' ' + DAU_NHAN + ' ' + dinhDangSo(p[1] / 10);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l5-chia-thap-phan', lop: 5, ten: 'Chia số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const B = r.nguyen(11, 99);
+    const Q = r.nguyen(11, 999);
+    const A = B * Q;
+    return {
+      de: { nhan: null, noiDung: [dinhDangSo(A / 100) + ' : ' + dinhDangSo(B / 10)] },
+      dap: Q / 10, khoa: 'ct:' + B + ':' + Q
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.replace('ct:', '').split(':').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 11 || p[0] > 99) return 'số chia gốc ' + p[0] + ' ngoài 11..99';
+    if (p[1] < 11 || p[1] > 999) return 'thương gốc ' + p[1] + ' ngoài 11..999';
+    const mongDoi = p[1] / 10;
+    if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    if (kq.dap <= 0) return 'đáp án phải dương: ' + kq.dap;
+    const mongDoiDe = dinhDangSo(p[0] * p[1] / 100) + ' : ' + dinhDangSo(p[0] / 10);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l5-so-sanh-thap-phan', lop: 5, ten: 'So sánh số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
+  cacNhom: ['lon', 'be', 'bang'],
+  sinh(r) {
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(100, 9999),
+      A => A,
+      (A, B) => A > B ? '>' : (A < B ? '<' : '='));
+    return {
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [dinhDangSo(kq.a / 100) + '  ....  ' + dinhDangSo(kq.b / 100)] },
+      dap: kq.dap,
+      khoa: 'sst:' + kq.a + '?' + kq.b
+    };
+  },
+  nhomKhoa(khoa) {
+    const p = khoa.replace('sst:', '').split('?').map(Number);
+    return p[0] > p[1] ? 'lon' : (p[0] < p[1] ? 'be' : 'bang');
+  },
+  batBien(kq) {
+    if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
+    const p = kq.khoa.replace('sst:', '').split('?').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 100 || p[0] > 9999 || p[1] < 100 || p[1] > 9999) return 'số nguyên gốc ngoài 100..9999: ' + kq.khoa;
+    const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
+    if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + '  ....  ' + dinhDangSo(p[1] / 100);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -1478,7 +1608,7 @@ function dangKyKiemTraChoMoiBoSinh() {
       };
     })(bs));
 
-    baiKiemTra(bs.id + ': đề in ra khớp số với khóa', (function (bs) {
+    if (!bs.khoaKhongPhaiSoDe) baiKiemTra(bs.id + ': đề in ra khớp số với khóa', (function (bs) {
       return function () {
         const loi = [];
         for (let hat = 1; hat <= SO_CA_MAC_DINH; hat++) {
@@ -1523,6 +1653,14 @@ function dangKyKiemTraChoMoiBoSinh() {
             }
             dem[nhom] = (dem[nhom] || 0) + 1;
             tong++;
+          }
+          if (Array.isArray(bs.cacNhom)) {
+            for (const nhom of bs.cacNhom) {
+              if (!dem[nhom]) {
+                loi.push('nhóm "' + nhom + '" được khai trong cacNhom nhưng không xuất hiện lần nào '
+                  + 'trong ' + tong + ' ca — nhánh sinh ra nó có thể đã chết');
+              }
+            }
           }
           const nhomList = Object.keys(dem);
           if (nhomList.length < 2) {
@@ -2083,6 +2221,19 @@ baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo
 
 dangKyKiemTraChoMoiBoSinh();
 
+baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đã duyệt', () => {
+  const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
+                    'l5-chia-thap-phan', 'l5-so-sanh-thap-phan'];
+  const loi = [];
+  for (const bs of soDangKy) {
+    if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
+      loi.push(bs.id + ' đặt cờ khoaKhongPhaiSoDe mà chưa được duyệt — cờ này gỡ bỏ '
+        + 'bài "đề in ra khớp số với khóa", đổi lại batBien của nó phải tự kiểm phần in ra');
+    }
+  }
+  return loi;
+});
+
 baiKiemTra('sổ đăng ký: mọi bộ sinh đều được gắn đủ bài kiểm tra tự động và id đúng khuôn dạng', () => {
   const loi = [];
   for (const bs of soDangKy) {
@@ -2090,8 +2241,9 @@ baiKiemTra('sổ đăng ký: mọi bộ sinh đều được gắn đủ bài ki
     // khớp nhầm vào tên bài kiểm tra của 'l1-cong-pv100' (chuỗi 'l1-cong-pv100: ...'
     // thực sự bắt đầu bằng 'l1-cong-pv10').
     const soBaiTuDong = boKiemTra.filter(b => b.ten.indexOf(bs.id + ':') === 0).length;
-    if (soBaiTuDong < 4) {
-      loi.push(bs.id + ' chỉ có ' + soBaiTuDong + ' bài kiểm tra tự động (đặt tên "' + bs.id + ': ..."), cần ít nhất 4 — có thể dangKy() đã được gọi sau dangKyKiemTraChoMoiBoSinh()');
+    const toiThieu = bs.khoaKhongPhaiSoDe ? 3 : 4;
+    if (soBaiTuDong < toiThieu) {
+      loi.push(bs.id + ' chỉ có ' + soBaiTuDong + ' bài kiểm tra tự động (đặt tên "' + bs.id + ': ..."), cần ít nhất ' + toiThieu + ' — có thể dangKy() đã được gọi sau dangKyKiemTraChoMoiBoSinh()');
     }
     const tienTo = 'l' + bs.lop + '-';
     if (bs.id.indexOf(tienTo) !== 0) {
