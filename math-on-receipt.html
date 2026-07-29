@@ -1850,7 +1850,7 @@ baiKiemTra('giao diện: mọi lớp có bộ sinh đều có ít nhất một d
 });
 
 const SO_CA_DO_KHO_GIAY = 100;
-const TOI_DA_DONG_DE = 3;
+const NGAN_SACH_CAO_MM = 20;
 
 function laCheDoKiemTra() {
   return typeof location !== 'undefined' && /[?&]test=1(?:&|$)/.test(location.search);
@@ -1863,17 +1863,6 @@ function doKhoGiay(bs, soCa) {
 
   const loi = [];
   try {
-    const mauNgoai = document.createElement('div');
-    mauNgoai.className = 'noi-dung-de';
-    const mau = document.createElement('div');
-    mau.className = 'dong-de';
-    mau.textContent = 'X';
-    mauNgoai.appendChild(mau);
-    khung.appendChild(mauNgoai);
-    const caoMotDong = mauNgoai.scrollHeight;
-
-    if (!caoMotDong) return ['không đo được chiều cao một dòng — phông chưa sẵn sàng?'];
-
     for (let i = 0; i < soCa && loi.length < 10; i++) {
       const kq = bs.sinh(taoRng(i + 1));
       khung.innerHTML = '';
@@ -1889,10 +1878,10 @@ function doKhoGiay(bs, soCa) {
         loi.push('hạt ' + (i + 1) + ': tràn ngang ' + noi.scrollWidth + 'px > '
           + noi.clientWidth + 'px — ' + kq.khoa);
       }
-      const soDong = Math.round(noi.scrollHeight / caoMotDong);
-      if (soDong > TOI_DA_DONG_DE) {
-        loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
-          + TOI_DA_DONG_DE + ' — ' + kq.khoa);
+      const caoMm = noi.scrollHeight * 25.4 / 96;
+      if (caoMm > NGAN_SACH_CAO_MM) {
+        loi.push('hạt ' + (i + 1) + ': đề cao ' + caoMm.toFixed(1) + 'mm, ngân sách '
+          + NGAN_SACH_CAO_MM + 'mm — ' + kq.khoa);
       }
     }
   } finally {
