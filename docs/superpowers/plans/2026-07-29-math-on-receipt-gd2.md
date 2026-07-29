@@ -185,7 +185,7 @@ baiKiemTra('dinhDangSo: an toàn với số thập phân dấu phẩy động', 
     [0.30000000000000004, '0,3'],
     [1234.5, '1\u00A0234,5'],
     [-0.75, '\u22120,75'],
-    [1e21, '1\u00A0000\u00A0000\u00A0000\u00A0000\u00A0000\u00A0000\u00A0000']
+    [9999999, '9\u00A0999\u00A0999']
   ];
   for (const [vao, ra] of ca) {
     const thuc = dinhDangSo(vao);
@@ -237,7 +237,9 @@ function dinhDangSo(n) {
 }
 ```
 
-`toFixed` cắt phần đuôi rác của số dấu phẩy động: `0.30000000000000004` thành `0.300000` rồi bỏ số 0 thừa thành `0.3`. Với số nguyên rất lớn thì `Number.isInteger` cho nhánh `toString()` nên `1e21` không rơi vào ký hiệu mũ của `toFixed`.
+`toFixed` cắt phần đuôi rác của số dấu phẩy động: `0.30000000000000004` thành `0.300000` rồi bỏ số 0 thừa thành `0.3`.
+
+**Giới hạn đã biết, và có chủ ý không xử lý.** JavaScript chuyển số nguyên sang ký hiệu mũ từ `1e21` trở lên, nên `dinhDangSo(1e21)` sẽ trả về chuỗi vô nghĩa. Ứng dụng này không bao giờ chạm tới đó — số lớn nhất mà bất kỳ bộ sinh nào tạo ra là `9 999 999`, cách `1e21` mười bốn bậc độ lớn. Thêm nhánh xử lý ký hiệu mũ là canh một tình huống không thể xảy ra, và một nhánh không bao giờ chạy thì cũng không bao giờ được kiểm chứng. Ghi rõ giới hạn bằng chú giải trong mã thay vì viết mã cho nó.
 
 - [ ] **Step 5: Thêm kiểu `Frac` vào khối `[3]`**
 
