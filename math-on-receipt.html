@@ -1260,7 +1260,9 @@ dangKy({
         khoa: 'ptd:' + ps.chuoi()
       };
     }
-    const A = r.nguyen(1, 999);
+    const nguyen = r.nguyen(0, 9);
+    const le = r.nguyen(1, 99);
+    const A = nguyen * 100 + le;
     return {
       de: { nhan: 'Viết thành phân số tối giản:', noiDung: [dinhDangSo(A / 100)] },
       dap: new Frac(A, 100).rutGon(),
@@ -1272,6 +1274,7 @@ dangKy({
     if (kq.khoa.indexOf('ptd:') === 0) {
       const p = kq.khoa.replace('ptd:', '').split('/').map(Number);
       if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+      if (p[0] < 1) return 'tử số ' + p[0] + ' phải >= 1: ' + kq.khoa;
       if (MAU_THAP_PHAN.indexOf(p[1]) < 0) return 'mẫu số ' + p[1] + ' không đổi được thành thập phân hữu hạn';
       if (typeof kq.dap !== 'number') return 'đáp án phải là số';
       if (Math.abs(kq.dap - p[0] / p[1]) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
@@ -1284,6 +1287,7 @@ dangKy({
     }
     const A = Number(kq.khoa.replace('dtp:', ''));
     if (!Number.isInteger(A) || A < 1 || A > 999) return 'khóa sai dạng: ' + kq.khoa;
+    if (A % 100 === 0) return 'khóa ' + kq.khoa + ' là bội của 100 — đề sẽ ra số nguyên trần, không còn là số thập phân';
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
     if (!kq.dap.bang(new Frac(A, 100))) return 'đáp án ' + kq.dap.chuoi() + ' không bằng ' + (A / 100);
