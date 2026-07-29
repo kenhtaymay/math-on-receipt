@@ -529,6 +529,12 @@ function batBienBangChia(kq, cacBang, nMin, nMax) {
   return true;
 }
 
+/* Cả l2-bang-nhan lẫn l3-bang-nhan đều KHÔNG khai báo nhomKhoa. nhomKhoa chỉ nhận chuỗi khóa, mà từ
+   "x × y" không thể biết thừa số nào vốn thuộc bảng khi cả hai đều thuộc bảng — với BANG_LOP_3 thì
+   phép phân loại đỏ oan ngay trên mã lành (94,5%/5,5%), còn với BANG_LOP_2 thì nó chỉ bắt được một
+   chiều chết nhánh (chiều kia cho 81,1%/18,9%, lọt lưới). Nhánh đảo được canh bằng bài kiểm tra
+   "taoBangNhan: cả hai thứ tự thừa số đều xuất hiện" ở khối [7], thử thẳng lên hàm này với bảng [7]
+   và thừa số tự do 1..5 để hai nhánh phân biệt tuyệt đối. */
 function taoBangNhan(r, cacBang, nMin, nMax) {
   const bang = r.chon(cacBang);
   const n = r.nguyen(nMin, nMax);
@@ -556,10 +562,6 @@ function taoBangChia(r, cacBang, nMin, nMax) {
 dangKy({
   id: 'l2-bang-nhan', lop: 2, ten: 'Bảng nhân 2 và 5', bienThe: 15,
   sinh(r) { return taoBangNhan(r, BANG_LOP_2, 1, 10); },
-  nhomKhoa(khoa) {
-    const p = khoa.split('x').map(Number);
-    return BANG_LOP_2.indexOf(p[0]) >= 0 ? 'bang-truoc' : 'bang-sau';
-  },
   batBien(kq) { return batBienBangNhan(kq, BANG_LOP_2, 1, 10); }
 });
 
@@ -657,9 +659,6 @@ dangKy({
 
 const BANG_LOP_3 = [2, 3, 4, 5, 6, 7, 8, 9];
 
-/* l3-bang-nhan không khai báo nhomKhoa: BANG_LOP_3 là 2..9 còn thừa số kia là 2..10, nên hai nhánh
-   của taoBangNhan sinh ra gần như cùng một phân bố khóa (đo được 94,5% / 5,5%) và không bộ phân nhóm
-   nào dựa trên khóa tách được chúng. Nhánh đảo ở đây chỉ đóng góp riêng dạng 10 × k. */
 dangKy({
   id: 'l3-bang-nhan', lop: 3, ten: 'Bảng nhân 2–9', bienThe: 40,
   sinh(r) { return taoBangNhan(r, BANG_LOP_3, 2, 10); },
@@ -1404,6 +1403,26 @@ baiKiemTra('taoSoSanh: cả ba dấu đều xuất hiện và dấu = không qu�
   if (dem['='] > 600) {
     loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
   }
+  return loi;
+});
+
+baiKiemTra('taoBangNhan: cả hai thứ tự thừa số đều xuất hiện', () => {
+  /* Bảng [7] và thừa số tự do 1..5 được chọn để hai nhánh phân biệt tuyệt đối: 7 không bao giờ
+     trùng thừa số tự do, nên p[0] === 7 đúng bằng "thừa số thuộc bảng đứng trước". Với BANG_LOP_2
+     hay BANG_LOP_3 thật thì hai miền chồng lấn nhau và phép phân loại mất chính xác. */
+  const loi = [];
+  const dem = { truoc: 0, sau: 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const p = taoBangNhan(taoRng(hat), [7], 1, 5).khoa.split('x').map(Number);
+    dem[p[0] === 7 ? 'truoc' : 'sau']++;
+  }
+  for (const nhom of ['truoc', 'sau']) {
+    if (dem[nhom] === 0) {
+      loi.push('thứ tự "bảng đứng ' + nhom + '" không xuất hiện lần nào trong 2000 ca — nhánh đảo đã chết');
+    }
+  }
+  const lech = Math.max(dem.truoc, dem.sau) / 2000;
+  if (lech > 0.85) loi.push('một thứ tự chiếm ' + (100 * lech).toFixed(1) + '% — phân bố lệch bất thường');
   return loi;
 });
 
