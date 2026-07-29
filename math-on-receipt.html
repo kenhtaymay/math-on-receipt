@@ -29,6 +29,9 @@ input[type="number"] { width: 5em; }
 .noi-dung-de { overflow: hidden; }
 .nhan-de { margin-bottom: 1mm; }
 .dong-de { white-space: pre-wrap; }
+.phan-so { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.15em; }
+.phan-so .tu { display: block; border-bottom: 1px solid #000; padding: 0 0.2em; }
+.phan-so .mau { display: block; padding: 0 0.2em; }
 .dong-ke { border-bottom: 1px solid #000; height: 5mm; clear: both; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
@@ -884,6 +887,19 @@ function chonDe(camNhap) {
 /* ================= [5] render ================= */
 
 function dungPhanTu(pt) {
+  if (pt instanceof Frac) {
+    const g = document.createElement('span');
+    g.className = 'phan-so';
+    const t = document.createElement('span');
+    t.className = 'tu';
+    t.textContent = dinhDangSo(pt.tu);
+    const m = document.createElement('span');
+    m.className = 'mau';
+    m.textContent = dinhDangSo(pt.mau);
+    g.appendChild(t);
+    g.appendChild(m);
+    return g;
+  }
   return document.createTextNode(chuoiHoa(pt));
 }
 
@@ -899,7 +915,8 @@ function dungDe(de) {
   for (const pt of de.noiDung) {
     const d = document.createElement('div');
     d.className = 'dong-de';
-    d.appendChild(dungPhanTu(pt));
+    const cac = Array.isArray(pt) ? pt : [pt];
+    for (const x of cac) d.appendChild(dungPhanTu(x));
     goc.appendChild(d);
   }
   return goc;
@@ -927,7 +944,8 @@ function dungBai(stt, muc, soDong) {
 function dungDapAn(stt, muc) {
   const d = document.createElement('div');
   d.className = 'dong-dap-an';
-  d.textContent = stt + ')  ' + chuoiHoa(muc.kq.dap);
+  d.appendChild(document.createTextNode(stt + ')  '));
+  d.appendChild(dungPhanTu(muc.kq.dap));
   return d;
 }
 
@@ -1753,7 +1771,18 @@ baiKiemTra('sổ đăng ký: mọi bộ sinh đều được gắn đủ bài ki
   return loi;
 });
 
-baiKiemTra('render: chuoiHoa dựng được mọi phần tử của cả 22 bộ sinh', () => {
+baiKiemTra('render: dungPhanTu và dungDe khai báo đúng hình dạng mới', () => {
+  const loi = [];
+  if (typeof globalThis.__MOR__.dungPhanTu !== 'function') loi.push('thiếu dungPhanTu');
+  const nguon = typeof dungDe === 'function' ? dungDe.toString() : '';
+  if (!/Array\.isArray/.test(nguon)) loi.push('dungDe chưa xử lý phần tử dạng mảng');
+  const nguonDap = typeof dungDapAn === 'function' ? dungDapAn.toString() : '';
+  if (/textContent\s*=\s*stt/.test(nguonDap)) loi.push('dungDapAn vẫn đặt thẳng textContent, chưa đi qua dungPhanTu');
+  if (!/dungPhanTu/.test(nguonDap)) loi.push('dungDapAn chưa gọi dungPhanTu');
+  return loi;
+});
+
+baiKiemTra('render: chuoiHoa dựng được mọi phần tử của cả sổ đăng ký, kể cả dạng mảng', () => {
   const loi = [];
   for (const bs of soDangKy) {
     for (let i = 0; i < 100; i++) {
