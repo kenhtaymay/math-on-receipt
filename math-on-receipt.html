@@ -556,6 +556,10 @@ function taoBangChia(r, cacBang, nMin, nMax) {
 dangKy({
   id: 'l2-bang-nhan', lop: 2, ten: 'Bảng nhân 2 và 5', bienThe: 15,
   sinh(r) { return taoBangNhan(r, BANG_LOP_2, 1, 10); },
+  nhomKhoa(khoa) {
+    const p = khoa.split('x').map(Number);
+    return BANG_LOP_2.indexOf(p[0]) >= 0 ? 'bang-truoc' : 'bang-sau';
+  },
   batBien(kq) { return batBienBangNhan(kq, BANG_LOP_2, 1, 10); }
 });
 
@@ -633,6 +637,7 @@ dangKy({
       dap: a - b + c, khoa: a + '-' + b + '+' + c
     };
   },
+  nhomKhoa(khoa) { return khoa.indexOf('+') < khoa.indexOf('-') ? 'cong-truoc' : 'tru-truoc'; },
   batBien(kq) {
     const m = kq.khoa.match(/^(\d+)([+-])(\d+)([+-])(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -652,6 +657,9 @@ dangKy({
 
 const BANG_LOP_3 = [2, 3, 4, 5, 6, 7, 8, 9];
 
+/* l3-bang-nhan không khai báo nhomKhoa: BANG_LOP_3 là 2..9 còn thừa số kia là 2..10, nên hai nhánh
+   của taoBangNhan sinh ra gần như cùng một phân bố khóa (đo được 94,5% / 5,5%) và không bộ phân nhóm
+   nào dựa trên khóa tách được chúng. Nhánh đảo ở đây chỉ đóng góp riêng dạng 10 × k. */
 dangKy({
   id: 'l3-bang-nhan', lop: 3, ten: 'Bảng nhân 2–9', bienThe: 40,
   sinh(r) { return taoBangNhan(r, BANG_LOP_3, 2, 10); },
