@@ -970,7 +970,11 @@ dangKy({
   id: 'l4-rut-gon-phan-so', lop: 4, ten: 'Rút gọn phân số', bienThe: 300,
   sinh(r) {
     const cap = r.chon(L4_CAP_TOI_GIAN);
-    const k = r.nguyen(2, 8);
+    // k trong 2..9 (không phải 2..8): không gian khóa tối đa 45*7=315 chỉ dư 15 so với
+    // bienThe 300, biên độ quá mỏng (đo thực tế 307/1000, dư 7). Nới k lên 2..9 cho không
+    // gian 45*8=360, kỳ vọng lý thuyết ~337, biên độ ~37. Khổ giấy đã đo trước ở ca xấu nhất
+    // 99/108 (t0=11,m0=12,k=9): vẫn 14,02mm, không tràn 20mm.
+    const k = r.nguyen(2, 9);
     const ps = new Frac(cap[0] * k, cap[1] * k);
     return {
       de: { nhan: 'Rút gọn phân số:', noiDung: [ps] },
@@ -1157,6 +1161,10 @@ function chonDe(camNhap) {
 
 function dungPhanTu(pt) {
   if (pt instanceof Frac) {
+    // Mẫu số bằng 1 là số nguyên — SGK viết "3", không viết "3/1" xếp chồng. Chỉ ảnh hưởng
+    // đường hiển thị đáp án: đề không bao giờ có mẫu số 1 (mẫu luôn bốc từ 2..12), và
+    // Frac.prototype.chuoi() không đổi nên khóa nội bộ vẫn tách được bằng split('/').
+    if (pt.mau === 1) return document.createTextNode(dinhDangSo(pt.tu));
     const g = document.createElement('span');
     g.className = 'phan-so';
     const t = document.createElement('span');
@@ -1524,6 +1532,15 @@ function dangKyKiemTraChoMoiBoSinh() {
             const tiLe = dem[nhom] / tong;
             if (tiLe > 0.85) {
               loi.push('nhóm "' + nhom + '" chiếm ' + dem[nhom] + '/' + tong + ' (' + (tiLe * 100).toFixed(1) + '%), vượt ngưỡng 85%');
+            }
+            // Sàn dưới cho từng nhóm: với nhomKhoa từ ba giá trị trở lên, chỉ đòi "≥2 nhóm xuất
+            // hiện" và "không nhóm nào >85%" không đủ — mất gần hết một trong ba nhóm vẫn để lại
+            // hai nhóm còn lại ở tỉ lệ an toàn (vd 57,7% / 40,5% / 1,8%), lọt qua cả hai phép
+            // kiểm trên. Đo thực tế trên cả 10 bộ sinh đang khai nhomKhoa: nhóm hiếm nhất là
+            // 19,2% (l4-so-sanh-phan-so, nhóm "bang"). Sàn 10% có biên độ gần gấp đôi so với đó,
+            // không bộ sinh nào đang đạt bị ảnh hưởng, nhưng bắt được nhánh gần chết.
+            if (tiLe < 0.10) {
+              loi.push('nhóm "' + nhom + '" chỉ chiếm ' + dem[nhom] + '/' + tong + ' (' + (tiLe * 100).toFixed(1) + '%), dưới sàn 10%');
             }
           }
           return loi;
@@ -2092,6 +2109,20 @@ baiKiemTra('render: dungPhanTu và dungDe khai báo đúng hình dạng mới', 
   const nguonDap = typeof dungDapAn === 'function' ? dungDapAn.toString() : '';
   if (/textContent\s*=\s*stt/.test(nguonDap)) loi.push('dungDapAn vẫn đặt thẳng textContent, chưa đi qua dungPhanTu');
   if (!/dungPhanTu/.test(nguonDap)) loi.push('dungDapAn chưa gọi dungPhanTu');
+  // Mẫu số bằng 1 là số nguyên, SGK viết "3" chứ không "3/1" xếp chồng. Chỉ kiểm được khi có
+  // document (trình duyệt) — dưới Node, phần này bỏ qua như mọi thứ cần DOM khác trong file.
+  if (typeof document !== 'undefined') {
+    const soNguyen = dungPhanTu(new Frac(3, 1));
+    if (soNguyen.nodeType !== 3 || soNguyen.textContent !== '3') {
+      loi.push('dungPhanTu(Frac(3,1)) phải cho ra node văn bản "3", nhận được '
+        + JSON.stringify(soNguyen.textContent !== undefined ? soNguyen.textContent : soNguyen.outerHTML));
+    }
+    const soKhong = dungPhanTu(new Frac(0, 1));
+    if (soKhong.nodeType !== 3 || soKhong.textContent !== '0') {
+      loi.push('dungPhanTu(Frac(0,1)) phải cho ra node văn bản "0", nhận được '
+        + JSON.stringify(soKhong.textContent !== undefined ? soKhong.textContent : soKhong.outerHTML));
+    }
+  }
   return loi;
 });
 
