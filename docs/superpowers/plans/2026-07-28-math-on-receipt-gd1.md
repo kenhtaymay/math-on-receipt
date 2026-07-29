@@ -29,7 +29,7 @@ Mọi task đều phải tuân thủ những ràng buộc dưới đây.
 | File | Trách nhiệm |
 |---|---|
 | `math-on-receipt.html` | Toàn bộ sản phẩm. Bên trong chia 7 khối, mỗi khối mở đầu bằng một dòng bình luận phân giới. |
-| `chay-test.js` | Công cụ phát triển. Trích khối `<script id="loi-toan">` khỏi file HTML, chạy trong `vm` của Node, in kết quả, trả mã thoát 0/1. |
+| `chay-test.js` | Công cụ phát triển. Trích khối `<script id="loi-toan">` khỏi file HTML, chạy trong `vm` của Node, in kết quả, trả mã thoát 0 (đạt) / 1 (có bài hỏng) / 2 (không chạy được bộ test). |
 
 Bảy khối bên trong `<script id="loi-toan">`, theo đúng thứ tự này:
 
@@ -46,7 +46,7 @@ Bảy khối bên trong `<script id="loi-toan">`, theo đúng thứ tự này:
 Cuối khối `[7]` xuất API ra `globalThis.__MOR__` để Node lấy được, và khởi động giao diện chỉ khi có DOM:
 
 ```js
-globalThis.__MOR__ = { taoRng, soHoc, chuoiHoa, soDangKy, layTheoLop, layTheoId, sinhMotBai, chonDe, baiKiemTra, chayTatCa };
+globalThis.__MOR__ = { /* … xem dòng xuất đầy đủ ở Task 13; danh sách lớn dần qua từng task … */ };
 if (typeof document !== 'undefined') khoiDongGiaoDien();
 ```
 
@@ -821,7 +821,7 @@ function dangKyKiemTraChoMoiBoSinh() {
 }
 ```
 
-Ở **cuối** khối `[7]`, ngay trước dòng xuất `globalThis.__MOR__`, gọi:
+Đặt lời gọi này ở cuối khối `[7]` **hiện tại**, ngay trước dòng xuất `globalThis.__MOR__`. Các task sau (10, 11, 13) sẽ thêm `baiKiemTra` bên dưới lời gọi này — điều đó vô hại, vì `baiKiemTra` chỉ đẩy vào mảng còn `chayTatCa` chạy sau khi toàn bộ mã đã nạp. Ràng buộc thật sự là **mọi lời gọi `dangKy` phải nằm TRÊN** lời gọi này:
 
 ```js
 dangKyKiemTraChoMoiBoSinh();
@@ -1152,13 +1152,13 @@ ba ngôi), mọi bài vẫn xanh vì hai số bốc độc lập thỉnh thoản
 Học sinh sẽ gần như không bao giờ gặp dấu `=` mà không ai biết.
 
 Ngưỡng 200..600 bắt được cả hai chiều hỏng: bỏ hẳn phần ép thì hai số bốc độc lập trong 1..100 chỉ
-trùng khoảng 20/2000 lần; ép luôn luôn thì ra 2000/2000. Phân bố đo được hiện nay là 399/2000.
+trùng khoảng 20/2000 lần; ép luôn luôn thì ra 2000/2000. Phân bố đo được trên mã đã giao là 400/2000.
 
 - [ ] **Step 2: Chạy test để xác nhận nó hỏng**
 
 Chạy: `node chay-test.js l1-so-sanh` rồi `node chay-test.js l1-dien-so`
 
-Kỳ vọng: mỗi lệnh cho 3 bài HỎNG (bài taoSoSanh cũng hỏng vì hàm chưa tồn tại) với `ném lỗi — chưa làm`.
+Kỳ vọng: mỗi lệnh cho 3 bài HỎNG. Bài `taoSoSanh` KHÔNG hiện ở đây — bộ lọc so theo tên bài, mà tên nó không chứa hai chuỗi lọc này. Chạy riêng `node chay-test.js taoSoSanh` để thấy nó. với `ném lỗi — chưa làm`.
 
 - [ ] **Step 3: Viết thân hàm sinh**
 
@@ -1699,7 +1699,7 @@ cận dưới `ceil(9 / b)` đẩy số bị chia lên ít nhất 10, cận trê
 
 Một khoảng cố định `2..99` **không dùng được** ở đây: với `b = 2, thuong = 2, du = 1` thì số bị chia
 chỉ bằng 5, vi phạm chính điều kiện 2–3 chữ số mà `batBien` kiểm. Có sáu tổ hợp rơi vào bẫy này
-(`2×2+1`, `2×3+1`, `2×4+1`, `3×2+1`, `3×3+1`, `4×2+1`).
+(`2×2+1=5`, `2×3+1=7`, `2×4+1=9`, `3×2+1=7`, `3×2+2=8`, `4×2+1=9`).
 
 ```js
   sinh(r) {
