@@ -992,9 +992,16 @@ Chú ý dấu tách của `l4-nhan-chia-phan-so`: nhánh chia dùng `#` chứ kh
 node chay-test.js l4- > .superpowers/gd2-task6-red.txt 2>&1
 ```
 
-Kỳ vọng **19 bài HỎNG**: bốn bộ sinh × bốn bài tự động, cộng ba bài nhánh (`l4-so-sanh-phan-so`,
+Kỳ vọng **15 bài HỎNG**: bốn bộ sinh × **ba** bài tự động, cộng ba bài nhánh (`l4-so-sanh-phan-so`,
 `l4-cong-tru-phan-so`, `l4-nhan-chia-phan-so`). Bài phân bố của `taoSoSanhTongQuat` đã xanh từ Step 1
-và không nằm trong bộ lọc `l4-`. Tự đếm lại và báo con số thật.
+và không nằm trong bộ lọc `l4-`.
+
+**Ba chứ không phải bốn** vì bài `"đề in ra khớp số với khóa"` có `try/catch` chủ động `continue` khi
+`sinh` ném lỗi, nên ở bước đỏ nó **đạt một cách trống rỗng** — đã kiểm chứng ở Task 5, nơi con số thật
+là 13 chứ không phải 17. Đây là hành vi có chủ ý của khung (bài `"bất biến"` mới là bài lo việc bắt
+lỗi ném), không phải hỏng hóc.
+
+Tự đếm lại và báo con số thật; nếu lệch thì báo chỗ lệch chứ đừng chỉnh cho khớp.
 
 - [ ] **Step 4: Viết thân `sinh`**
 
@@ -1165,6 +1172,31 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
 Task 8 sẽ bổ sung thêm id vào danh sách `duocPhep` khi cần. Danh sách viết tay là cố ý: nó buộc mỗi
 lần gỡ guard phải là một quyết định có người duyệt, chứ không phải một dòng lọt qua rà soát.
 
+**Còn một chỗ nữa phải nới, nếu không cờ sẽ làm đỏ một bài đang xanh.** Bài
+`'sổ đăng ký: mọi bộ sinh đều được gắn đủ bài kiểm tra tự động và id đúng khuôn dạng'` trong khối `[7]`
+đòi mỗi bộ sinh có **ít nhất 4** bài kiểm tra tự động. Bộ sinh mang cờ chỉ còn 3, nên bài này sẽ đỏ.
+Bài ấy tồn tại để bắt lỗi gọi `dangKy()` sau `dangKyKiemTraChoMoiBoSinh()`, và với cờ thì sàn đúng là
+3. Đổi:
+
+```js
+    const soBaiTuDong = boKiemTra.filter(b => b.ten.indexOf(bs.id + ':') === 0).length;
+    if (soBaiTuDong < 4) {
+      loi.push(bs.id + ' chỉ có ' + soBaiTuDong + ' bài kiểm tra tự động (đặt tên "' + bs.id + ': ..."), cần ít nhất 4 — có thể dangKy() đã được gọi sau dangKyKiemTraChoMoiBoSinh()');
+    }
+```
+
+thành:
+
+```js
+    const soBaiTuDong = boKiemTra.filter(b => b.ten.indexOf(bs.id + ':') === 0).length;
+    const toiThieu = bs.khoaKhongPhaiSoDe ? 3 : 4;
+    if (soBaiTuDong < toiThieu) {
+      loi.push(bs.id + ' chỉ có ' + soBaiTuDong + ' bài kiểm tra tự động (đặt tên "' + bs.id + ': ..."), cần ít nhất ' + toiThieu + ' — có thể dangKy() đã được gọi sau dangKyKiemTraChoMoiBoSinh()');
+    }
+```
+
+Không đổi phần kiểm tiền tố `id` phía dưới.
+
 Chạy `node chay-test.js` — kỳ vọng **176/176**: 175 cộng đúng bài canh cờ vừa thêm. Chưa bộ sinh nào
 đặt cờ nên nó xanh ngay, và số bài đối chiếu chưa giảm.
 
@@ -1272,9 +1304,14 @@ node chay-test.js l5- > .superpowers/gd2-task7-red.txt 2>&1
 
 Kỳ vọng **14 bài HỎNG**: bốn bộ sinh × **ba** bài tự động (bài đối chiếu đã được cờ gỡ bỏ), cộng hai
 bài nhánh (`l5-cong-tru-thap-phan`, `l5-so-sanh-thap-phan`). Bài canh cờ ở Step 1 phải **vẫn xanh** —
-bốn id này đều nằm trong danh sách `duocPhep`. Tự đếm lại và báo con số thật.
+bốn id này đều nằm trong danh sách `duocPhep`.
 
-Nếu bạn thấy 18 bài hỏng thay vì 14, tức là cờ chưa có tác dụng: quay lại kiểm Step 1.
+**Số bài HỎNG không nói lên được cờ có chạy hay không — phải nhìn TỔNG số bài.** Nếu cờ hỏng, bài đối
+chiếu vẫn được đăng ký nhưng nó `continue` khi `sinh` ném lỗi nên **đạt một cách trống rỗng**, và số
+HỎNG vẫn ra đúng 14. Chỗ phân biệt duy nhất là tổng: cờ chạy thì tổng là **190**, cờ hỏng thì tổng là
+**194**. Kiểm tổng, không kiểm số hỏng.
+
+Tự đếm lại và báo cả hai con số thật; nếu lệch thì báo chỗ lệch chứ đừng chỉnh cho khớp.
 
 - [ ] **Step 4: Viết thân `sinh`**
 
@@ -1513,6 +1550,16 @@ Quên bước này thì bài canh cờ sẽ đỏ — đó chính là việc nó
 ```
 node chay-test.js l5- > .superpowers/gd2-task8-red.txt 2>&1
 ```
+
+Kỳ vọng **14 bài HỎNG** trong số các bài của bốn bộ sinh mới. Bộ lọc `l5-` cũng bắt cả bốn bộ sinh của
+Task 7, nhưng chúng đã xanh nên không tính vào con số này.
+
+Chia nhỏ: hai bộ mang cờ (`l5-chuyen-doi`, `l5-bieu-thuc-thap-phan`) mỗi bộ 3 bài đỏ; hai bộ không
+mang cờ (`l5-ti-so-phan-tram`, `l5-gia-tri-phan-tram`) cũng 3 bài đỏ mỗi bộ, vì bài `"đề in ra khớp số
+với khóa"` của chúng `continue` khi `sinh` ném lỗi nên **đạt một cách trống rỗng**. Cộng hai bài nhánh
+là 14.
+
+Tự đếm lại và báo con số thật; nếu lệch thì báo chỗ lệch chứ đừng chỉnh cho khớp.
 
 - [ ] **Step 3: Viết thân `sinh`**
 
