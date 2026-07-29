@@ -58,9 +58,9 @@ Sáu bộ sinh mới có `nhomKhoa`, và chúng là lý do bảng dưới đây 
 | 3 — ngân sách chiều cao | 136 | 158 |
 | 4 — `nhomKhoa` cho 3 bộ sinh cũ | 139 | 161 |
 | 5 — lớp 4, 4 bộ sinh số học | 156 | 182 |
-| 6 — lớp 4, 4 bộ sinh phân số | 174 | 204 |
-| 7 — lớp 5, 4 bộ sinh thập phân | 191 | 225 |
-| 8 — lớp 5, 4 bộ sinh còn lại | 209 | 247 |
+| 6 — lớp 4, 4 bộ sinh phân số | 176 | 206 |
+| 7 — lớp 5, 4 bộ sinh thập phân | 194 | 228 |
+| 8 — lớp 5, 4 bộ sinh còn lại | 212 | 250 |
 
 **Tự tính lại con số của mình ở mỗi task.** Con số trong bảng này là kỳ vọng của người viết kế hoạch, và người viết kế hoạch đã tính sai hai lần ở Giai đoạn 1 — cả hai lần đều do implementer phát hiện và báo lại. Nếu con số của bạn khác, hãy điều tra và nói ai sai, đừng chỉnh cho khớp.
 
@@ -862,11 +862,12 @@ node chay-test.js l4- > .superpowers/gd2-task6-red.txt 2>&1
 `l4-rut-gon-phan-so` — dựng từ một phân số đã tối giản rồi nhân cả tử lẫn mẫu với cùng một số, nên chắc chắn rút gọn được:
 ```js
   sinh(r) {
-    let tu0, mau0;
-    do {
-      tu0 = r.nguyen(1, 11);
-      mau0 = r.nguyen(tu0 + 1, 12);
-    } while (soHoc.ucln(tu0, mau0) !== 1);
+    let tu0 = 1, mau0 = 2;
+    for (let lan = 0; lan < 50; lan++) {
+      const t = r.nguyen(1, 11);
+      const m = r.nguyen(t + 1, 12);
+      if (soHoc.ucln(t, m) === 1) { tu0 = t; mau0 = m; break; }
+    }
     const k = r.nguyen(2, 8);
     const ps = new Frac(tu0 * k, mau0 * k);
     return {
@@ -876,7 +877,12 @@ node chay-test.js l4- > .superpowers/gd2-task6-red.txt 2>&1
     };
   },
 ```
-Vòng `do...while` luôn dừng: với mọi `tu0` trong 1..11 đều tồn tại `mau0` nguyên tố cùng nhau trong `tu0+1..12`.
+
+**Vòng thử lại phải có cận cứng, không được dựa vào lập luận xác suất.** Về lý thuyết vòng này luôn
+dừng, vì với mọi `tu0` trong 1..11 đều tồn tại `mau0` nguyên tố cùng nhau trong `tu0+1..12`. Nhưng
+đây đúng là hình dạng đã treo vĩnh viễn ở Task 9 Giai đoạn 1, và bài học khi đó là đặt cận cứng chứ
+đừng chứng minh bằng xác suất. Cận 50 lần cộng cặp dự phòng `1/2` khiến hàm dừng vô điều kiện; cặp
+dự phòng vẫn tối giản nên `batBien` không bao giờ thấy nó là vi phạm.
 
 `l4-so-sanh-phan-so` — một phần năm số ca ép hai phân số bằng nhau bằng cách nhân đôi, để dấu bằng được luyện:
 ```js
@@ -1339,3 +1345,133 @@ Mục 6 là mục quan trọng nhất của toàn dự án và phải nhìn bằ
 | 4 | Lớp 8–9 | 15 | Phân thức; phương trình; hệ phương trình; kiểu `Can`, `Cap`; kiểm tra ngược bằng cách thế giá trị ngẫu nhiên |
 
 Giai đoạn 4 là nơi trường `ktra` cuối cùng có việc thật: thế năm giá trị `x` ngẫu nhiên vào hai vế của một hằng đẳng thức đã khai triển là đường kiểm tra độc lập thật sự với cách sinh ra đáp án.
+
+## Bổ sung sau rà soát tiền thực thi: hàm so sánh dùng chung
+
+Hai bộ sinh `l4-so-sanh-phan-so` (Task 6) và `l5-so-sanh-thap-phan` (Task 7) đều ép một phần năm số
+ca cho hai giá trị bằng nhau, y hệt `taoSoSanh` của Giai đoạn 1. Ở Giai đoạn 1, chính cấu trúc này
+đã lộ ra một lỗ hổng: ba bài kiểm tra tự động đều **mù với phân bố**, nên nếu nhánh ép bằng nhau
+hỏng thì mọi bài vẫn xanh và trẻ gần như không bao giờ gặp dấu `=`. Lỗ đó được bịt bằng một bài
+kiểm tra phân bố riêng cho `taoSoSanh`.
+
+Hai bộ sinh mới lặp lại đúng cấu trúc ấy, nên chúng cần cùng một lớp bảo vệ. Kế hoạch dùng **cả hai**
+biện pháp, vì chúng canh hai thứ khác nhau:
+
+- **Hàm dùng chung `taoSoSanhTongQuat` cộng một bài kiểm tra phân bố** canh bản thân cơ chế ép bằng nhau.
+- **Trường `nhomKhoa` trên từng bộ sinh so sánh** canh việc bộ sinh đó dùng cơ chế cho đúng. Một bộ
+  sinh gọi sai hàm chung vẫn có thể cho ra phân bố lệch, và chỉ `nhomKhoa` mới thấy.
+
+### Hàm dùng chung — đặt trong khối `[4]`, phía trên `l4-so-sanh-phan-so`
+
+```js
+function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
+  const a = boc();
+  const b = (r.nguyen(0, 4) === 0) ? bangVoi(a) : boc();
+  return { a: a, b: b, dap: soSanh(a, b) };
+}
+```
+
+`boc()` bốc một giá trị mới. `bangVoi(a)` trả về một giá trị **bằng** `a` nhưng có thể biểu diễn khác
+— với phân số là nhân đôi cả tử lẫn mẫu, với số nguyên là chính nó. `soSanh(a, b)` trả về `'<'`,
+`'>'` hoặc `'='`. Tách ba việc này ra là lý do một hàm phục vụ được cả phân số lẫn số thập phân.
+
+### Bài kiểm tra phân bố — đặt trong khối `[7]`
+
+```js
+baiKiemTra('taoSoSanhTongQuat: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
+  const loi = [];
+  const dem = { '<': 0, '>': 0, '=': 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const r = taoRng(hat);
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(1, 100),
+      a => a,
+      (a, b) => a > b ? '>' : (a < b ? '<' : '='));
+    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
+    dem[kq.dap]++;
+  }
+  for (const dau of ['<', '>', '=']) {
+    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
+  }
+  if (dem['='] < 200) {
+    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép bằng nhau có thể đã hỏng');
+  }
+  if (dem['='] > 600) {
+    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
+  }
+  return loi;
+});
+```
+
+Ngưỡng 200..600 bắt được cả hai chiều hỏng, y như bài tương ứng của `taoSoSanh`: bỏ hẳn phần ép thì
+hai số bốc độc lập trong 1..100 chỉ trùng khoảng 20 lần trên 2000; ép luôn luôn thì ra 2000.
+
+### `l4-so-sanh-phan-so` dùng hàm chung — thay thân `sinh` ở Task 6
+
+```js
+  sinh(r) {
+    const kq = taoSoSanhTongQuat(r,
+      () => new Frac(r.nguyen(1, 9), r.nguyen(2, 12)),
+      a => new Frac(a.tu * 2, a.mau * 2),
+      (a, b) => {
+        const trai = a.tu * b.mau, phai = b.tu * a.mau;
+        return trai > phai ? '>' : (trai < phai ? '<' : '=');
+      });
+    return {
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [[kq.a, '  ....  ', kq.b]] },
+      dap: kq.dap,
+      khoa: 'ssp:' + kq.a.chuoi() + '?' + kq.b.chuoi()
+    };
+  },
+  nhomKhoa(khoa) {
+    const ve = khoa.replace('ssp:', '').split('?');
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    const trai = a[0] * b[1], phai = b[0] * a[1];
+    return trai > phai ? 'lon' : (trai < phai ? 'be' : 'bang');
+  },
+```
+
+### `l5-so-sanh-thap-phan` dùng hàm chung — thay thân `sinh` ở Task 7
+
+```js
+  sinh(r) {
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(100, 9999),
+      A => A,
+      (A, B) => A > B ? '>' : (A < B ? '<' : '='));
+    return {
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [dinhDangSo(kq.a / 100) + '  ....  ' + dinhDangSo(kq.b / 100)] },
+      dap: kq.dap,
+      khoa: 'sst:' + kq.a + '?' + kq.b
+    };
+  },
+  nhomKhoa(khoa) {
+    const p = khoa.replace('sst:', '').split('?').map(Number);
+    return p[0] > p[1] ? 'lon' : (p[0] < p[1] ? 'be' : 'bang');
+  },
+```
+
+### Số bài kiểm tra sau bổ sung
+
+Bổ sung này thêm 1 bài phân bố ở Task 6, cùng `nhomKhoa` cho `l4-so-sanh-phan-so` (Task 6) và
+`l5-so-sanh-thap-phan` (Task 7). Bảng ở đầu kế hoạch đổi thành:
+
+| Sau task | Node | Trình duyệt |
+|---|---|---|
+| 1 — `Frac`, `ucln`, `dinhDangSo` | 135 | 157 |
+| 2 — dựng phân số | 136 | 158 |
+| 3 — ngân sách chiều cao | 136 | 158 |
+| 4 — `nhomKhoa` cho 3 bộ sinh cũ | 139 | 161 |
+| 5 — lớp 4, 4 bộ sinh số học | 156 | 182 |
+| 6 — lớp 4, 4 bộ sinh phân số | 176 | 206 |
+| 7 — lớp 5, 4 bộ sinh thập phân | 194 | 228 |
+| 8 — lớp 5, 4 bộ sinh còn lại | 212 | 250 |
+
+Task 6 tăng 20 bài: bốn bộ sinh × bốn bài, cộng ba `nhomKhoa` (`l4-cong-tru-phan-so`,
+`l4-nhan-chia-phan-so`, `l4-so-sanh-phan-so`), cộng một bài phân bố.
+Task 7 tăng 18: bốn bộ sinh × bốn bài, cộng hai `nhomKhoa` (`l5-cong-tru-thap-phan`,
+`l5-so-sanh-thap-phan`).
+Task 8 tăng 18: bốn bộ sinh × bốn bài, cộng hai `nhomKhoa` (`l5-chuyen-doi`,
+`l5-bieu-thuc-thap-phan`).
+
+Con số trong bảng này vẫn là kỳ vọng của người viết kế hoạch. Tự đếm lại ở mỗi task và báo nếu lệch.
