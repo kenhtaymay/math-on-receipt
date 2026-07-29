@@ -34,6 +34,16 @@ input[type="number"] { width: 5em; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
 @media (max-width: 700px) { #ket-qua { flex-direction: column; } }
 
+.khung-do {
+  position: absolute; left: -10000px; top: 0;
+  width: var(--kho-in);
+  font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace;
+}
+#bang-ket-qua { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 0.85rem; }
+#bang-ket-qua .dat { color: #060; }
+#bang-ket-qua .hong { color: #a00; font-weight: bold; }
+#bang-ket-qua .chi-tiet { color: #a00; margin-left: 2em; white-space: pre-wrap; }
+
 @media print {
   @page { size: 58mm auto; margin: 0; }
 
@@ -1543,9 +1553,111 @@ baiKiemTra('giao diện: mọi lớp có bộ sinh đều có ít nhất một d
   return loi;
 });
 
-globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, dungPhanTu, dungDe, dungBai, dungDapAn, soDongMacDinh, kepTrongKhoang, baiKiemTra, chayTatCa };
+const SO_CA_DO_KHO_GIAY = 100;
+const TOI_DA_DONG_DE = 3;
 
-if (typeof document !== 'undefined') khoiDongGiaoDien();
+function laCheDoKiemTra() {
+  return typeof location !== 'undefined' && /[?&]test=1(?:&|$)/.test(location.search);
+}
+
+function doKhoGiay(bs, soCa) {
+  const khung = document.createElement('div');
+  khung.className = 'khung-do';
+  document.body.appendChild(khung);
+
+  const mau = document.createElement('div');
+  mau.className = 'dong-de';
+  mau.textContent = 'X';
+  khung.appendChild(mau);
+  const caoMotDong = khung.scrollHeight;
+
+  const loi = [];
+  for (let i = 0; i < soCa && loi.length < 10; i++) {
+    const kq = bs.sinh(taoRng(i + 1));
+    khung.innerHTML = '';
+    khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+
+    if (khung.scrollWidth > khung.clientWidth + 1) {
+      loi.push('hạt ' + (i + 1) + ': tràn ngang ' + khung.scrollWidth + 'px > '
+        + khung.clientWidth + 'px — ' + kq.khoa);
+    }
+    const soDong = Math.round(khung.scrollHeight / caoMotDong);
+    if (soDong > TOI_DA_DONG_DE) {
+      loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
+        + TOI_DA_DONG_DE + ' — ' + kq.khoa);
+    }
+  }
+
+  khung.remove();
+  return loi;
+}
+
+function dangKyKiemTraKhoGiay() {
+  for (const bs of soDangKy) {
+    baiKiemTra(bs.id + ': vừa khổ giấy 58mm', (function (bs) {
+      return function () { return doKhoGiay(bs, SO_CA_DO_KHO_GIAY); };
+    })(bs));
+  }
+}
+
+function chayTrangKiemTra() {
+  dangKyKiemTraKhoGiay();
+
+  const goc = document.getElementById('goc');
+  goc.innerHTML = '<h1>Tự kiểm tra</h1>'
+    + '<p id="tien-do">Đang chuẩn bị…</p>'
+    + '<div id="bang-ket-qua"></div>';
+  const tienDo = document.getElementById('tien-do');
+  const bang = document.getElementById('bang-ket-qua');
+
+  const danhSach = boKiemTra.slice();
+  let chiSo = 0, dat = 0, hong = 0;
+
+  function chayMotLo() {
+    const moc = Date.now();
+    while (chiSo < danhSach.length && Date.now() - moc < 100) {
+      const b = danhSach[chiSo++];
+      let chiTiet;
+      try {
+        chiTiet = b.ham();
+      } catch (e) {
+        chiTiet = ['ném lỗi: ' + (e && e.stack ? e.stack : e)];
+      }
+      const dong = document.createElement('div');
+      if (!chiTiet || chiTiet.length === 0) {
+        dat++;
+        dong.className = 'dat';
+        dong.textContent = 'ĐẠT   ' + b.ten;
+      } else {
+        hong++;
+        dong.className = 'hong';
+        dong.textContent = 'HỎNG  ' + b.ten;
+        const ct = document.createElement('div');
+        ct.className = 'chi-tiet';
+        ct.textContent = chiTiet.join('\n');
+        dong.appendChild(ct);
+      }
+      bang.appendChild(dong);
+    }
+    tienDo.textContent = chiSo + '/' + danhSach.length + ' bài — ' + dat + ' đạt, ' + hong + ' hỏng';
+    if (chiSo < danhSach.length) {
+      setTimeout(chayMotLo, 0);
+    } else {
+      tienDo.textContent = hong === 0
+        ? 'TẤT CẢ ' + dat + ' BÀI ĐỀU ĐẠT'
+        : hong + '/' + danhSach.length + ' BÀI HỎNG';
+      tienDo.className = hong === 0 ? 'dat' : 'hong';
+    }
+  }
+  setTimeout(chayMotLo, 0);
+}
+
+globalThis.__MOR__ = { taoRng, soHoc, dinhDangSo, chuoiHoa, soDangKy, dangKy, layTheoLop, layTheoId, quetBoSinh, sinhMotBai, chonDe, dungPhanTu, dungDe, dungBai, dungDapAn, soDongMacDinh, kepTrongKhoang, laCheDoKiemTra, doKhoGiay, baiKiemTra, chayTatCa };
+
+if (typeof document !== 'undefined') {
+  if (laCheDoKiemTra()) chayTrangKiemTra();
+  else khoiDongGiaoDien();
+}
 </script>
 </body>
 </html>
