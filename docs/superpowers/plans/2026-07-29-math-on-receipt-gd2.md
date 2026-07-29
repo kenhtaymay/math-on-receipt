@@ -48,7 +48,19 @@ Vẫn đúng một file `math-on-receipt.html`, bảy khối như cũ. Giai đo�
 
 Mỗi bộ sinh được đăng ký tự động nhận **4 bài** ở Node (bất biến, đủ biến thể, cùng hạt giống, đề in ra khớp khóa) và **1 bài** đo khổ giấy chỉ chạy trong trình duyệt. Bộ sinh nào khai báo thêm `nhomKhoa` thì nhận thêm **1 bài** kiểm tra nhánh.
 
-Sáu bộ sinh mới có `nhomKhoa`, và chúng là lý do bảng dưới đây không tăng theo bội số tròn của 4: `l4-cong-tru-lon` ở Task 5; `l4-cong-tru-phan-so` và `l4-nhan-chia-phan-so` ở Task 6; `l5-cong-tru-thap-phan` ở Task 7; `l5-chuyen-doi` và `l5-bieu-thuc-thap-phan` ở Task 8.
+Ba thứ khiến bảng dưới đây không tăng theo bội số tròn của 4.
+
+**Tám bộ sinh mới khai báo `nhomKhoa`**, mỗi cái thêm một bài: `l4-cong-tru-lon` ở Task 5;
+`l4-so-sanh-phan-so`, `l4-cong-tru-phan-so` và `l4-nhan-chia-phan-so` ở Task 6;
+`l5-cong-tru-thap-phan` và `l5-so-sanh-thap-phan` ở Task 7; `l5-chuyen-doi` và
+`l5-bieu-thuc-thap-phan` ở Task 8.
+
+**Hai bài kiểm tra hạ tầng**: bài phân bố của `taoSoSanhTongQuat` (Task 6) và bài canh cờ
+`khoaKhongPhaiSoDe` (Task 7).
+
+**Sáu bộ sinh lớp 5 mang cờ `khoaKhongPhaiSoDe` nên mất bài đối chiếu chung**, mỗi cái **bớt** một
+bài: bốn bộ ở Task 7, cùng `l5-chuyen-doi` và `l5-bieu-thuc-thap-phan` ở Task 8. Đổi lại, `batBien`
+của chúng tự dựng lại chuỗi đề từ khóa rồi so với đề thật — xem phần đầu Task 7 để biết vì sao.
 
 | Sau task | Node | Trình duyệt |
 |---|---|---|
@@ -59,8 +71,8 @@ Sáu bộ sinh mới có `nhomKhoa`, và chúng là lý do bảng dưới đây 
 | 4 — `nhomKhoa` cho 2 bộ sinh cũ | 138 | 160 |
 | 5 — lớp 4, 4 bộ sinh số học | 155 | 181 |
 | 6 — lớp 4, 4 bộ sinh phân số | 175 | 205 |
-| 7 — lớp 5, 4 bộ sinh thập phân | 193 | 227 |
-| 8 — lớp 5, 4 bộ sinh còn lại | 211 | 249 |
+| 7 — lớp 5, 4 bộ sinh thập phân | 190 | 224 |
+| 8 — lớp 5, 4 bộ sinh còn lại | 206 | 244 |
 
 **Tự tính lại con số của mình ở mỗi task.** Con số trong bảng này là kỳ vọng của người viết kế hoạch, và người viết kế hoạch đã tính sai hai lần ở Giai đoạn 1 — cả hai lần đều do implementer phát hiện và báo lại. Nếu con số của bạn khác, hãy điều tra và nói ai sai, đừng chỉnh cho khớp.
 
@@ -791,7 +803,68 @@ git commit -m "Thêm 4 bộ sinh số học lớp 4"
 
 **So sánh phân số phải dùng nhân chéo, không dùng `giaTriSo()`.** Hai phân số bằng nhau về giá trị vẫn có thể lệch ở chữ số cuối khi so bằng số dấu phẩy động. Nhân chéo `a.tu * b.mau` với `b.tu * a.mau` là phép so số nguyên chính xác — mẫu số luôn dương sau khi `Frac` chuẩn hóa dấu nên bất đẳng thức không bị đảo chiều.
 
-- [ ] **Step 1: Đăng ký với `batBien` đầy đủ, thân `sinh` để trống**
+**Hai bộ sinh so sánh dùng chung một cơ chế, và cơ chế ấy cần lớp bảo vệ riêng.** `l4-so-sanh-phan-so`
+(task này) và `l5-so-sanh-thap-phan` (Task 7) đều ép một phần năm số ca cho hai giá trị bằng nhau, y
+hệt `taoSoSanh` của Giai đoạn 1. Ở Giai đoạn 1 chính cấu trúc này đã lộ ra một lỗ hổng: cả bốn bài
+kiểm tra tự động đều **mù với phân bố**, nên nếu nhánh ép bằng nhau hỏng thì mọi bài vẫn xanh mà trẻ
+gần như không bao giờ gặp dấu `=`. Lỗ đó được bịt bằng một bài kiểm tra phân bố riêng. Hai bộ sinh mới
+lặp lại đúng cấu trúc ấy nên cần cùng lớp bảo vệ, và kế hoạch dùng **cả hai** biện pháp vì chúng canh
+hai thứ khác nhau: bài kiểm tra phân bố canh bản thân cơ chế ép bằng nhau, còn `nhomKhoa` trên từng bộ
+sinh canh việc bộ sinh đó **dùng** cơ chế cho đúng — một bộ sinh gọi sai hàm chung vẫn có thể cho ra
+phân bố lệch, và chỉ `nhomKhoa` mới thấy.
+
+- [ ] **Step 1: Hàm so sánh dùng chung và bài kiểm tra phân bố của nó**
+
+Viết **bài kiểm tra trước**, chạy để thấy đỏ (hàm chưa tồn tại nên nó ném lỗi), rồi mới viết hàm.
+
+Bài kiểm tra, đặt trong khối `[7]`:
+
+```js
+baiKiemTra('taoSoSanhTongQuat: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
+  const loi = [];
+  const dem = { '<': 0, '>': 0, '=': 0 };
+  for (let hat = 1; hat <= 2000; hat++) {
+    const r = taoRng(hat);
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(1, 100),
+      a => a,
+      (a, b) => a > b ? '>' : (a < b ? '<' : '='));
+    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
+    dem[kq.dap]++;
+  }
+  for (const dau of ['<', '>', '=']) {
+    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
+  }
+  if (dem['='] < 200) {
+    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép bằng nhau có thể đã hỏng');
+  }
+  if (dem['='] > 600) {
+    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
+  }
+  return loi;
+});
+```
+
+Ngưỡng 200..600 bắt được cả hai chiều hỏng: bỏ hẳn phần ép thì hai số bốc độc lập trong 1..100 chỉ
+trùng khoảng 20 lần trên 2000; ép luôn luôn thì ra 2000.
+
+Hàm, đặt trong khối `[4]` **phía trên** `l4-so-sanh-phan-so`:
+
+```js
+function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
+  const a = boc();
+  const b = (r.nguyen(0, 4) === 0) ? bangVoi(a) : boc();
+  return { a: a, b: b, dap: soSanh(a, b) };
+}
+```
+
+`boc()` bốc một giá trị mới. `bangVoi(a)` trả về một giá trị **bằng** `a` nhưng có thể biểu diễn khác —
+với phân số là nhân đôi cả tử lẫn mẫu, với số nguyên là chính nó. `soSanh(a, b)` trả về `'<'`, `'>'`
+hoặc `'='`. Tách ba việc này ra là lý do một hàm phục vụ được cả phân số lẫn số thập phân.
+
+Chạy `node chay-test.js` — kỳ vọng **156/156**.
+
+- [ ] **Step 2: Đăng ký với `batBien` đầy đủ, thân `sinh` để trống**
 
 ```js
 dangKy({
@@ -813,6 +886,12 @@ dangKy({
 dangKy({
   id: 'l4-so-sanh-phan-so', lop: 4, ten: 'So sánh phân số', bienThe: 400,
   sinh(r) { throw new Error('chưa làm'); },
+  nhomKhoa(khoa) {
+    const ve = khoa.replace('ssp:', '').split('?');
+    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
+    const trai = a[0] * b[1], phai = b[0] * a[1];
+    return trai > phai ? 'lon' : (trai < phai ? 'be' : 'bang');
+  },
   batBien(kq) {
     if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
     const ve = kq.khoa.replace('ssp:', '').split('?');
@@ -872,13 +951,17 @@ dangKy({
 
 Chú ý dấu tách của `l4-nhan-chia-phan-so`: nhánh chia dùng `#` chứ không dùng `:`, vì `:` sẽ đụng với dấu hai chấm của tiền tố `dp:` khi tách chuỗi.
 
-- [ ] **Step 2: Chạy để xác nhận đỏ**
+- [ ] **Step 3: Chạy để xác nhận đỏ**
 
 ```
 node chay-test.js l4- > .superpowers/gd2-task6-red.txt 2>&1
 ```
 
-- [ ] **Step 3: Viết thân `sinh`**
+Kỳ vọng **19 bài HỎNG**: bốn bộ sinh × bốn bài tự động, cộng ba bài nhánh (`l4-so-sanh-phan-so`,
+`l4-cong-tru-phan-so`, `l4-nhan-chia-phan-so`). Bài phân bố của `taoSoSanhTongQuat` đã xanh từ Step 1
+và không nằm trong bộ lọc `l4-`. Tự đếm lại và báo con số thật.
+
+- [ ] **Step 4: Viết thân `sinh`**
 
 `l4-rut-gon-phan-so` — dựng từ một phân số đã tối giản rồi nhân cả tử lẫn mẫu với cùng một số, nên chắc chắn rút gọn được:
 ```js
@@ -905,18 +988,20 @@ dừng, vì với mọi `tu0` trong 1..11 đều tồn tại `mau0` nguyên tố
 đừng chứng minh bằng xác suất. Cận 50 lần cộng cặp dự phòng `1/2` khiến hàm dừng vô điều kiện; cặp
 dự phòng vẫn tối giản nên `batBien` không bao giờ thấy nó là vi phạm.
 
-`l4-so-sanh-phan-so` — một phần năm số ca ép hai phân số bằng nhau bằng cách nhân đôi, để dấu bằng được luyện:
+`l4-so-sanh-phan-so` — gọi hàm dùng chung viết ở Step 1; một phần năm số ca ép hai phân số bằng nhau bằng cách nhân đôi, để dấu bằng được luyện:
 ```js
   sinh(r) {
-    const a = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
-    const b = (r.nguyen(0, 4) === 0)
-      ? new Frac(a.tu * 2, a.mau * 2)
-      : new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
-    const trai = a.tu * b.mau, phai = b.tu * a.mau;
+    const kq = taoSoSanhTongQuat(r,
+      () => new Frac(r.nguyen(1, 9), r.nguyen(2, 12)),
+      a => new Frac(a.tu * 2, a.mau * 2),
+      (a, b) => {
+        const trai = a.tu * b.mau, phai = b.tu * a.mau;
+        return trai > phai ? '>' : (trai < phai ? '<' : '=');
+      });
     return {
-      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [[a, '  ....  ', b]] },
-      dap: trai > phai ? '>' : (trai < phai ? '<' : '='),
-      khoa: 'ssp:' + a.chuoi() + '?' + b.chuoi()
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [[kq.a, '  ....  ', kq.b]] },
+      dap: kq.dap,
+      khoa: 'ssp:' + kq.a.chuoi() + '?' + kq.b.chuoi()
     };
   },
 ```
@@ -963,13 +1048,17 @@ dự phòng vẫn tối giản nên `batBien` không bao giờ thấy nó là vi
   },
 ```
 
-- [ ] **Step 4: Chạy cả hai bộ test, rồi nhìn bằng mắt**
+- [ ] **Step 5: Chạy cả hai bộ test, rồi nhìn bằng mắt**
 
-Chạy Node và trình duyệt như Task 5. Sau đó **mở `math-on-receipt.html` và nhìn thật**: chọn Lớp 4, tích riêng bốn dạng phân số, Tạo đề. Xác nhận phân số hiện **xếp chồng có gạch ngang** chứ không phải dạng phẳng, và cột đáp án cũng xếp chồng. Rồi bấm In đề và xác nhận bản xem trước cũng vậy.
+Chạy Node và trình duyệt như Task 5. Kỳ vọng: Node **175** — 155 cộng bốn bộ sinh × bốn bài, cộng ba
+bài nhánh, cộng một bài phân bố. Trình duyệt **175 + 30 = 205** (ba mươi bộ sinh, mỗi bộ một bài đo
+khổ giấy chỉ chạy trong trình duyệt).
+
+Sau đó **mở `math-on-receipt.html` và nhìn thật**: chọn Lớp 4, tích riêng bốn dạng phân số, Tạo đề. Xác nhận phân số hiện **xếp chồng có gạch ngang** chứ không phải dạng phẳng, và cột đáp án cũng xếp chồng. Rồi bấm In đề và xác nhận bản xem trước cũng vậy.
 
 Đây là lần đầu bộ dựng hình sinh ra cấu trúc DOM thật; không bài kiểm tra Node nào thấy được hình dạng.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add math-on-receipt.html
@@ -988,13 +1077,73 @@ git commit -m "Thêm 4 bộ sinh phân số lớp 4"
 
 **Quy tắc bắt buộc của cả task: dựng bằng số nguyên, chia đúng một lần ở cuối.** Mọi bộ sinh dưới đây chọn số nguyên `A`, `B` rồi mới chia cho 10 hoặc 100. Cộng hay nhân hai số thập phân trực tiếp sẽ sinh ra rác dấu phẩy động, và `khoa` lưu chính số nguyên đó nên `batBien` cũng làm việc trên số nguyên — không có phép so sánh dấu phẩy động nào trong toàn bộ task.
 
-- [ ] **Step 1: Đăng ký với `batBien` đầy đủ, thân `sinh` để trống**
+**Khóa lớp 5 không phải là số in trên đề, và điều đó làm hỏng một bài kiểm tra tự động.** Bài
+`"<id>: đề in ra khớp số với khóa"` so danh sách chữ số trong `khoa` với danh sách chữ số trong đề đã
+dựng. Với lớp 1–4 hai danh sách đó trùng nhau nên bài kiểm tra bắt được mọi trường hợp khóa và đề lệch
+nhau. Nhưng bộ sinh lớp 5 cố ý lưu **số nguyên đã nhân tỉ lệ** trong khóa — `6308` cho `63,08` — nên
+hai danh sách không bao giờ khớp. Đã đo thật: cả bốn bộ sinh dưới đây lệch **200/200 ca**.
+
+Cách bịt đã được chốt: **`batBien` tự dựng lại chuỗi đề từ khóa rồi so với `de.noiDung` thật**, còn bộ
+sinh khai báo cờ `khoaKhongPhaiSoDe: true` để được miễn bài đối chiếu chung. Phép kiểm mới vẫn đi từ
+khóa nên vẫn cắn được khi khóa và đề lệch nhau — điều bài chung vốn canh giữ.
+
+Phương án dễ hơn — cho khóa lưu đúng chuỗi hiển thị — đã bị loại, vì khi đó khóa và đề dựng từ **cùng
+một biểu thức** nên bài đối chiếu trở thành thứ không bao giờ đỏ được. Dự án này đã ba lần giao nhầm
+loại phép kiểm ấy; không giao thêm lần thứ tư.
+
+- [ ] **Step 1: Cờ `khoaKhongPhaiSoDe` và bài kiểm tra canh chính cái cờ**
+
+Trong `dangKyKiemTraChoMoiBoSinh()` ở khối `[7]`, bọc bài đối chiếu bằng điều kiện. Đổi:
+
+```js
+    baiKiemTra(bs.id + ': đề in ra khớp số với khóa', (function (bs) {
+```
+
+thành:
+
+```js
+    if (!bs.khoaKhongPhaiSoDe) baiKiemTra(bs.id + ': đề in ra khớp số với khóa', (function (bs) {
+```
+
+Chỉ sửa đúng một dòng ấy. Lời gọi `baiKiemTra(...)` vốn đã là một câu lệnh kết thúc bằng `});` nên
+`if` không cần thêm dấu ngoặc nhọn nào — **đừng** thêm `{` ở đầu rồi đi tìm chỗ đóng, đó là cách chắc
+chắn làm hỏng cấu trúc vòng lặp. Không đổi gì khác bên trong bài kiểm tra.
+
+Một cờ gỡ bỏ được cả một bài kiểm tra là thứ nguy hiểm: đặt nhầm một lần là mất guard mà không ai
+biết. Nên thêm ngay một bài canh chính cái cờ, đặt trong khối `[7]` **dưới** `dangKyKiemTraChoMoiBoSinh()`:
+
+```js
+baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đã duyệt', () => {
+  const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
+                    'l5-chia-thap-phan', 'l5-so-sanh-thap-phan'];
+  const loi = [];
+  for (const bs of soDangKy) {
+    if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
+      loi.push(bs.id + ' đặt cờ khoaKhongPhaiSoDe mà chưa được duyệt — cờ này gỡ bỏ '
+        + 'bài "đề in ra khớp số với khóa", đổi lại batBien của nó phải tự kiểm phần in ra');
+    }
+  }
+  return loi;
+});
+```
+
+Task 8 sẽ bổ sung thêm id vào danh sách `duocPhep` khi cần. Danh sách viết tay là cố ý: nó buộc mỗi
+lần gỡ guard phải là một quyết định có người duyệt, chứ không phải một dòng lọt qua rà soát.
+
+Chạy `node chay-test.js` — kỳ vọng **176/176**: 175 cộng đúng bài canh cờ vừa thêm. Chưa bộ sinh nào
+đặt cờ nên nó xanh ngay, và số bài đối chiếu chưa giảm.
+
+- [ ] **Step 2: Đăng ký với `batBien` đầy đủ, thân `sinh` để trống**
+
+Bốn bộ sinh đều mang cờ `khoaKhongPhaiSoDe: true`, và `batBien` của mỗi bộ đều có thêm một phép kiểm
+dựng lại chuỗi đề **từ khóa** rồi so với `kq.de.noiDung` thật.
 
 ```js
 /* ---- Lớp 5 ---- */
 
 dangKy({
   id: 'l5-cong-tru-thap-phan', lop: 5, ten: 'Cộng, trừ số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) { return khoa.indexOf('+') >= 0 ? 'cong' : 'tru'; },
   batBien(kq) {
@@ -1005,26 +1154,38 @@ dangKy({
     const mongDoi = (cong ? p[0] + p[1] : p[0] - p[1]) / 100;
     if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
     if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + dinhDangSo(p[1] / 100);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
 
 dangKy({
   id: 'l5-nhan-thap-phan', lop: 5, ten: 'Nhân số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   batBien(kq) {
     const p = kq.khoa.split('x').map(Number);
     if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
     if (p[0] < 100 || p[0] > 9999) return 'thừa số gốc ' + p[0] + ' ngoài 100..9999';
-    if (p[1] < 10 || p[1] > 99) return 'thừa số gốc ' + p[1] + ' ngoài 10..99';
+    if (p[1] < 11 || p[1] > 99) return 'thừa số gốc ' + p[1] + ' ngoài 11..99';
     const mongDoi = (p[0] * p[1]) / 1000;
     if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + ' ' + DAU_NHAN + ' ' + dinhDangSo(p[1] / 10);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
 
 dangKy({
   id: 'l5-chia-thap-phan', lop: 5, ten: 'Chia số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   batBien(kq) {
     const p = kq.khoa.replace('ct:', '').split(':').map(Number);
@@ -1034,13 +1195,23 @@ dangKy({
     const mongDoi = p[1] / 10;
     if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
     if (kq.dap <= 0) return 'đáp án phải dương: ' + kq.dap;
+    const mongDoiDe = dinhDangSo(p[0] * p[1] / 100) + ' : ' + dinhDangSo(p[0] / 10);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
 
 dangKy({
   id: 'l5-so-sanh-thap-phan', lop: 5, ten: 'So sánh số thập phân', bienThe: 500,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
+  nhomKhoa(khoa) {
+    const p = khoa.replace('sst:', '').split('?').map(Number);
+    return p[0] > p[1] ? 'lon' : (p[0] < p[1] ? 'be' : 'bang');
+  },
   batBien(kq) {
     if (['<', '>', '='].indexOf(kq.dap) < 0) return 'đáp án phải là <, > hoặc =, nhận được ' + JSON.stringify(kq.dap);
     const p = kq.khoa.replace('sst:', '').split('?').map(Number);
@@ -1048,18 +1219,29 @@ dangKy({
     if (p[0] < 100 || p[0] > 9999 || p[1] < 100 || p[1] > 9999) return 'số nguyên gốc ngoài 100..9999: ' + kq.khoa;
     const dung = p[0] > p[1] ? '>' : (p[0] < p[1] ? '<' : '=');
     if (kq.dap !== dung) return 'đáp án ' + kq.dap + ' sai, phải là ' + dung + ' cho ' + kq.khoa;
+    const mongDoiDe = dinhDangSo(p[0] / 100) + '  ....  ' + dinhDangSo(p[1] / 100);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
 ```
 
-- [ ] **Step 2: Chạy để xác nhận đỏ**
+- [ ] **Step 3: Chạy để xác nhận đỏ**
 
 ```
 node chay-test.js l5- > .superpowers/gd2-task7-red.txt 2>&1
 ```
 
-- [ ] **Step 3: Viết thân `sinh`**
+Kỳ vọng **14 bài HỎNG**: bốn bộ sinh × **ba** bài tự động (bài đối chiếu đã được cờ gỡ bỏ), cộng hai
+bài nhánh (`l5-cong-tru-thap-phan`, `l5-so-sanh-thap-phan`). Bài canh cờ ở Step 1 phải **vẫn xanh** —
+bốn id này đều nằm trong danh sách `duocPhep`. Tự đếm lại và báo con số thật.
+
+Nếu bạn thấy 18 bài hỏng thay vì 14, tức là cờ chưa có tác dụng: quay lại kiểm Step 1.
+
+- [ ] **Step 4: Viết thân `sinh`**
 
 `l5-cong-tru-thap-phan` — `A` và `B` là giá trị nhân 100, tức hai chữ số thập phân:
 ```js
@@ -1080,11 +1262,13 @@ node chay-test.js l5- > .superpowers/gd2-task7-red.txt 2>&1
   },
 ```
 
-`l5-nhan-thap-phan` — thừa số thứ nhất hai chữ số thập phân, thứ hai một chữ số:
+`l5-nhan-thap-phan` — thừa số thứ nhất hai chữ số thập phân, thứ hai một chữ số. Cận dưới của `B` là
+**11 chứ không phải 10**: `B = 10` cho `dinhDangSo(10/10)` bằng `'1'`, tức đề thành "63,08 × 1" — một
+phép nhân vô nghĩa. Cận này phải khớp với `batBien` ở Step 2:
 ```js
   sinh(r) {
     const A = r.nguyen(100, 9999);
-    const B = r.nguyen(10, 99);
+    const B = r.nguyen(11, 99);
     return {
       de: { nhan: null, noiDung: [dinhDangSo(A / 100) + ' ' + DAU_NHAN + ' ' + dinhDangSo(B / 10)] },
       dap: (A * B) / 1000, khoa: A + 'x' + B
@@ -1106,28 +1290,49 @@ node chay-test.js l5- > .superpowers/gd2-task7-red.txt 2>&1
 ```
 Số bị chia bằng `A / 100` với `A = B × Q`, còn số chia bằng `B / 10`, nên thương đúng bằng `Q / 10`.
 
-`l5-so-sanh-thap-phan` — một phần năm số ca ép hai số bằng nhau:
+`l5-so-sanh-thap-phan` — gọi `taoSoSanhTongQuat` đã viết ở Task 6; một phần năm số ca ép hai số bằng nhau:
 ```js
   sinh(r) {
-    const A = r.nguyen(100, 9999);
-    const B = (r.nguyen(0, 4) === 0) ? A : r.nguyen(100, 9999);
+    const kq = taoSoSanhTongQuat(r,
+      () => r.nguyen(100, 9999),
+      A => A,
+      (A, B) => A > B ? '>' : (A < B ? '<' : '='));
     return {
-      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [dinhDangSo(A / 100) + '  ....  ' + dinhDangSo(B / 100)] },
-      dap: A > B ? '>' : (A < B ? '<' : '='),
-      khoa: 'sst:' + A + '?' + B
+      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [dinhDangSo(kq.a / 100) + '  ....  ' + dinhDangSo(kq.b / 100)] },
+      dap: kq.dap,
+      khoa: 'sst:' + kq.a + '?' + kq.b
     };
   },
 ```
 
-- [ ] **Step 4: Chạy cả hai bộ test**
+- [ ] **Step 5: Chạy cả hai bộ test**
 
 ```
 node chay-test.js > .superpowers/gd2-task7-green.txt 2>&1
+"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless --disable-gpu --no-sandbox --virtual-time-budget=180000 --dump-dom "file:///D:/Projects/math_on_receipt/math-on-receipt.html?test=1" > .superpowers/gd2-task7-browser.html 2>/dev/null
+grep -o 'id="tien-do"[^<]*<[^>]*>[^<]*' .superpowers/gd2-task7-browser.html | head -1
 ```
 
-Tự tính con số kỳ vọng từ số bộ sinh và số bài nhánh bạn vừa thêm, rồi đối chiếu với số thực đo được.
+Kỳ vọng: Node **190** — 175 cộng một bài canh cờ, cộng bốn bộ sinh × ba bài tự động, cộng hai bài
+nhánh. Trình duyệt **190 + 34 = 224** (ba mươi bốn bộ sinh, mỗi bộ một bài đo khổ giấy).
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Chứng minh phép kiểm phần in ra thật sự cắn**
+
+Cờ `khoaKhongPhaiSoDe` vừa gỡ bỏ một bài kiểm tra thật, và thứ thay thế nó là bốn dòng `mongDoiDe`
+nằm trong `batBien`. Nếu bốn dòng ấy không cắn thì task này đã **làm yếu** bộ kiểm tra chứ không phải
+làm mạnh nó. Chứng minh trên một **bản sao vứt đi**, không phải trên file thật:
+
+1. Chép `math-on-receipt.html` sang thư mục tạm.
+2. Trong bản sao, sửa `l5-nhan-thap-phan` để đề in ra sai tỉ lệ — đổi `dinhDangSo(B / 10)` thành
+   `dinhDangSo(B / 100)` trong thân `sinh`, giữ nguyên khóa. Đây đúng là lỗi mà bài đối chiếu cũ sinh
+   ra để bắt, và là lý do phải có thứ thay thế.
+3. Chạy `node chay-test.js l5-` trên bản sao, xác nhận `l5-nhan-thap-phan: bất biến` báo HỎNG với
+   thông báo `đề in ra ... không khớp khóa`.
+4. Trong cùng bản sao, thử tiếp: đặt `khoaKhongPhaiSoDe: true` cho một bộ sinh lớp 4 bất kỳ và xác
+   nhận bài canh cờ báo HỎNG.
+5. Dán nguyên văn output của cả hai phép. Xóa bản sao.
+
+- [ ] **Step 7: Commit**
 
 ```bash
 git add math-on-receipt.html
@@ -1162,6 +1367,7 @@ const TI_LE_PHAN_TRAM = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 90];
 
 dangKy({
   id: 'l5-chuyen-doi', lop: 5, ten: 'Chuyển phân số và số thập phân', bienThe: 300,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) { return khoa.indexOf('ptd:') === 0 ? 'phan-so-sang-thap-phan' : 'thap-phan-sang-phan-so'; },
   batBien(kq) {
@@ -1171,6 +1377,11 @@ dangKy({
       if (MAU_THAP_PHAN.indexOf(p[1]) < 0) return 'mẫu số ' + p[1] + ' không đổi được thành thập phân hữu hạn';
       if (typeof kq.dap !== 'number') return 'đáp án phải là số';
       if (Math.abs(kq.dap - p[0] / p[1]) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+      const deMongDoi = new Frac(p[0], p[1]).chuoi();
+      if (kq.de.noiDung.map(chuoiHoa).join('') !== deMongDoi) {
+        return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+          + ' (phải là "' + deMongDoi + '")';
+      }
       return true;
     }
     const A = Number(kq.khoa.replace('dtp:', ''));
@@ -1178,6 +1389,11 @@ dangKy({
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     if (soHoc.ucln(kq.dap.tu, kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
     if (!kq.dap.bang(new Frac(A, 100))) return 'đáp án ' + kq.dap.chuoi() + ' không bằng ' + (A / 100);
+    const mongDoiDe = dinhDangSo(A / 100);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -1214,6 +1430,7 @@ dangKy({
 
 dangKy({
   id: 'l5-bieu-thuc-thap-phan', lop: 5, ten: 'Biểu thức có số thập phân', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) { return khoa.indexOf('+') >= 0 ? 'cong' : 'tru'; },
   batBien(kq) {
@@ -1227,12 +1444,34 @@ dangKy({
     const mongDoi = (m[3] === '+' ? tich + C : tich - C) / 10;
     if (Math.abs(kq.dap - mongDoi) > 1e-9) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa + ' (nhân phải làm trước)';
     if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    const mongDoiDe = dinhDangSo(A / 10) + ' ' + DAU_NHAN + ' ' + b
+      + (m[3] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + dinhDangSo(C / 10);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
 ```
 
 `bienThe` của `l5-gia-tri-phan-tram` chỉ đặt 100 vì không gian mẫu của nó chỉ có 12 × 11 = 132 tổ hợp — nhỏ nhất trong cả hai giai đoạn sau `l2-bang-chia`. Đây là con số có chủ ý, không phải sơ suất.
+
+**Hai bộ sinh mang cờ `khoaKhongPhaiSoDe`, hai bộ không.** `l5-chuyen-doi` (nhánh `dtp:` lưu `75` mà đề
+in `0,75`) và `l5-bieu-thuc-thap-phan` (khóa `35x4+12` mà đề in `3,5 × 4 + 1,2`) đều có khóa lệch số
+với đề, nên phải mang cờ và `batBien` của chúng tự kiểm phần in ra. `l5-ti-so-phan-tram` và
+`l5-gia-tri-phan-tram` lưu số nguyên đúng như in ra nên **không** mang cờ — bài đối chiếu chung vẫn
+canh chúng, và đó là điều mong muốn.
+
+Cùng với việc thêm cờ, phải nới danh sách `duocPhep` trong bài canh cờ (viết ở Task 7, khối `[7]`):
+
+```js
+  const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
+                    'l5-chia-thap-phan', 'l5-so-sanh-thap-phan',
+                    'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan'];
+```
+
+Quên bước này thì bài canh cờ sẽ đỏ — đó chính là việc nó sinh ra để làm.
 
 - [ ] **Step 2: Chạy để xác nhận đỏ**
 
@@ -1322,7 +1561,11 @@ node chay-test.js > .superpowers/gd2-task8-green.txt 2>&1
 "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless --disable-gpu --no-sandbox --virtual-time-budget=240000 --dump-dom "file:///D:/Projects/math_on_receipt/math-on-receipt.html?test=1" > .superpowers/gd2-task8-browser.html 2>/dev/null
 ```
 
-Tự tính con số kỳ vọng và báo lại. Trình duyệt sẽ có thêm 38 bài đo khổ giấy, một bài cho mỗi bộ sinh.
+Kỳ vọng: Node **206** — 190 cộng mười sáu bài: hai bộ sinh không mang cờ được bốn bài tự động mỗi bộ,
+hai bộ mang cờ được ba bài mỗi bộ, cộng hai bài nhánh (`l5-chuyen-doi`, `l5-bieu-thuc-thap-phan`).
+Trình duyệt **206 + 38 = 244** — ba mươi tám bộ sinh, một bài đo khổ giấy cho mỗi bộ.
+
+Tự đếm lại và báo con số thật; nếu lệch thì báo chỗ lệch chứ đừng chỉnh cho khớp.
 
 - [ ] **Step 5: Kiểm bằng mắt trong trình duyệt**
 
@@ -1367,132 +1610,12 @@ Mục 6 là mục quan trọng nhất của toàn dự án và phải nhìn bằ
 
 Giai đoạn 4 là nơi trường `ktra` cuối cùng có việc thật: thế năm giá trị `x` ngẫu nhiên vào hai vế của một hằng đẳng thức đã khai triển là đường kiểm tra độc lập thật sự với cách sinh ra đáp án.
 
-## Bổ sung sau rà soát tiền thực thi: hàm so sánh dùng chung
+## Phụ lục đã được gộp vào thân kế hoạch
 
-Hai bộ sinh `l4-so-sanh-phan-so` (Task 6) và `l5-so-sanh-thap-phan` (Task 7) đều ép một phần năm số
-ca cho hai giá trị bằng nhau, y hệt `taoSoSanh` của Giai đoạn 1. Ở Giai đoạn 1, chính cấu trúc này
-đã lộ ra một lỗ hổng: ba bài kiểm tra tự động đều **mù với phân bố**, nên nếu nhánh ép bằng nhau
-hỏng thì mọi bài vẫn xanh và trẻ gần như không bao giờ gặp dấu `=`. Lỗ đó được bịt bằng một bài
-kiểm tra phân bố riêng cho `taoSoSanh`.
+Bản kế hoạch đầu tiên có một phụ lục cuối file mô tả hàm so sánh dùng chung `taoSoSanhTongQuat`, bài
+kiểm tra phân bố của nó, và hai thân `sinh` thay thế. Phụ lục ấy nằm **ngoài mọi mục `### Task`**, nên
+công cụ trích brief cho từng task không bao giờ lấy được nó — người làm Task 6 và Task 7 sẽ không hề
+biết phụ lục tồn tại. Toàn bộ nội dung đã được gộp vào đúng chỗ trong Task 6 (Step 1 và Step 4) và
+Task 7 (Step 2 và Step 4), và phụ lục đã bị xóa.
 
-Hai bộ sinh mới lặp lại đúng cấu trúc ấy, nên chúng cần cùng một lớp bảo vệ. Kế hoạch dùng **cả hai**
-biện pháp, vì chúng canh hai thứ khác nhau:
-
-- **Hàm dùng chung `taoSoSanhTongQuat` cộng một bài kiểm tra phân bố** canh bản thân cơ chế ép bằng nhau.
-- **Trường `nhomKhoa` trên từng bộ sinh so sánh** canh việc bộ sinh đó dùng cơ chế cho đúng. Một bộ
-  sinh gọi sai hàm chung vẫn có thể cho ra phân bố lệch, và chỉ `nhomKhoa` mới thấy.
-
-### Hàm dùng chung — đặt trong khối `[4]`, phía trên `l4-so-sanh-phan-so`
-
-```js
-function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
-  const a = boc();
-  const b = (r.nguyen(0, 4) === 0) ? bangVoi(a) : boc();
-  return { a: a, b: b, dap: soSanh(a, b) };
-}
-```
-
-`boc()` bốc một giá trị mới. `bangVoi(a)` trả về một giá trị **bằng** `a` nhưng có thể biểu diễn khác
-— với phân số là nhân đôi cả tử lẫn mẫu, với số nguyên là chính nó. `soSanh(a, b)` trả về `'<'`,
-`'>'` hoặc `'='`. Tách ba việc này ra là lý do một hàm phục vụ được cả phân số lẫn số thập phân.
-
-### Bài kiểm tra phân bố — đặt trong khối `[7]`
-
-```js
-baiKiemTra('taoSoSanhTongQuat: cả ba dấu đều xuất hiện và dấu = không quá hiếm', () => {
-  const loi = [];
-  const dem = { '<': 0, '>': 0, '=': 0 };
-  for (let hat = 1; hat <= 2000; hat++) {
-    const r = taoRng(hat);
-    const kq = taoSoSanhTongQuat(r,
-      () => r.nguyen(1, 100),
-      a => a,
-      (a, b) => a > b ? '>' : (a < b ? '<' : '='));
-    if (dem[kq.dap] === undefined) { loi.push('đáp án lạ: ' + JSON.stringify(kq.dap)); break; }
-    dem[kq.dap]++;
-  }
-  for (const dau of ['<', '>', '=']) {
-    if (dem[dau] === 0) loi.push('dấu ' + dau + ' không bao giờ xuất hiện trong 2000 ca');
-  }
-  if (dem['='] < 200) {
-    loi.push('dấu = chỉ xuất hiện ' + dem['='] + '/2000 — phần ép bằng nhau có thể đã hỏng');
-  }
-  if (dem['='] > 600) {
-    loi.push('dấu = xuất hiện ' + dem['='] + '/2000 — nhiều quá so với thiết kế một phần năm');
-  }
-  return loi;
-});
-```
-
-Ngưỡng 200..600 bắt được cả hai chiều hỏng, y như bài tương ứng của `taoSoSanh`: bỏ hẳn phần ép thì
-hai số bốc độc lập trong 1..100 chỉ trùng khoảng 20 lần trên 2000; ép luôn luôn thì ra 2000.
-
-### `l4-so-sanh-phan-so` dùng hàm chung — thay thân `sinh` ở Task 6
-
-```js
-  sinh(r) {
-    const kq = taoSoSanhTongQuat(r,
-      () => new Frac(r.nguyen(1, 9), r.nguyen(2, 12)),
-      a => new Frac(a.tu * 2, a.mau * 2),
-      (a, b) => {
-        const trai = a.tu * b.mau, phai = b.tu * a.mau;
-        return trai > phai ? '>' : (trai < phai ? '<' : '=');
-      });
-    return {
-      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [[kq.a, '  ....  ', kq.b]] },
-      dap: kq.dap,
-      khoa: 'ssp:' + kq.a.chuoi() + '?' + kq.b.chuoi()
-    };
-  },
-  nhomKhoa(khoa) {
-    const ve = khoa.replace('ssp:', '').split('?');
-    const a = ve[0].split('/').map(Number), b = ve[1].split('/').map(Number);
-    const trai = a[0] * b[1], phai = b[0] * a[1];
-    return trai > phai ? 'lon' : (trai < phai ? 'be' : 'bang');
-  },
-```
-
-### `l5-so-sanh-thap-phan` dùng hàm chung — thay thân `sinh` ở Task 7
-
-```js
-  sinh(r) {
-    const kq = taoSoSanhTongQuat(r,
-      () => r.nguyen(100, 9999),
-      A => A,
-      (A, B) => A > B ? '>' : (A < B ? '<' : '='));
-    return {
-      de: { nhan: 'Điền dấu >, < hoặc =', noiDung: [dinhDangSo(kq.a / 100) + '  ....  ' + dinhDangSo(kq.b / 100)] },
-      dap: kq.dap,
-      khoa: 'sst:' + kq.a + '?' + kq.b
-    };
-  },
-  nhomKhoa(khoa) {
-    const p = khoa.replace('sst:', '').split('?').map(Number);
-    return p[0] > p[1] ? 'lon' : (p[0] < p[1] ? 'be' : 'bang');
-  },
-```
-
-### Số bài kiểm tra sau bổ sung
-
-Bổ sung này thêm 1 bài phân bố ở Task 6, cùng `nhomKhoa` cho `l4-so-sanh-phan-so` (Task 6) và
-`l5-so-sanh-thap-phan` (Task 7). Bảng ở đầu kế hoạch đổi thành:
-
-| Sau task | Node | Trình duyệt |
-|---|---|---|
-| 1 — `Frac`, `ucln`, `dinhDangSo` | 135 | 157 |
-| 2 — dựng phân số | 136 | 158 |
-| 3 — ngân sách chiều cao | 136 | 158 |
-| 4 — `nhomKhoa` cho 2 bộ sinh cũ | 138 | 160 |
-| 5 — lớp 4, 4 bộ sinh số học | 155 | 181 |
-| 6 — lớp 4, 4 bộ sinh phân số | 175 | 205 |
-| 7 — lớp 5, 4 bộ sinh thập phân | 193 | 227 |
-| 8 — lớp 5, 4 bộ sinh còn lại | 211 | 249 |
-
-Task 6 tăng 20 bài: bốn bộ sinh × bốn bài, cộng ba `nhomKhoa` (`l4-cong-tru-phan-so`,
-`l4-nhan-chia-phan-so`, `l4-so-sanh-phan-so`), cộng một bài phân bố.
-Task 7 tăng 18: bốn bộ sinh × bốn bài, cộng hai `nhomKhoa` (`l5-cong-tru-thap-phan`,
-`l5-so-sanh-thap-phan`).
-Task 8 tăng 18: bốn bộ sinh × bốn bài, cộng hai `nhomKhoa` (`l5-chuyen-doi`,
-`l5-bieu-thuc-thap-phan`).
-
-Con số trong bảng này vẫn là kỳ vọng của người viết kế hoạch. Tự đếm lại ở mỗi task và báo nếu lệch.
+Bài học cho những lần sửa kế hoạch sau: mọi thứ một task cần phải nằm **trong** mục của task đó.
