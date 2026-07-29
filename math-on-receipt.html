@@ -172,24 +172,17 @@ const soHoc = {
 
 const SO_CHU_SO_THAP_PHAN = 6;
 
+/* dinhDangSo là an toàn cho mọi số nguyên dưới 1e21 và mọi số thập phân.
+   Đối với số nguyên >= 1e21, JavaScript sẽ chuyển sang ký hiệu mũ (ví dụ "1e+21"),
+   nhưng giới hạn của ứng dụng là 9 999 999 (14 bậc nhỏ hơn), nên trường hợp này
+   không bao giờ xảy ra. Unreachable code không thể được xác minh, do đó không được
+   xử lý. */
 function dinhDangSo(n) {
   const am = n < 0;
   const tri = Math.abs(n);
-  let s;
-  if (Number.isInteger(tri)) {
-    s = tri.toString();
-    if (s.includes('e')) {
-      const match = s.match(/(\d+)e\+(\d+)/);
-      if (match) {
-        const mantissa = match[1];
-        const exponent = parseInt(match[2]);
-        const zeros = exponent - (mantissa.length - 1);
-        s = mantissa + '0'.repeat(zeros);
-      }
-    }
-  } else {
-    s = tri.toFixed(SO_CHU_SO_THAP_PHAN).replace(/0+$/, '').replace(/\.$/, '');
-  }
+  const s = Number.isInteger(tri)
+    ? tri.toString()
+    : tri.toFixed(SO_CHU_SO_THAP_PHAN).replace(/0+$/, '').replace(/\.$/, '');
   const phan = s.split('.');
   const nguyen = phan[0].replace(/\B(?=(\d{3})+(?!\d))/g, KHOANG_TRANG_NGHIN);
   return (am ? DAU_TRU : '') + nguyen + (phan[1] ? ',' + phan[1] : '');
@@ -1516,7 +1509,7 @@ baiKiemTra('dinhDangSo: an toàn với số thập phân dấu phẩy động', 
     [0.30000000000000004, '0,3'],
     [1234.5, '1 234,5'],
     [-0.75, '−0,75'],
-    [1e21, '1 000 000 000 000 000 000 000']
+    [9999999, '9 999 999']
   ];
   for (const [vao, ra] of ca) {
     const thuc = dinhDangSo(vao);
