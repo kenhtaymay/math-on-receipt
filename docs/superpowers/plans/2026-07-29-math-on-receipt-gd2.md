@@ -46,7 +46,9 @@ Vẫn đúng một file `math-on-receipt.html`, bảy khối như cũ. Giai đo�
 
 ## Số bài kiểm tra kỳ vọng
 
-Mỗi bộ sinh được đăng ký tự động nhận **4 bài** ở Node (bất biến, đủ biến thể, cùng hạt giống, đề in ra khớp khóa) và **1 bài** đo khổ giấy chỉ chạy trong trình duyệt. Bộ sinh nào khai báo thêm  thì nhận thêm **1 bài** kiểm tra nhánh. Sáu bộ sinh mới có : , , , , , .
+Mỗi bộ sinh được đăng ký tự động nhận **4 bài** ở Node (bất biến, đủ biến thể, cùng hạt giống, đề in ra khớp khóa) và **1 bài** đo khổ giấy chỉ chạy trong trình duyệt. Bộ sinh nào khai báo thêm `nhomKhoa` thì nhận thêm **1 bài** kiểm tra nhánh.
+
+Sáu bộ sinh mới có `nhomKhoa`, và chúng là lý do bảng dưới đây không tăng theo bội số tròn của 4: `l4-cong-tru-lon` ở Task 5; `l4-cong-tru-phan-so` và `l4-nhan-chia-phan-so` ở Task 6; `l5-cong-tru-thap-phan` ở Task 7; `l5-chuyen-doi` và `l5-bieu-thuc-thap-phan` ở Task 8.
 
 | Sau task | Node | Trình duyệt |
 |---|---|---|
