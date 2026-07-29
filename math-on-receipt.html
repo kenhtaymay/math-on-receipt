@@ -1565,30 +1565,44 @@ function doKhoGiay(bs, soCa) {
   khung.className = 'khung-do';
   document.body.appendChild(khung);
 
-  const mau = document.createElement('div');
-  mau.className = 'dong-de';
-  mau.textContent = 'X';
-  khung.appendChild(mau);
-  const caoMotDong = khung.scrollHeight;
-
   const loi = [];
-  for (let i = 0; i < soCa && loi.length < 10; i++) {
-    const kq = bs.sinh(taoRng(i + 1));
-    khung.innerHTML = '';
-    khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+  try {
+    const mauNgoai = document.createElement('div');
+    mauNgoai.className = 'noi-dung-de';
+    const mau = document.createElement('div');
+    mau.className = 'dong-de';
+    mau.textContent = 'X';
+    mauNgoai.appendChild(mau);
+    khung.appendChild(mauNgoai);
+    const caoMotDong = mauNgoai.scrollHeight;
 
-    if (khung.scrollWidth > khung.clientWidth + 1) {
-      loi.push('hạt ' + (i + 1) + ': tràn ngang ' + khung.scrollWidth + 'px > '
-        + khung.clientWidth + 'px — ' + kq.khoa);
+    if (!caoMotDong) return ['không đo được chiều cao một dòng — phông chưa sẵn sàng?'];
+
+    for (let i = 0; i < soCa && loi.length < 10; i++) {
+      const kq = bs.sinh(taoRng(i + 1));
+      khung.innerHTML = '';
+      khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+
+      const noi = khung.querySelector('.noi-dung-de');
+      if (!noi) {
+        loi.push('hạt ' + (i + 1) + ': không dựng được .noi-dung-de');
+        continue;
+      }
+
+      if (noi.scrollWidth > noi.clientWidth + 1) {
+        loi.push('hạt ' + (i + 1) + ': tràn ngang ' + noi.scrollWidth + 'px > '
+          + noi.clientWidth + 'px — ' + kq.khoa);
+      }
+      const soDong = Math.round(noi.scrollHeight / caoMotDong);
+      if (soDong > TOI_DA_DONG_DE) {
+        loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
+          + TOI_DA_DONG_DE + ' — ' + kq.khoa);
+      }
     }
-    const soDong = Math.round(khung.scrollHeight / caoMotDong);
-    if (soDong > TOI_DA_DONG_DE) {
-      loi.push('hạt ' + (i + 1) + ': đề chiếm ' + soDong + ' dòng, tối đa cho phép '
-        + TOI_DA_DONG_DE + ' — ' + kq.khoa);
-    }
+  } finally {
+    khung.remove();
   }
 
-  khung.remove();
   return loi;
 }
 
