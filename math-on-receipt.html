@@ -5907,7 +5907,13 @@ if (typeof document !== 'undefined') {
        hình thường — nên phải đổi @media print thành @media all trên một BẢN SAO của thẻ style
        chính trước khi đo, giống hệt bài "đáp án không bao giờ được vẽ khi in" ở trên, nếu không
        phép đo sẽ chạy trên cấu hình sai (CSS màn hình, không phải CSS lúc in) và không nói lên
-       điều gì về bản in thật. */
+       điều gì về bản in thật.
+
+       GIỚI HẠN CỦA BÀI NÀY (đọc trước khi tin nó canh "trọn vẹn" phần in): bài này chỉ canh ranh
+       giới CỘT, đo được trong DOM sống bằng getClientRects(). Việc Chrome chia RANH GIỚI TRANG lúc
+       in PDF thật (đặt các cột vào từng trang @page) không có API DOM nào mô phỏng được ngoài lúc
+       in thật — tương tác giữa break-inside:avoid và ranh giới trang chưa từng được bài kiểm tra
+       nào trong file này quan sát. */
     const loi = [];
     const theGoc = document.getElementById('style-chinh');
     if (!theGoc) return ['không tìm thấy thẻ <style id="style-chinh"> chính'];
