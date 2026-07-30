@@ -60,13 +60,13 @@ Mỗi bộ sinh được đăng ký tự động nhận **4 bài** ở Node và 
 | xuất phát | 207 | 245 | 38 |
 | 1 — `soTrongChuoi` giữ thứ tự | 207 | 245 | 38 |
 | 2 — kiểu `LuyThua` | 212 | 250 | 38 |
-| 3 — kiểu `Poly` | 221 | 259 | 38 |
-| 4 — lớp 6, số nguyên âm | 236 | 277 | 41 |
-| 5 — lớp 6, số học | 251 | 295 | 44 |
-| 6 — lớp 6, lũy thừa và thứ tự phép tính | 261 | 307 | 46 |
-| 7 — lớp 7, số hữu tỉ và căn | 274 | 323 | 49 |
-| 8 — lớp 7, tỉ lệ | 281 | 332 | 51 |
-| 9 — lớp 7, đa thức | 294 | 349 | 55 |
+| 3 — kiểu `Poly` | 222 | 260 | 38 |
+| 4 — lớp 6, số nguyên âm | 237 | 278 | 41 |
+| 5 — lớp 6, số học | 252 | 296 | 44 |
+| 6 — lớp 6, lũy thừa và thứ tự phép tính | 262 | 308 | 46 |
+| 7 — lớp 7, số hữu tỉ và căn | 275 | 324 | 49 |
+| 8 — lớp 7, tỉ lệ | 282 | 333 | 51 |
+| 9 — lớp 7, đa thức | 295 | 350 | 55 |
 
 Cách tính, để bạn đối chiếu được thay vì phải tin: **bài đếm ở cột trình duyệt bằng cột Node cộng số bộ sinh** — mỗi bộ sinh có đúng một bài đo khổ giấy chỉ chạy trong trình duyệt. Các bài `render:` khác thì mở đầu bằng `if (typeof document === 'undefined') return loi;` nên chúng **có** chạy dưới Node (và đạt rỗng), tức được đếm ở cả hai cột.
 
@@ -412,6 +412,35 @@ baiKiemTra('Poly: cộng, trừ, nhân', () => {
   return loi;
 });
 
+baiKiemTra('Poly: cộng, trừ, nhân hai đa thức KHÁC BẬC', () => {
+  /* Ba ca trên đều dùng toán hạng cùng bậc, nên chúng KHÔNG bắt được lỗi mất hạng tử bậc cao.
+     Đã chứng minh: đổi Math.max thành Math.min trong cong và tru thì cả chín bài Poly vẫn đạt,
+     trong khi (x^3+1) + x cho ra "x+1" — mất hẳn hạng tử bậc ba.
+
+     Chuyện này nghiêm trọng hơn một lỗ test thường, vì batBien của l7-cong-tru-da-thuc ở Task 9
+     tính đáp án mong đợi bằng CHÍNH A.cong(B) — cùng hàm mà sinh dùng. Nếu cong sai thì hai bên
+     sai giống nhau và batBien không thấy gì. Bài kiểm tra này là hàng rào DUY NHẤT.
+
+     Task 9 bốc bậc bằng r.nguyen(1, 3) cho cả hai toán hạng nên khác bậc là ca thường gặp,
+     không phải ca biên. */
+  const loi = [];
+  const p3 = new Poly([1, 0, 0, 1]);       // x^3 + 1
+  const p1 = new Poly([0, 1]);             // x
+  if (!p3.cong(p1).bang(new Poly([1, 1, 0, 1]))) {
+    loi.push('(x^3+1) + x cho ' + p3.cong(p1).chuoi() + ', phải là x^3+x+1');
+  }
+  if (!p3.tru(p1).bang(new Poly([1, -1, 0, 1]))) {
+    loi.push('(x^3+1) − x cho ' + p3.tru(p1).chuoi() + ', phải là x^3-x+1');
+  }
+  const q2 = new Poly([1, 0, 1]);          // x^2 + 1
+  const q1 = new Poly([2, 1]);             // x + 2
+  if (!q2.nhan(q1).bang(new Poly([2, 1, 2, 1]))) {
+    loi.push('(x^2+1)(x+2) cho ' + q2.nhan(q1).chuoi() + ', phải là x^3+2x^2+x+2');
+  }
+  if (p3.cong(p1).bac() !== 3) loi.push('bậc của tổng phải là 3, nhận được ' + p3.cong(p1).bac());
+  return loi;
+});
+
 baiKiemTra('Poly: chia hết và chia có dư', () => {
   const loi = [];
   const a = new Poly([-4, 5, 6]);          // 6x^2 + 5x - 4
@@ -477,9 +506,22 @@ baiKiemTra('Poly: thế giá trị tại x, kể cả x âm', () => {
 });
 
 baiKiemTra('Poly: bang() so theo hệ số, không so chuỗi', () => {
+  /* Ca thứ ba là ca quan trọng nhất và cũng là ca dễ bỏ sót: hai đa thức GIỐNG hệ số hằng nhưng
+     KHÁC ở hệ số bậc cao. Không có nó thì bang() thoái hóa về `this.hs[0] === k.hs[0]` vẫn qua
+     được cả hai ca đầu — đã chứng minh, cả chín bài Poly đều đạt với bản thoái hóa ấy.
+
+     Đây là lỗ nghiêm trọng vì bang() là trọng tài đúng/sai duy nhất cho các bài cộng, trừ, nhân
+     và chia: một bang() thoái hóa làm chúng đạt hờ theo. */
   const loi = [];
   if (!new Poly([1, 2, 0, 0]).bang(new Poly([1, 2]))) loi.push('hệ số 0 ở đuôi phải không ảnh hưởng');
   if (new Poly([1, 2]).bang(new Poly([2, 1]))) loi.push('2x+1 và x+2 không được coi là bằng nhau');
+  if (new Poly([1, 2, 3]).bang(new Poly([1, 2, 4]))) {
+    loi.push('3x^2+2x+1 và 4x^2+2x+1 chỉ khác hệ số bậc hai, không được coi là bằng nhau — '
+      + 'nếu ca này đạt thì bang() có thể chỉ đang so hệ số hằng');
+  }
+  if (new Poly([1, 2, 3]).bang(new Poly([1, 9, 3]))) {
+    loi.push('3x^2+2x+1 và 3x^2+9x+1 chỉ khác hệ số bậc một, không được coi là bằng nhau');
+  }
   return loi;
 });
 
@@ -514,7 +556,7 @@ baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ 
 });
 ```
 
-Chạy `node chay-test.js` — kỳ vọng **8 bài HỎNG**. Dán nguyên văn.
+Chạy `node chay-test.js` — kỳ vọng **9 bài HỎNG** (bài trình duyệt tự thoát rỗng dưới Node nên không tính). Dán nguyên văn.
 
 - [ ] **Step 2: Viết kiểu `Poly`**
 
@@ -666,7 +708,7 @@ Con số 19px so với 16px nghĩa là **5,03mm so với 4,23mm**, tức mỗi d
 
 - [ ] **Step 4: Chạy test**
 
-Kỳ vọng: Node **221**, trình duyệt **259**.
+Kỳ vọng: Node **222**, trình duyệt **260**.
 
 - [ ] **Step 5: Chứng minh bốn cơ chế của `Poly` đều cắn**
 
@@ -875,7 +917,7 @@ Nhánh chia có một điều đáng lưu ý: `a = b * thuong` nên `|a|` có th
 
 - [ ] **Step 5: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **236**, trình duyệt **277**.
+Kỳ vọng: Node **237**, trình duyệt **278**.
 
 Đo chiều cao thật cho `l6-phan-so-am` — nó có nhãn cộng phân số nên là dạng cao nhất trong task này. Số tham chiếu từ Giai đoạn 2: nhãn cộng phân số cho **14,02mm** so với ngân sách 20mm. Nếu số đo lệch xa con số ấy thì có gì đó đã đổi, hãy điều tra.
 
@@ -999,7 +1041,7 @@ Chạy để thấy 4 bài đỏ, rồi thêm hai hàm vào đối tượng `soH
   },
 ```
 
-Chạy lại — kỳ vọng **240/240**: task này chạy sau Task 4 nên xuất phát từ 236, cộng bốn bài vừa thêm. Tự đếm lại.
+Chạy lại — kỳ vọng **241/241**: task này chạy sau Task 4 nên xuất phát từ 236, cộng bốn bài vừa thêm. Tự đếm lại.
 
 - [ ] **Step 2: Đăng ký ba bộ sinh với `batBien` đầy đủ, thân `sinh` để trống**
 
@@ -1180,7 +1222,7 @@ Câu ném lỗi trên là **khẳng định**, không phải nhánh sinh đề. 
 
 - [ ] **Step 5: Chạy cả hai bộ test**
 
-Kỳ vọng: Node **251**, trình duyệt **295**. Con số này gồm cả bốn bài cho `soHoc` ở Step 1, cộng 3 bài cho `l6-thua-so-nguyen-to` (mang cờ nên chỉ có ba) và 4 bài cho mỗi bộ còn lại.
+Kỳ vọng: Node **252**, trình duyệt **296**. Con số này gồm cả bốn bài cho `soHoc` ở Step 1, cộng 3 bài cho `l6-thua-so-nguyen-to` (mang cờ nên chỉ có ba) và 4 bài cho mỗi bộ còn lại.
 
 - [ ] **Step 6: Chứng minh ba ràng buộc sư phạm đều cắn**
 
@@ -1335,7 +1377,7 @@ Hai cận `999 - tich` và `tich` đều là **cận cứng đã chứng minh kh
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **261**, trình duyệt **307**.
+Kỳ vọng: Node **262**, trình duyệt **308**.
 
 **Đo chiều cao thật cho cả hai bộ sinh.** Đây là hai bộ sinh đầu tiên có `sup` trong đề. Số tham chiếu: một dòng chữ thường là 4,23mm. Nếu dòng có lũy thừa cao hơn thì `line-height: 0` ở Task 2 chưa đủ — điều tra chứ đừng nới ngân sách.
 
@@ -1547,7 +1589,7 @@ Kỳ vọng **12 bài HỎNG**: `l7-so-huu-ti` ba bài tự động cộng một
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **274**, trình duyệt **323**.
+Kỳ vọng: Node **275**, trình duyệt **324**.
 
 Đo chiều cao cho `l7-so-huu-ti` (nhãn cộng phân số, tham chiếu 14,02mm) và cho `l7-can-bac-hai` (chuỗi phẳng, tham chiếu 4,23mm). Ký tự `√` là ký tự mới trong dự án — nếu phông của dải giấy không có nó thì trình duyệt sẽ thay bằng phông khác và chiều cao dòng có thể đổi. **Kiểm cả bề rộng**: `√400 − √361` là chuỗi dài nhất của bộ này.
 
@@ -1738,7 +1780,7 @@ Kỳ vọng **6 bài HỎNG**: hai bộ mang cờ, mỗi bộ ba bài tự độ
 
 - [ ] **Step 5: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **281**, trình duyệt **332**. Task này thêm 7 bài: một bài cho kiểu `Cap`, cộng ba bài tự động cho mỗi bộ sinh (cả hai đều mang cờ nên không có bài đối chiếu).
+Kỳ vọng: Node **282**, trình duyệt **333**. Task này thêm 7 bài: một bài cho kiểu `Cap`, cộng ba bài tự động cho mỗi bộ sinh (cả hai đều mang cờ nên không có bài đối chiếu).
 
 **Đo bề rộng cẩn thận cho `l7-day-ti-so`.** Đề của nó là chuỗi dài nhất của cả giai đoạn: `x/9 = y/2 và x + y = 132` là 28 ký tự, còn nhãn `Tìm x và y:` thêm một dòng. Dải 48mm chứa khoảng 23 ký tự mỗi dòng nên đề này sẽ **xuống hai dòng**. Cộng nhãn là ba dòng, khoảng 12,7mm — vẫn dưới ngân sách 20mm nhưng hãy đo thật và dán số. Nếu tràn ngang thì đó là lỗi thật.
 
@@ -2005,7 +2047,7 @@ function bocPoly(r, bac) {
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **294**, trình duyệt **349**.
+Kỳ vọng: Node **295**, trình duyệt **350**.
 
 **Đo bề rộng và chiều cao cho cả bốn bộ.** `l7-chia-da-thuc` là dạng dài nhất: `(6x² + 5x − 4) : (2x − 1)` khoảng 24 ký tự, nên xuống hai dòng, cộng nhãn `Tính:` là ba dòng. Có `sup` nên mỗi dòng chứa số mũ cao hơn dòng chữ thường một chút. Dán số đo cho cả bốn. Nếu bộ nào vượt 20mm thì báo cho tôi kèm số đo — **đừng nới ngân sách và đừng cắt bớt đề**.
 
