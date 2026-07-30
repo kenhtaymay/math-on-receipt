@@ -1318,9 +1318,20 @@ dangKy({
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) { return khoa.indexOf('lt x') === 0 ? 'nhan' : 'chia'; },
   batBien(kq) {
-    const m = kq.khoa.match(/^lt ([x:]):(\d+)\^(\d+),(\d+)$/);
+    /* Khóa ghi cơ số ở CẢ HAI vế — `lt x:2^3,2^4`, không phải `lt x:2^3,4`. Hai lý do:
+
+       1. Đề in ra là "2^3 × 2^4", tức cơ số xuất hiện HAI lần. Nếu khóa chỉ ghi một lần thì bài
+          kiểm tra `'<id>: đề in ra khớp số với khóa'` đỏ ở mọi ca — đã đo, khóa cho [2,3,4] còn đề
+          cho [2,3,2,4]. Bản đầu của kế hoạch mắc đúng lỗi này.
+       2. Quy tắc lũy thừa a^m × a^n = a^(m+n) chỉ đúng khi HAI CƠ SỐ BẰNG NHAU. Trước đây điều ấy
+          nằm ngầm trong định dạng khóa nên không ai kiểm được; nay batBien kiểm tường minh. */
+    const m = kq.khoa.match(/^lt ([x:]):(\d+)\^(\d+),(\d+)\^(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
-    const co = Number(m[2]), m1 = Number(m[3]), m2 = Number(m[4]);
+    const co = Number(m[2]), m1 = Number(m[3]), co2 = Number(m[4]), m2 = Number(m[5]);
+    if (co !== co2) {
+      return 'hai cơ số khác nhau (' + co + ' và ' + co2 + ') — quy tắc lũy thừa chỉ đúng khi cùng'
+        + ' cơ số: ' + kq.khoa;
+    }
     if (co < 2 || co > 9) return 'cơ số ngoài 2..9: ' + kq.khoa;
     if (m1 < 1 || m1 > 6 || m2 < 1 || m2 > 6) return 'số mũ ngoài 1..6: ' + kq.khoa;
     const mongMu = m[1] === 'x' ? m1 + m2 : m1 - m2;
@@ -1363,7 +1374,7 @@ dangKy({
 
 `l6-thu-tu-phep-tinh` cho đề dạng `18 − 2 × 3²`, tức **ba** tầng ưu tiên: lũy thừa, rồi nhân, rồi cộng trừ. Đó là điểm khác với `l3-bieu-thuc` chỉ có hai tầng. `batBien` tính lại theo đúng thứ tự ấy nên nó bắt được bộ sinh làm sai thứ tự.
 
-Cả hai đều **không** cần cờ `khoaKhongPhaiSoDe`: khóa dùng `^` nên `soTrongChuoi` thấy cả cơ số và số mũ, và `chuoiHoa(LuyThua)` cũng cho `^`. Danh sách chữ số khớp.
+Cả hai đều **không** cần cờ `khoaKhongPhaiSoDe`, nhưng chỉ vì khóa ghi cơ số ở **cả hai vế**. `soTrongChuoi` thấy `^` là ký tự thường nên nó chỉ đếm chữ số; đề `2^3 × 2^4` cho `[2,3,2,4]` và khóa `lt x:2^3,2^4` cũng cho `[2,3,2,4]`, khớp cả giá trị lẫn thứ tự. Nếu khóa chỉ ghi cơ số một lần thì bài đối chiếu **đỏ ở mọi ca** — đó là lỗi của bản kế hoạch đầu, phát hiện lúc triển khai.
 
 - [ ] **Step 2: Chạy để xác nhận đỏ**
 
@@ -1396,7 +1407,7 @@ Kỳ vọng **8 bài HỎNG**: hai bộ sinh × ba bài tự động, cộng hai
       return {
         de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' ' + DAU_NHAN + ' ', new LuyThua(co, m2)]] },
         dap: new LuyThua(co, m1 + m2),
-        khoa: 'lt x:' + co + '^' + m1 + ',' + m2
+        khoa: 'lt x:' + co + '^' + m1 + ',' + co + '^' + m2
       };
     }
     const m2 = r.nguyen(1, 5);
@@ -1404,12 +1415,12 @@ Kỳ vọng **8 bài HỎNG**: hai bộ sinh × ba bài tự động, cộng hai
     return {
       de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' : ', new LuyThua(co, m2)]] },
       dap: new LuyThua(co, m1 - m2),
-      khoa: 'lt ::' + co + '^' + m1 + ',' + m2
+      khoa: 'lt ::' + co + '^' + m1 + ',' + co + '^' + m2
     };
   },
 ```
 
-Khóa của nhánh chia là `'lt ::' + co + ...` — tiền tố `lt `, ký tự phép tính `:`, dấu hai chấm phân cách. Khớp biểu thức chính quy ở Step 1.
+Khóa của nhánh chia là `'lt ::' + co + '^' + m1 + ',' + co + '^' + m2` — tiền tố `lt `, ký tự phép tính `:`, dấu hai chấm phân cách, rồi **hai** lũy thừa đầy đủ. Khớp biểu thức chính quy ở Step 1.
 
 `l6-thu-tu-phep-tinh` — dựng ngược để hiệu không âm:
 
