@@ -3219,7 +3219,20 @@ dangKy({
      căn bậc ba triệt tiêu ở l9-can-bac-ba. Chặn bằng cách liệt kê hết các cặp (a2, b2) hợp lệ rồi
      bốc đều trong đó — cận cứng, không thử lại. b2 quét cả âm lẫn dương: nếu chỉ quét dương thì
      nhánh "b < 0" của l9VePt không bao giờ chạy, và một nhánh chết của hàm dùng chung là đúng thứ
-     mà không phép kiểm nào bắt được. */
+     mà không phép kiểm nào bắt được — nhomKhoa/cacNhom ngay dưới đây tồn tại CHÍNH để bắt việc đó. */
+  nhomKhoa(khoa) {
+    /* Nhóm theo dấu của b2 — KHÔNG phải b1. b1 đã tự đảm bảo cả hai dấu qua chính cách bốc của nó
+       (r.nguyen(-9,8); if (b1>=0) b1++), nên nhóm theo b1 sẽ không bao giờ bắt được nhánh b2 chết:
+       nếu vòng lặp bốc (a2,b2) ở sinh() bị sửa hỏng để chỉ còn b2 dương (đúng lỗi mà chú thích trên
+       tự nhận là "không phép kiểm nào bắt được" — đã tái hiện: đổi "for (let b2 = -9…)" thành cố
+       định "b2 = 1" thì không bài nào đỏ), nhóm "b-am" theo b1 vẫn xuất hiện đều nhờ b1 nên phép
+       kiểm "cả hai nhánh sinh đều được dùng" (tự động đăng ký khi có nhomKhoa) sẽ không phát hiện
+       gì. Nhóm theo b2 thì bắt được: b2 luôn dương sau khi hỏng làm nhóm "b-am" biến mất hẳn. */
+    const m = khoa.match(/^hpt:(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+)$/);
+    if (!m) throw new Error('l9-he-pt nhomKhoa: khóa sai dạng: ' + khoa);
+    return Number(m[6]) < 0 ? 'b-am' : 'b-duong';
+  },
+  cacNhom: ['b-duong', 'b-am'],
   sinh(r) {
     const x = r.nguyen(1, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
     const y = r.nguyen(1, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
