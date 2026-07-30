@@ -120,7 +120,10 @@ thành:
 /* KHÔNG sắp xếp. Trước Giai đoạn 3 hàm này có .sort() nên bài "đề in ra khớp số với khóa" mù thứ tự:
    in đảo hai vế của một phép không giao hoán mà giữ nguyên khóa và đáp án thì không bài nào báo đỏ,
    và trẻ nhận "123 456 − 8 765 432" với đáp án là số dương. Giữ nguyên thứ tự thì so sánh chặt hơn
-   mà không bộ sinh nào bị đỏ oan — đã đo trên cả 38 bộ sinh của lớp 1–5. */
+   mà không bộ sinh nào bị đỏ oan — đã quét 200 000 hạt cho mỗi bộ sinh CÓ bài này, tức 32 trong 38
+   bộ của lớp 1–5, và không hạt nào lệch. Sáu bộ còn lại mang cờ khoaKhongPhaiSoDe nên không có bài
+   này; chúng được canh bằng một cơ chế khác chặt hơn — batBien của chúng dựng lại chuỗi đề từ khóa
+   rồi so từng ký tự. Đừng suy ra rằng sáu bộ ấy cũng đã được kiểm về thứ tự bởi bài này. */
 function soTrongChuoi(s) {
   return (s.replace(/\u00A0/g, '').match(/\d+/g) || []).map(Number);
 }
