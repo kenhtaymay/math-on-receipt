@@ -32,6 +32,7 @@ input[type="number"] { width: 5em; }
 .phan-so { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.15em; }
 .phan-so .tu { display: block; border-bottom: 1px solid #000; padding: 0 0.2em; }
 .phan-so .mau { display: block; padding: 0 0.2em; }
+.luy-thua sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
 .dong-ke { border-bottom: 1px solid #000; height: 5mm; clear: both; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
@@ -219,11 +220,26 @@ Frac.prototype.bang = function (k) {
 Frac.prototype.giaTriSo = function () { return this.tu / this.mau; };
 Frac.prototype.chuoi = function () { return this.tu + '/' + this.mau; };
 
+/* LuyThua có hai đường ra khác nhau, cùng lý do như Frac: chuoi() cho dạng phẳng "2^3" dùng cho
+   chuỗi khoa và cho bài đối chiếu đề với khóa, còn dungPhanTu dựng "2<sup>3</sup>" để in ra.
+   Không dùng ký tự Unicode ³ vì soTrongChuoi khớp \d+ nên sẽ không thấy số mũ. */
+function LuyThua(co, mu) {
+  if (!Number.isInteger(co)) throw new Error('Cơ số của lũy thừa phải nguyên: ' + co);
+  if (!Number.isInteger(mu)) throw new Error('Số mũ của lũy thừa phải nguyên: ' + mu);
+  if (mu < 0) throw new Error('Lớp 6 chưa học số mũ âm: ' + mu);
+  this.kieu = 'luyThua';
+  this.co = co;
+  this.mu = mu;
+}
+LuyThua.prototype.giaTriSo = function () { return Math.pow(this.co, this.mu); };
+LuyThua.prototype.chuoi = function () { return this.co + '^' + this.mu; };
+
 function chuoiHoa(pt) {
   if (typeof pt === 'string') return pt;
   if (typeof pt === 'number') return dinhDangSo(pt);
   if (Array.isArray(pt)) return pt.map(chuoiHoa).join('');
   if (pt instanceof Frac) return pt.chuoi();
+  if (pt instanceof LuyThua) return pt.chuoi();
   if (pt && pt.kieu === 'thuongDu') {
     return dinhDangSo(pt.thuong) + ' (dư ' + dinhDangSo(pt.du) + ')';
   }
@@ -1496,6 +1512,15 @@ function dungPhanTu(pt) {
     g.appendChild(m);
     return g;
   }
+  if (pt instanceof LuyThua) {
+    const g = document.createElement('span');
+    g.className = 'luy-thua';
+    g.appendChild(document.createTextNode(dinhDangSo(pt.co)));
+    const m = document.createElement('sup');
+    m.textContent = dinhDangSo(pt.mu);
+    g.appendChild(m);
+    return g;
+  }
   return document.createTextNode(chuoiHoa(pt));
 }
 
@@ -2173,6 +2198,49 @@ baiKiemTra('Frac: bốn phép tính, đối chiếu bằng giá trị số', () 
   return loi;
 });
 
+baiKiemTra('LuyThua: giá trị số và chuỗi phẳng', () => {
+  const loi = [];
+  const ca = [[2, 3, 8, '2^3'], [5, 0, 1, '5^0'], [10, 1, 10, '10^1'], [3, 4, 81, '3^4']];
+  for (const [co, mu, gt, s] of ca) {
+    const lt = new LuyThua(co, mu);
+    if (lt.giaTriSo() !== gt) loi.push(co + '^' + mu + ' cho ' + lt.giaTriSo() + ', phải là ' + gt);
+    if (lt.chuoi() !== s) loi.push('chuỗi của ' + co + '^' + mu + ' là ' + JSON.stringify(lt.chuoi()) + ', phải là ' + JSON.stringify(s));
+  }
+  return loi;
+});
+
+baiKiemTra('LuyThua: chặn cơ số và số mũ không hợp lệ', () => {
+  const loi = [];
+  const xau = [[2, -1], [2.5, 3], [2, 1.5]];
+  for (const [co, mu] of xau) {
+    let nem = false;
+    try { new LuyThua(co, mu); } catch (e) { nem = true; }
+    if (!nem) loi.push('LuyThua(' + co + ', ' + mu + ') phải ném lỗi mà không ném');
+  }
+  return loi;
+});
+
+baiKiemTra('LuyThua: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy được cả hai số', () => {
+  const loi = [];
+  const s = chuoiHoa(new LuyThua(2, 3));
+  if (s !== '2^3') loi.push('chuoiHoa cho ' + JSON.stringify(s) + ', phải là "2^3"');
+  const so = soTrongChuoi(s);
+  if (JSON.stringify(so) !== JSON.stringify([2, 3])) {
+    loi.push('soTrongChuoi("' + s + '") cho ' + JSON.stringify(so) + ', phải là [2,3] — '
+      + 'nếu dùng ký tự Unicode ³ thì số mũ sẽ mất khỏi danh sách và bài đối chiếu đề với khóa đỏ oan');
+  }
+  return loi;
+});
+
+baiKiemTra('LuyThua: số mũ 0 và 1 vẫn in ra số mũ, không rút gọn ngầm', () => {
+  /* 5^0 và 10^1 là đề hợp lệ của lớp 6 — trẻ phải tự biết chúng bằng 1 và 10. Nếu kiểu này tự
+     rút gọn khi in thì đề mất ý nghĩa. Bài này canh việc đó. */
+  const loi = [];
+  if (chuoiHoa(new LuyThua(5, 0)) !== '5^0') loi.push('5^0 bị rút gọn khi in');
+  if (chuoiHoa(new LuyThua(10, 1)) !== '10^1') loi.push('10^1 bị rút gọn khi in');
+  return loi;
+});
+
 baiKiemTra('chuoiHoa: xử lý Frac, tapSo và mảng', () => {
   const loi = [];
   if (chuoiHoa(new Frac(3, 4)) !== '3/4') loi.push('Frac: ' + chuoiHoa(new Frac(3, 4)));
@@ -2494,6 +2562,23 @@ baiKiemTra('render: dungPhanTu và dungDe khai báo đúng hình dạng mới', 
       loi.push('dungPhanTu(Frac(0,1)) phải cho ra node văn bản "0", nhận được '
         + JSON.stringify(soKhong.textContent !== undefined ? soKhong.textContent : soKhong.outerHTML));
     }
+  }
+  return loi;
+});
+
+baiKiemTra('render: dungPhanTu dựng LuyThua thành số mũ trên', () => {
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const e = dungPhanTu(new LuyThua(2, 3));
+  if (!e || e.nodeType !== 1 || e.className !== 'luy-thua') {
+    loi.push('dungPhanTu(LuyThua) phải cho ra phần tử class "luy-thua"');
+    return loi;
+  }
+  const sup = e.querySelector('sup');
+  if (!sup) loi.push('thiếu thẻ sup cho số mũ');
+  else if (sup.textContent !== '3') loi.push('sup chứa ' + JSON.stringify(sup.textContent) + ', phải là "3"');
+  if (e.textContent !== '23') {
+    loi.push('nội dung văn bản là ' + JSON.stringify(e.textContent) + ', phải là "23" (cơ số rồi số mũ)');
   }
   return loi;
 });
