@@ -349,6 +349,44 @@ Poly.prototype.chuoi = function () {
   return s;
 };
 
+/* Can(heSo, canSo) là heSo × căn bậc hai của canSo. Hai đường ra như mọi kiểu khác: chuoi() cho
+   dạng phẳng "3can2" — dùng chữ "can" chứ không dùng √ vì chuỗi khoa phải là ASCII — còn dungPhanTu
+   dựng "3√2" với ký tự thật. Hai chữ số ở nguyên trong cả hai dạng nên soTrongChuoi thấy đủ. */
+function Can(heSo, canSo) {
+  if (!Number.isInteger(heSo)) throw new Error('Hệ số của căn phải nguyên: ' + heSo);
+  if (!Number.isInteger(canSo)) throw new Error('Số dưới căn phải nguyên: ' + canSo);
+  if (canSo < 1) throw new Error('Số dưới căn phải dương: ' + canSo);
+  this.kieu = 'can';
+  this.heSo = heSo;
+  this.canSo = canSo;
+}
+
+/* Rút mọi thừa số chính phương ra ngoài. Chia thử tới căn của canSo là đủ. */
+Can.prototype.rutGon = function () {
+  let h = this.heSo, c = this.canSo;
+  for (let p = 2; p * p <= c; p++) {
+    while (c % (p * p) === 0) { c /= p * p; h *= p; }
+  }
+  return new Can(h, c);
+};
+
+Can.prototype.giaTriSo = function () { return this.heSo * Math.sqrt(this.canSo); };
+
+Can.prototype.bang = function (k) {
+  const a = this.rutGon(), b = k.rutGon();
+  return a.heSo === b.heSo && a.canSo === b.canSo;
+};
+
+/* Dạng chuẩn tắc: căn số 1 thì chỉ còn hệ số; hệ số ±1 thì không viết số (trừ khi căn số bằng 1);
+   hệ số 0 cho "0". */
+Can.prototype.chuoi = function () {
+  if (this.heSo === 0) return '0';
+  if (this.canSo === 1) return String(this.heSo);
+  if (this.heSo === 1) return 'can' + this.canSo;
+  if (this.heSo === -1) return '-can' + this.canSo;
+  return this.heSo + 'can' + this.canSo;
+};
+
 /* Cặp nghiệm, dùng cho dãy tỉ số bằng nhau ở lớp 7 và cho hệ phương trình ở Giai đoạn 4.
    Thứ tự có nghĩa: Cap(12, 20) khác Cap(20, 12). */
 function Cap(x, y) {
@@ -366,6 +404,7 @@ function chuoiHoa(pt) {
   if (pt instanceof Frac) return pt.chuoi();
   if (pt instanceof LuyThua) return pt.chuoi();
   if (pt instanceof Poly) return pt.chuoi();
+  if (pt instanceof Can) return pt.chuoi();
   if (pt instanceof Cap) return pt.chuoi();
   if (pt && pt.kieu === 'thuongDu') {
     return dinhDangSo(pt.thuong) + ' (dư ' + dinhDangSo(pt.du) + ')';
@@ -2559,6 +2598,15 @@ function dungPhanTu(pt) {
     }
     return g;
   }
+  if (pt instanceof Can) {
+    const CAN = '√';
+    if (pt.heSo === 0) return document.createTextNode('0');
+    if (pt.canSo === 1) return document.createTextNode(dinhDangSo(pt.heSo));
+    let van = '';
+    if (pt.heSo === -1) van = DAU_TRU;
+    else if (pt.heSo !== 1) van = dinhDangSo(pt.heSo);
+    return document.createTextNode(van + CAN + dinhDangSo(pt.canSo));
+  }
   /* Thừa số nguyên tố. Đây là đường HIỂN THỊ ĐÁP ÁN — nó không bao giờ ra giấy, nhưng cha mẹ đọc
      nó trên màn hình để đối chiếu, nên nó phải dựng đúng: "2 × 3³ × 11", số mũ trong <sup>.
 
@@ -3640,6 +3688,99 @@ baiKiemTra('Poly: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy đủ 
   const so = soTrongChuoi(s);
   if (JSON.stringify(so) !== JSON.stringify([3, 2, 5])) {
     loi.push('soTrongChuoi("' + s + '") cho ' + JSON.stringify(so) + ', phải là [3,2,5]');
+  }
+  return loi;
+});
+
+baiKiemTra('Can: rút gọn thừa số chính phương ra ngoài', () => {
+  const loi = [];
+  const ca = [
+    [1, 48, 4, 3], [1, 27, 3, 3], [1, 50, 5, 2], [2, 18, 6, 2],
+    [1, 7, 1, 7], [3, 4, 6, 1], [1, 1, 1, 1], [-2, 12, -4, 3]
+  ];
+  for (const [h, c, mh, mc] of ca) {
+    const r = new Can(h, c).rutGon();
+    if (r.heSo !== mh || r.canSo !== mc) {
+      loi.push(h + 'can' + c + ' rút gọn thành ' + r.chuoi() + ', phải là ' + mh + 'can' + mc);
+    }
+  }
+  return loi;
+});
+
+baiKiemTra('Can: chuỗi phẳng đúng dạng chuẩn tắc', () => {
+  const loi = [];
+  const ca = [
+    [3, 2, '3can2'], [1, 5, 'can5'], [-1, 5, '-can5'], [4, 1, '4'],
+    [-3, 7, '-3can7'], [1, 1, '1'], [0, 5, '0']
+  ];
+  for (const [h, c, s] of ca) {
+    const co = new Can(h, c).chuoi();
+    if (co !== s) loi.push('Can(' + h + ', ' + c + ') cho ' + JSON.stringify(co) + ', phải là ' + JSON.stringify(s));
+  }
+  return loi;
+});
+
+baiKiemTra('Can: giá trị số và so sánh sau khi rút gọn', () => {
+  const loi = [];
+  if (Math.abs(new Can(1, 48).giaTriSo() - 4 * Math.sqrt(3)) > 1e-9) loi.push('giaTriSo của can48 sai');
+  if (!new Can(1, 48).bang(new Can(4, 3))) loi.push('can48 phải bằng 4can3');
+  if (new Can(2, 3).bang(new Can(3, 2))) loi.push('2can3 và 3can2 không được coi là bằng nhau');
+  if (!new Can(3, 4).bang(new Can(6, 1))) loi.push('3can4 phải bằng 6');
+  return loi;
+});
+
+baiKiemTra('Can: chặn căn số không dương và không nguyên', () => {
+  /* Hai lớp bảo vệ, cùng khuôn đã dùng cho LuyThua và Poly ở Giai đoạn 3. Bài dạng "phải ném lỗi"
+     mà chỉ bọc try/catch rồi coi mọi ngoại lệ là thành công thì ĐẠT ngay khi kiểu chưa được viết. */
+  if (typeof Can !== 'function') return ['thiếu kiểu Can'];
+  const loi = [];
+  for (const [h, c] of [[1, 0], [1, -4], [1, 2.5], [1.5, 4]]) {
+    let nem = false;
+    try {
+      new Can(h, c);
+    } catch (e) {
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['Can hoặc phụ thuộc của nó chưa gọi được: ' + e.message];
+      }
+      nem = true;
+    }
+    if (!nem) loi.push('Can(' + h + ', ' + c + ') phải ném lỗi mà không ném');
+  }
+  return loi;
+});
+
+baiKiemTra('Can: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy đủ số', () => {
+  const loi = [];
+  const s = chuoiHoa(new Can(3, 2));
+  if (s !== '3can2') loi.push('chuoiHoa cho ' + JSON.stringify(s) + ', phải là "3can2"');
+  const so = soTrongChuoi(s);
+  if (JSON.stringify(so) !== JSON.stringify([3, 2])) {
+    loi.push('soTrongChuoi("' + s + '") cho ' + JSON.stringify(so) + ', phải là [3,2]');
+  }
+  return loi;
+});
+
+baiKiemTra('render: dungPhanTu dựng Can với ký tự căn thật', () => {
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const CAN = '√';
+  const TRU = '−';
+  const ca = [
+    { h: 3, c: 2, van: '3' + CAN + '2' },
+    { h: 1, c: 5, van: CAN + '5' },
+    { h: -1, c: 5, van: TRU + CAN + '5' },
+    { h: -3, c: 7, van: TRU + '3' + CAN + '7' },
+    { h: 4, c: 1, van: '4' }
+  ];
+  for (const x of ca) {
+    const e = dungPhanTu(new Can(x.h, x.c));
+    const van = e.textContent !== undefined ? e.textContent : String(e.nodeValue);
+    if (van !== x.van) {
+      loi.push('Can(' + x.h + ', ' + x.c + ') dựng ra ' + JSON.stringify(van)
+        + ', phải là ' + JSON.stringify(x.van));
+    }
+    if (van.indexOf('-') >= 0) loi.push('Can(' + x.h + ', ' + x.c + ') dùng dấu trừ ASCII');
+    if (van.indexOf('can') >= 0) loi.push('Can(' + x.h + ', ' + x.c + ') còn chữ "can" trên bản in');
   }
   return loi;
 });
