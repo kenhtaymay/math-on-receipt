@@ -391,6 +391,77 @@ Can.prototype.chuoi = function () {
   return this.heSo + 'can' + this.canSo;
 };
 
+/* Tử và mẫu đều là Poly. KHÔNG tự rút gọn — rutGon() là hàm riêng, đúng như Frac.
+
+   rutGon() chỉ xử lý hai trường hợp đơn giản: một vế chia hết cho vế kia, và ước chung của các hệ
+   số. Rút gọn tổng quát cần phân tích đa thức thành nhân tử, việc ấy vượt phạm vi một kiểu giá trị.
+   Ba bộ sinh dùng nó đều dựng ngược từ kết quả đã rút gọn nên không cần hơn. */
+function PhanThuc(tu, mau) {
+  if (!(tu instanceof Poly) || !(mau instanceof Poly)) {
+    throw new Error('PhanThuc cần tử và mẫu đều là Poly');
+  }
+  if (mau.laKhong()) throw new Error('Phân thức có mẫu là đa thức không');
+  this.kieu = 'phanThuc';
+  this.tu = tu;
+  this.mau = mau;
+}
+
+PhanThuc.prototype.nhan = function (k) {
+  return new PhanThuc(this.tu.nhan(k.tu), this.mau.nhan(k.mau));
+};
+
+PhanThuc.prototype.chia = function (k) {
+  if (k.tu.laKhong()) throw new Error('Chia cho phân thức bằng không');
+  return new PhanThuc(this.tu.nhan(k.mau), this.mau.nhan(k.tu));
+};
+
+/* So theo tích chéo: a/b = c/d khi a·d = c·b. Đúng với mọi phân thức, không cần rút gọn trước. */
+PhanThuc.prototype.bang = function (k) {
+  return this.tu.nhan(k.mau).bang(k.tu.nhan(this.mau));
+};
+
+PhanThuc.prototype.rutGon = function () {
+  let t = this.tu, m = this.mau;
+  /* Bước 0: rút thừa số chung dạng x^k. Hệ số tự do bằng 0 ở CẢ hai vế nghĩa là cả hai chia hết
+     cho x. Không có bước này thì 18x/12x rút thành 3x/2x chứ không phải 3/2 — vẫn đúng về giá trị
+     nhưng không phải dạng mà học sinh lớp 8 được chấm là đã rút gọn. */
+  while (t.hs.length > 1 && m.hs.length > 1 && t.hs[0] === 0 && m.hs[0] === 0) {
+    t = new Poly(t.hs.slice(1));
+    m = new Poly(m.hs.slice(1));
+  }
+  /* Bước 1: nếu một vế chia hết cho vế kia thì chia. Poly.chia ném lỗi khi hệ số không nguyên,
+     nên bọc try/catch — không chia được thì bỏ qua, đó là ca thường gặp chứ không phải lỗi. */
+  if (m.bac() >= 1 || m.hs[0] !== 1) {
+    try {
+      const kq = t.chia(m);
+      if (kq.du.laKhong()) return new PhanThuc(kq.thuong, new Poly([1]));
+    } catch (e) { /* không chia hết, đi tiếp */ }
+  }
+  /* Bước 2: rút ước chung của mọi hệ số. */
+  let d = 0;
+  for (const h of t.hs.concat(m.hs)) d = soHoc.ucln(d, Math.abs(h));
+  if (d > 1) {
+    t = new Poly(t.hs.map(h => h / d));
+    m = new Poly(m.hs.map(h => h / d));
+  }
+  /* Bước 3: mẫu âm thì đổi dấu cả hai vế, để mẫu luôn có hệ số cao nhất dương. */
+  if (m.hs[m.hs.length - 1] < 0) {
+    t = new Poly(t.hs.map(h => -h));
+    m = new Poly(m.hs.map(h => -h));
+  }
+  return new PhanThuc(t, m);
+};
+
+/* Dạng chuẩn tắc: mẫu bằng 1 thì chỉ còn tử; đa thức nhiều hạng tử thì bọc ngoặc. */
+PhanThuc.prototype.chuoi = function () {
+  const bocNeuCan = p => {
+    const s = p.chuoi();
+    return s.indexOf('+') > 0 || s.lastIndexOf('-') > 0 ? '(' + s + ')' : s;
+  };
+  if (this.mau.hs.length === 1 && this.mau.hs[0] === 1) return this.tu.chuoi();
+  return bocNeuCan(this.tu) + '/' + bocNeuCan(this.mau);
+};
+
 /* Cặp nghiệm, dùng cho dãy tỉ số bằng nhau ở lớp 7 và cho hệ phương trình ở Giai đoạn 4.
    Thứ tự có nghĩa: Cap(12, 20) khác Cap(20, 12). */
 function Cap(x, y) {
@@ -409,6 +480,7 @@ function chuoiHoa(pt) {
   if (pt instanceof LuyThua) return pt.chuoi();
   if (pt instanceof Poly) return pt.chuoi();
   if (pt instanceof Can) return pt.chuoi();
+  if (pt instanceof PhanThuc) return pt.chuoi();
   if (pt instanceof Cap) return pt.chuoi();
   if (pt && pt.kieu === 'thuongDu') {
     return dinhDangSo(pt.thuong) + ' (dư ' + dinhDangSo(pt.du) + ')';
@@ -2611,6 +2683,21 @@ function dungPhanTu(pt) {
     else if (pt.heSo !== 1) van = dinhDangSo(pt.heSo);
     return document.createTextNode(van + CAN + dinhDangSo(pt.canSo));
   }
+  if (pt instanceof PhanThuc) {
+    /* Dùng lại CSS .phan-so của Frac — đã đo: một phân thức xếp chồng có nhãn cho 12,96mm trên
+       ngân sách 20mm, kể cả bậc 2 trên bậc 2, và không tràn ngang. */
+    if (pt.mau.hs.length === 1 && pt.mau.hs[0] === 1) return dungPhanTu(pt.tu);
+    const g = document.createElement('span');
+    g.className = 'phan-so';
+    const t = document.createElement('span');
+    t.className = 'tu';
+    t.appendChild(dungPhanTu(pt.tu));
+    const m = document.createElement('span');
+    m.className = 'mau';
+    m.appendChild(dungPhanTu(pt.mau));
+    g.appendChild(t); g.appendChild(m);
+    return g;
+  }
   /* Thừa số nguyên tố. Đây là đường HIỂN THỊ ĐÁP ÁN — nó không bao giờ ra giấy, nhưng cha mẹ đọc
      nó trên màn hình để đối chiếu, nên nó phải dựng đúng: "2 × 3³ × 11", số mũ trong <sup>.
 
@@ -3790,6 +3877,130 @@ baiKiemTra('render: dungPhanTu dựng Can với ký tự căn thật', () => {
     if (van.indexOf('-') >= 0) loi.push('Can(' + x.h + ', ' + x.c + ') dùng dấu trừ ASCII');
     if (van.indexOf('can') >= 0) loi.push('Can(' + x.h + ', ' + x.c + ') còn chữ "can" trên bản in');
   }
+  return loi;
+});
+
+baiKiemTra('PhanThuc: chuỗi phẳng đúng dạng chuẩn tắc', () => {
+  const loi = [];
+  const P = h => new Poly(h);
+  const ca = [
+    [[-4, 0, 1], [2, 1], '(x^2-4)/(x+2)'],
+    [[0, 1], [1], 'x'],
+    [[6], [3], '6/3'],
+    [[0, 2], [3], '2x/3'],
+    [[1], [0, 1], '1/x']
+  ];
+  for (const [t, m, s] of ca) {
+    const co = new PhanThuc(P(t), P(m)).chuoi();
+    if (co !== s) loi.push(JSON.stringify(t) + '/' + JSON.stringify(m) + ' cho ' + JSON.stringify(co)
+      + ', phải là ' + JSON.stringify(s));
+  }
+  return loi;
+});
+
+baiKiemTra('PhanThuc: rút gọn — chia hết, ước chung hệ số, và thừa số chung x^k', () => {
+  /* So bằng chuoi() chứ KHÔNG bằng bang(): bang() là tích chéo nên 3x/2x "bằng" 3/2, và một
+     rutGon() bỏ mất bước rút x vẫn qua sạch mọi ca. Rút gọn là câu hỏi về DẠNG, phải so dạng. */
+  const loi = [];
+  const P = h => new Poly(h);
+  const ca = [
+    [[-4, 0, 1], [2, 1], 'x-2'],        /* tử chia hết cho mẫu */
+    [[6, 4], [3], '(4x+6)/3'],          /* không rút được, giữ nguyên */
+    [[0, 4], [0, 2], '2'],              /* rút x rồi chia hết */
+    [[0, 0, 6], [0, 4], '3x/2'],        /* rút x một lần, còn lại ước chung hệ số */
+    [[0, 18], [0, 12], '3/2']           /* ca mà bỏ bước rút x sẽ cho "3x/2x" */
+  ];
+  for (const [t, m, s] of ca) {
+    const co = new PhanThuc(P(t), P(m)).rutGon().chuoi();
+    if (co !== s) {
+      loi.push(new PhanThuc(P(t), P(m)).chuoi() + ' rút gọn thành ' + JSON.stringify(co)
+        + ', phải là ' + JSON.stringify(s));
+    }
+  }
+  return loi;
+});
+
+baiKiemTra('PhanThuc: nhân và chia', () => {
+  const loi = [];
+  const P = h => new Poly(h);
+  const a = new PhanThuc(P([0, 2]), P([3]));
+  const b = new PhanThuc(P([9]), P([0, 4]));
+  if (!a.nhan(b).rutGon().bang(new PhanThuc(P([3]), P([2])))) {
+    loi.push('2x/3 × 9/(4x) phải cho 3/2, nhận ' + a.nhan(b).rutGon().chuoi());
+  }
+  const c = new PhanThuc(P([0, 1]), P([2]));
+  const d = new PhanThuc(P([0, 1]), P([4]));
+  if (!c.chia(d).rutGon().bang(new PhanThuc(P([2]), P([1])))) {
+    loi.push('(x/2) : (x/4) phải cho 2, nhận ' + c.chia(d).rutGon().chuoi());
+  }
+  return loi;
+});
+
+baiKiemTra('PhanThuc: bang() so theo tích chéo, không so chuỗi', () => {
+  /* Ca thứ ba là ca quan trọng nhất: hai phân thức KHÁC nhau ở tử nhưng GIỐNG ở mẫu. Không có nó
+     thì một bang() thoái hóa chỉ so mẫu vẫn qua được hai ca đầu — đúng lỗi mà Poly.bang và Cap.bang
+     đều đã mắc ở Giai đoạn 3. */
+  const loi = [];
+  const P = h => new Poly(h);
+  if (!new PhanThuc(P([0, 2]), P([4])).bang(new PhanThuc(P([0, 1]), P([2])))) {
+    loi.push('2x/4 và x/2 phải bằng nhau');
+  }
+  if (new PhanThuc(P([0, 1]), P([2])).bang(new PhanThuc(P([2]), P([0, 1])))) {
+    loi.push('x/2 và 2/x không được coi là bằng nhau');
+  }
+  if (new PhanThuc(P([1, 1]), P([2])).bang(new PhanThuc(P([3, 1]), P([2])))) {
+    loi.push('(x+1)/2 và (x+3)/2 chỉ khác ở tử, không được coi là bằng nhau');
+  }
+  return loi;
+});
+
+baiKiemTra('PhanThuc: chặn mẫu số bằng đa thức không', () => {
+  if (typeof PhanThuc !== 'function') return ['thiếu kiểu PhanThuc'];
+  const loi = [];
+  let nem = false, thongBao = '';
+  try {
+    new PhanThuc(new Poly([1]), new Poly([0]));
+  } catch (e) {
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['PhanThuc hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
+    nem = true; thongBao = e.message;
+  }
+  if (!nem) loi.push('mẫu là đa thức không phải ném lỗi mà không ném');
+  else if (thongBao.indexOf('mẫu') < 0) loi.push('thông báo "' + thongBao + '" không nói về mẫu số');
+  return loi;
+});
+
+baiKiemTra('PhanThuc: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy đủ số', () => {
+  const loi = [];
+  const s = chuoiHoa(new PhanThuc(new Poly([-4, 0, 1]), new Poly([2, 1])));
+  if (s !== '(x^2-4)/(x+2)') loi.push('chuoiHoa cho ' + JSON.stringify(s));
+  const so = soTrongChuoi(s);
+  if (JSON.stringify(so) !== JSON.stringify([2, 4, 2])) {
+    loi.push('soTrongChuoi("' + s + '") cho ' + JSON.stringify(so) + ', phải là [2,4,2]');
+  }
+  return loi;
+});
+
+baiKiemTra('render: dungPhanTu dựng PhanThuc xếp chồng', () => {
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const e = dungPhanTu(new PhanThuc(new Poly([-4, 0, 1]), new Poly([2, 1])));
+  if (!e || e.nodeType !== 1 || e.className !== 'phan-so') {
+    loi.push('phải cho ra phần tử class "phan-so", dùng lại CSS sẵn có');
+    return loi;
+  }
+  const tu = e.querySelector('.tu'), mau = e.querySelector('.mau');
+  if (!tu || !mau) { loi.push('thiếu .tu hoặc .mau'); return loi; }
+  const TRU = '−';
+  if (tu.textContent !== 'x2 ' + TRU + ' 4') {
+    loi.push('tử dựng ra ' + JSON.stringify(tu.textContent) + ', phải là "x2 ' + TRU + ' 4"');
+  }
+  if (mau.textContent !== 'x + 2') {
+    loi.push('mẫu dựng ra ' + JSON.stringify(mau.textContent) + ', phải là "x + 2"');
+  }
+  if (!tu.querySelector('sup')) loi.push('số mũ trong tử phải nằm trong thẻ sup');
+  if (e.textContent.indexOf('/') >= 0) loi.push('bản in còn dấu / — phân thức phải xếp chồng');
   return loi;
 });
 
