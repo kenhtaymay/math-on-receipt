@@ -2709,6 +2709,158 @@ dangKy({
   }
 });
 
+dangKy({
+  id: 'l8-rut-gon-phan-thuc', lop: 8, ten: 'Rút gọn phân thức', bienThe: 70,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Rút gọn:'],
+  sinh(r) {
+    const a = r.nguyen(1, 9);
+    const b = r.nguyen(1, 9);
+    const tu = new Poly([-b * b, 0, a * a]);
+    const mau = new Poly([b, a]);
+    return {
+      de: { nhan: 'Rút gọn:', noiDung: [[new PhanThuc(tu, mau)]] },
+      dap: new Poly([-b, a]),
+      khoa: 'rgpt:' + a + ',' + b
+    };
+  },
+  batBien(kq) {
+    /* Khóa lưu a và b của hiệu hai bình phương: đề là (a^2x^2 - b^2)/(ax + b), đáp án là ax - b. */
+    const m = kq.khoa.match(/^rgpt:(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a < 1 || a > 9) return 'hệ số của x ngoài 1..9: ' + kq.khoa;
+    if (b < 1 || b > 9) return 'hạng tử hằng ngoài 1..9: ' + kq.khoa;
+    if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
+    if (!kq.dap.bang(new Poly([-b, a]))) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + new Poly([-b, a]).chuoi() + ')';
+    }
+    const tu = new Poly([-b * b, 0, a * a]);
+    const mau = new Poly([b, a]);
+    const mongDoiDe = new PhanThuc(tu, mau).chuoi();
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    /* Rút gọn đề bằng chính PhanThuc.rutGon phải cho lại đáp án — con đường độc lập. */
+    const rg = new PhanThuc(tu, mau).rutGon();
+    if (!rg.bang(new PhanThuc(kq.dap, new Poly([1])))) {
+      return 'rút gọn đề cho ' + rg.chuoi() + ', không khớp đáp án ' + kq.dap.chuoi();
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l8-cong-tru-phan-thuc', lop: 8, ten: 'Cộng, trừ phân thức', bienThe: 300,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tính:'],
+  sinh(r) {
+    /* hai mẫu phải khác nhau, dùng vòng dịch chỉ số chứ không thử lại */
+    const cong = r.nguyen(0, 1) === 0;
+    const p = r.nguyen(1, 9);
+    const q = r.nguyen(1, 9);
+    const mm = r.nguyen(1, 9);
+    let nn = r.nguyen(1, 8);
+    if (nn >= mm) nn++;
+    const A = new PhanThuc(new Poly([p]), new Poly([mm, 1]));
+    const B = new PhanThuc(new Poly([q]), new Poly([nn, 1]));
+    const tu = cong
+      ? A.tu.nhan(B.mau).cong(B.tu.nhan(A.mau))
+      : A.tu.nhan(B.mau).tru(B.tu.nhan(A.mau));
+    return {
+      de: { nhan: 'Tính:', noiDung: [[A, cong ? ' + ' : ' ' + DAU_TRU + ' ', B]] },
+      dap: new PhanThuc(tu, A.mau.nhan(B.mau)),
+      khoa: 'ctpt' + (cong ? '+' : '-') + ':' + p + ',' + mm + ',' + q + ',' + nn
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ctpt+') === 0 ? 'cong' : 'tru'; },
+  cacNhom: ['cong', 'tru'],
+  batBien(kq) {
+    /* Khóa lưu bốn số: tử1, mẫu1 là hằng, tử2, mẫu2 là hằng — hai phân thức mẫu bậc nhất khác nhau.
+       Dạng đề: p/(x+m) ± q/(x+n). */
+    const m = kq.khoa.match(/^ctpt([+-]):(-?\d+),(-?\d+),(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const p = Number(m[2]), mm = Number(m[3]), q = Number(m[4]), nn = Number(m[5]);
+    if (p < 1 || p > 9 || q < 1 || q > 9) return 'tử số ngoài 1..9: ' + kq.khoa;
+    if (mm < 1 || mm > 9 || nn < 1 || nn > 9) return 'hạng tử hằng của mẫu ngoài 1..9: ' + kq.khoa;
+    if (mm === nn) return 'hai mẫu giống nhau, đề không luyện được quy đồng: ' + kq.khoa;
+    if (!(kq.dap instanceof PhanThuc)) return 'đáp án phải là PhanThuc';
+    const A = new PhanThuc(new Poly([p]), new Poly([mm, 1]));
+    const B = new PhanThuc(new Poly([q]), new Poly([nn, 1]));
+    /* Cộng hai phân thức bằng quy đồng: a/b ± c/d = (ad ± cb)/(bd). */
+    const tu = m[1] === '+'
+      ? A.tu.nhan(B.mau).cong(B.tu.nhan(A.mau))
+      : A.tu.nhan(B.mau).tru(B.tu.nhan(A.mau));
+    const mongDoi = new PhanThuc(tu, A.mau.nhan(B.mau));
+    if (!kq.dap.bang(mongDoi)) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
+    }
+    const mongDoiDe = A.chuoi() + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + B.chuoi();
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l8-nhan-chia-phan-thuc', lop: 8, ten: 'Nhân, chia phân thức', bienThe: 300,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tính:'],
+  sinh(r) {
+    const nhan = r.nguyen(0, 1) === 0;
+    const a = r.nguyen(1, 9), b = r.nguyen(1, 9), c = r.nguyen(1, 9), d = r.nguyen(1, 9);
+    const A = new PhanThuc(new Poly([0, a]), new Poly([b]));
+    const B = nhan
+      ? new PhanThuc(new Poly([c]), new Poly([0, d]))
+      : new PhanThuc(new Poly([0, d]), new Poly([c]));
+    return {
+      de: { nhan: 'Tính:', noiDung: [[A, nhan ? ' ' + DAU_NHAN + ' ' : ' : ', B]] },
+      dap: (nhan ? A.nhan(B) : A.chia(B)).rutGon(),
+      khoa: 'ncpt ' + (nhan ? 'x' : ':') + ':' + a + ',' + b + ',' + c + ',' + d
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ncpt x') === 0 ? 'nhan' : 'chia'; },
+  cacNhom: ['nhan', 'chia'],
+  batBien(kq) {
+    /* Dạng đề: (ax)/b × c/(dx) hoặc (ax)/b : (dx)/c — đơn thức trên hằng. */
+    const m = kq.khoa.match(/^ncpt ([x:]):(-?\d+),(-?\d+),(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]), c = Number(m[4]), d = Number(m[5]);
+    for (const x of [a, b, c, d]) {
+      if (x < 1 || x > 9) return 'hệ số ngoài 1..9: ' + kq.khoa;
+    }
+    if (!(kq.dap instanceof PhanThuc)) return 'đáp án phải là PhanThuc';
+    const A = new PhanThuc(new Poly([0, a]), new Poly([b]));
+    const B = m[1] === 'x'
+      ? new PhanThuc(new Poly([c]), new Poly([0, d]))
+      : new PhanThuc(new Poly([0, d]), new Poly([c]));
+    const mongDoi = m[1] === 'x' ? A.nhan(B) : A.chia(B);
+    if (!kq.dap.bang(mongDoi)) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
+    }
+    if (kq.dap.mau.hs[kq.dap.mau.hs.length - 1] < 0) {
+      return 'mẫu đáp án có hệ số cao nhất âm, phải rút gọn dấu: ' + kq.dap.chuoi();
+    }
+    /* `sinh` tự đặt ràng buộc "đáp án đã rút gọn", nên batBien PHẢI canh nó — nếu không thì bỏ
+       .rutGon() khỏi sinh vẫn xanh sạch. Phép kiểm bang() ở trên không thay được: nó so bằng tích
+       chéo nên 18x/12x "bằng" 3/2. Và phép kiểm mẫu âm ngay trên cũng không thay được: mọi hệ số
+       ở bộ này đều lấy trong 1..9 nên mẫu không bao giờ âm — đó là một câu lệnh không bao giờ
+       chạy tới nhánh return, giữ lại chỉ để chặn hồi quy nếu miền hệ số được nới về sau. */
+    if (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) {
+      return 'đáp án ' + kq.dap.chuoi() + ' chưa rút gọn, phải là ' + kq.dap.rutGon().chuoi();
+    }
+    const mongDoiDe = A.chuoi() + (m[1] === 'x' ? ' ' + DAU_NHAN + ' ' : ' : ') + B.chuoi();
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -4625,7 +4777,8 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l6-thua-so-nguyen-to', 'l7-gia-tri-tuyet-doi', 'l7-can-bac-hai',
                     'l7-ti-le-thuc', 'l7-day-ti-so',
                     'l7-cong-tru-da-thuc', 'l7-nhan-da-thuc', 'l7-chia-da-thuc', 'l7-gia-tri-da-thuc',
-                    'l8-hang-dang-thuc', 'l8-phan-tich-nhan-tu'];
+                    'l8-hang-dang-thuc', 'l8-phan-tich-nhan-tu',
+                    'l8-rut-gon-phan-thuc', 'l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
