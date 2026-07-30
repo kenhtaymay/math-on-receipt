@@ -2968,12 +2968,27 @@ dangKy({
 
 /* ---- Lớp 9 ---- */
 
-/* Mọi số trong 2..15 KHÔNG phải số chính phương. Tính ra từ chính điều kiện, không viết tay. */
-const L9_CAN_KHONG_CHINH_PHUONG = (function () {
+/* Mọi số trong 2..21 PHI CHÍNH PHƯƠNG — tức không chia hết cho bất kỳ số chính phương nào lớn hơn 1
+   (square-free). Đây là điều kiện đúng để "√c đã tối giản", KHÁC với "c không phải là số chính
+   phương": 8 và 12 không phải số chính phương nhưng vẫn có ước chính phương (8 = 4·2, 12 = 4·3) nên
+   √8 = 2√2 và √12 = 2√3 chưa tối giản. Tên hằng cũ (L9_CAN_KHONG_CHINH_PHUONG) mô tả đúng điều kiện
+   "không phải số chính phương" — SAI điều kiện bài toán rút gọn căn thật sự cần — và chính cái tên
+   sai ấy che mắt mười lượt rà soát trước đó. Tính ra từ chính điều kiện, không viết tay.
+
+   Trần 21 chứ không phải 15: với trần 15, pool phi-chính-phương chỉ còn 10 giá trị (mất 8 và 12
+   khỏi pool cũ 12 giá trị), kéo không gian khóa của l9-truc-can-thuc (ngưỡng bienThe 80) xuống còn
+   đúng 90 khóa — biên chỉ 10, quá mỏng. Đo thật (Chrome không giao diện, 2000 hạt, khung-do 48mm
+   khổ nhiệt) tại trần 21: bề rộng xấu nhất 139px trong 181px khả dụng, chiều cao xấu nhất 9,53mm
+   trong ngân sách 20mm — dư nhiều, không tràn giấy. Trần 21 đưa không gian khóa của l9-truc-can-thuc
+   lên 117 khóa (biên 37, ~46%). */
+const L9_CAN_PHI_CHINH_PHUONG = (function () {
   const ds = [];
-  for (let c = 2; c <= 15; c++) {
-    const cp = Math.round(Math.sqrt(c));
-    if (cp * cp !== c) ds.push(c);
+  for (let c = 2; c <= 21; c++) {
+    let phiChinhPhuong = true;
+    for (let p = 2; p * p <= c; p++) {
+      if (c % (p * p) === 0) { phiChinhPhuong = false; break; }
+    }
+    if (phiChinhPhuong) ds.push(c);
   }
   return ds;
 })();
@@ -2984,7 +2999,7 @@ dangKy({
   /* Bốc căn số KHÔNG chính phương từ danh sách tính sẵn. Nhánh trừ bốc h2 trước rồi h1 lớn hơn
      — cận cứng, hiệu luôn dương. */
   sinh(r) {
-    const c = r.chon(L9_CAN_KHONG_CHINH_PHUONG);
+    const c = r.chon(L9_CAN_PHI_CHINH_PHUONG);
     const cong = r.nguyen(0, 1) === 0;
     let h1, h2;
     if (cong) { h1 = r.nguyen(1, 9); h2 = r.nguyen(1, 9); }
@@ -3006,16 +3021,25 @@ dangKy({
     const m = kq.khoa.match(/^rgc([+-]):(\d+),(\d+),(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
     const c = Number(m[2]), h1 = Number(m[3]), h2 = Number(m[4]);
-    if (c < 2 || c > 15) return 'căn số ngoài 2..15: ' + kq.khoa;
+    if (c < 2 || c > 21) return 'căn số ngoài 2..21: ' + kq.khoa;
     if (h1 < 1 || h1 > 9 || h2 < 1 || h2 > 9) return 'hệ số ngoài 1..9: ' + kq.khoa;
-    const cp = Math.round(Math.sqrt(c));
-    if (cp * cp === c) return 'căn số ' + c + ' là số chính phương, đề không luyện được rút gọn';
+    if (L9_CAN_PHI_CHINH_PHUONG.indexOf(c) < 0) {
+      return 'căn số ' + c + ' có ước chính phương, đề không luyện được rút gọn (chưa tối giản)';
+    }
     if (!(kq.dap instanceof Can)) return 'đáp án phải là Can';
     const mongDoi = new Can(m[1] === '+' ? h1 + h2 : h1 - h2, c);
     if (!kq.dap.bang(mongDoi)) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
     }
     if (kq.dap.heSo < 0) return 'đáp án âm ' + kq.dap.chuoi() + ' — nhánh trừ phải cho hệ số thứ nhất lớn hơn';
+    /* Can.chuoi() KHÔNG tự rút gọn (giữ trung thực với dữ liệu — xem chú thích tại Can.chuoi()), và
+       Can.bang() thì CÓ rút gọn để so sánh nên phép kiểm ngay trên không bắt được đáp án chưa rút
+       gọn hết (vd 8√12 "bằng" 16√3 theo bang() dù chưa tối giản). Đúng khuôn l8-nhan-chia-phan-thuc
+       (:2875): so chuỗi in ra với chuỗi sau khi tự rút gọn — đây là phép duy nhất khẳng định được
+       đáp án ĐÃ ở dạng chuẩn tắc, không chỉ trị số đúng. */
+    if (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) {
+      return 'đáp án ' + kq.dap.chuoi() + ' chưa rút gọn hết, phải là ' + kq.dap.rutGon().chuoi();
+    }
     const mongDoiDe = new Can(1, h1 * h1 * c).chuoi()
       + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + new Can(1, h2 * h2 * c).chuoi();
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
@@ -3031,7 +3055,7 @@ dangKy({
   khoaKhongPhaiSoDe: true,
   cacNhan: ['Trục căn thức ở mẫu:'],
   sinh(r) {
-    const c = r.chon(L9_CAN_KHONG_CHINH_PHUONG);
+    const c = r.chon(L9_CAN_PHI_CHINH_PHUONG);
     const k = r.nguyen(1, 9);
     const t = k * c;
     /* Truyền thẳng đối tượng Can, KHÔNG truyền Can.chuoi(): chuỗi phẳng cho "can3" còn dungPhanTu
@@ -3047,14 +3071,20 @@ dangKy({
     const m = kq.khoa.match(/^tct:(\d+),(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
     const t = Number(m[1]), c = Number(m[2]);
-    if (c < 2 || c > 15) return 'căn số ngoài 2..15: ' + kq.khoa;
-    const cp = Math.round(Math.sqrt(c));
-    if (cp * cp === c) return 'căn số ' + c + ' là số chính phương, không cần trục';
+    if (c < 2 || c > 21) return 'căn số ngoài 2..21: ' + kq.khoa;
+    if (L9_CAN_PHI_CHINH_PHUONG.indexOf(c) < 0) {
+      return 'căn số ' + c + ' có ước chính phương, đề không luyện được trục căn (chưa tối giản)';
+    }
     if (t % c !== 0) return 'tử ' + t + ' không chia hết cho căn số ' + c + ', đáp án sẽ không nguyên';
     if (t < c || t > 9 * c) return 'tử ngoài khoảng cho phép: ' + kq.khoa;
     if (!(kq.dap instanceof Can)) return 'đáp án phải là Can';
     if (!kq.dap.bang(new Can(t / c, c))) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
+    }
+    /* Cùng lý do như l9-rut-gon-can: bang() rút gọn trước khi so nên không bắt được đáp án chưa
+       tối giản (vd 3√12 "bằng" 6√3). So chuỗi in ra với chuỗi tự rút gọn để bắt đúng lớp lỗi này. */
+    if (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) {
+      return 'đáp án ' + kq.dap.chuoi() + ' chưa rút gọn hết, phải là ' + kq.dap.rutGon().chuoi();
     }
     const mongDoiDe = dinhDangSo(t) + '/' + new Can(1, c).chuoi();
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
@@ -3074,7 +3104,7 @@ function inCanBacBa(n) {
 }
 
 /* Miền của mỗi căn bậc ba: ±2..±9, 16 giá trị. Tính ra từ chính điều kiện, không viết tay,
-   giống L9_CAN_KHONG_CHINH_PHUONG. */
+   giống L9_CAN_PHI_CHINH_PHUONG. */
 const DS_CAN_BAC_BA = (function () {
   const ds = [];
   for (let n = -9; n <= 9; n++) { if (Math.abs(n) >= 2) ds.push(n); }
@@ -3239,7 +3269,7 @@ dangKy({
 });
 
 /* Miền nghiệm dùng chung cho l9-pt-bac-hai: ±1..9, 18 giá trị, tính ra từ chính điều kiện —
-   cùng lối đã dùng cho L9_CAN_KHONG_CHINH_PHUONG và DS_CAN_BAC_BA. */
+   cùng lối đã dùng cho L9_CAN_PHI_CHINH_PHUONG và DS_CAN_BAC_BA. */
 const DS_L9_PT_BAC_HAI = (function () {
   const ds = [];
   for (let n = -9; n <= 9; n++) { if (n !== 0) ds.push(n); }
