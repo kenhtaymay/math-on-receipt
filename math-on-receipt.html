@@ -1711,8 +1711,12 @@ const TOI_DA_LOI_BAO = 20;
 
 // dinhDangSo chèn U+00A0 làm dấu phân cách nghìn khi in đề, nhưng khoa lưu số thô —
 // phải bỏ U+00A0 trước khi so khớp, nếu không mọi đề có số ≥ 1000 sẽ báo lệch oan.
+/* KHÔNG sắp xếp. Trước Giai đoạn 3 hàm này có .sort() nên bài "đề in ra khớp số với khóa" mù thứ tự:
+   in đảo hai vế của một phép không giao hoán mà giữ nguyên khóa và đáp án thì không bài nào báo đỏ,
+   và trẻ nhận "123 456 − 8 765 432" với đáp án là số dương. Giữ nguyên thứ tự thì so sánh chặt hơn
+   mà không bộ sinh nào bị đỏ oan — đã đo trên cả 38 bộ sinh của lớp 1–5. */
 function soTrongChuoi(s) {
-  return (s.replace(/\u00A0/g, '').match(/\d+/g) || []).map(Number).sort((x, y) => x - y);
+  return (s.replace(/\u00A0/g, '').match(/\d+/g) || []).map(Number);
 }
 
 function quetBoSinh(bs, soCa) {
