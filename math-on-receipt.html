@@ -2051,6 +2051,12 @@ dangKy({
     if (kq.dap !== mongDoi) {
       return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa + ' (lấy trị tuyệt đối trước rồi mới tính)';
     }
+    /* Nhánh trừ dựng ngược để hiệu không âm, nên batBien phải kiểm lại điều đó — đối xứng với
+       l7-can-bac-hai. Không có dòng này thì bỏ hẳn ràng buộc trong sinh cũng không bài nào đỏ:
+       đã đo, 4/4 bài vẫn đạt trong khi 49% số ca nhánh trừ cho đáp án âm. Đáp án âm không sai về
+       toán ở lớp 7, nhưng nó là ràng buộc mà sinh đang tự đặt, và mọi ràng buộc sinh tự đặt thì
+       batBien phải canh — nếu không thì một lần refactor sau này sẽ đánh mất nó lặng lẽ. */
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap + ' — nhánh trừ phải cho trị tuyệt đối thứ nhất lớn hơn';
     const mongDoiDe = '|' + inSoCoDauKhongNgoac(a) + '| ' + (m[1] === '+' ? '+' : DAU_TRU) + ' |' + inSoCoDauKhongNgoac(b) + '|';
     if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
       return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
