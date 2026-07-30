@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toán trên giấy in nhiệt</title>
-<style>
+<style id="style-chinh">
 /* Nếu máy in cắt mất mép giấy, giảm --kho-in (ví dụ 44mm).
    Nếu chữ quá nhỏ hoặc quá to, chỉnh --co-chu.
    --kho-in là bề rộng MỘT CỘT bài (.khung-do đo khổ giấy luôn dùng biến này).
@@ -5734,16 +5734,16 @@ baiKiemTra('giao diện: mọi lớp có bộ sinh đều có ít nhất một d
   return loi;
 });
 
-/* ---- Khổ giấy A4: bốn bài kiểm tra ----
+/* ---- Khổ giấy A4: năm bài kiểm tra ----
    Bài 1 (cssKhoGiay) là hàm thuần, chạy giống hệt ở Node lẫn trình duyệt — cộng vào CẢ HAI cột.
-   Ba bài còn lại (datKhoGiay, đáp án không ra giấy, không tràn cột A4) đụng DOM thật, nên chỉ
-   ĐĂNG KÝ (gọi baiKiemTra) khi có `document` — dưới Node, `boKiemTra` không hề chứa chúng, khác
-   hẳn lối "tự thoát rỗng" của một số bài kiểm khác trong file này (ví dụ bài về line-height của
-   sup ở trên): những bài đó VẪN được đếm vào tổng của Node vì chúng ĐĂNG KÝ vô điều kiện rồi mới
-   tự thoát rỗng bên trong thân hàm. Ở đây cố ý đăng ký có điều kiện để giữ đúng bất biến mới:
-   số bài trình duyệt = số bài Node + số bộ sinh + 3 (ba bài dưới đây), không phải +4. Nếu sau
-   này ai thêm bài kiểm tra kiểu "tự thoát rỗng" cho khổ giấy, bất biến này sẽ lại lệch — đó
-   không phải lỗi số đếm, mà là do cách đăng ký khác nhau. */
+   Bốn bài còn lại (datKhoGiay, đáp án không ra giấy, không tràn cột A4, không cắt ngang qua ranh
+   giới cột) đụng DOM thật, nên chỉ ĐĂNG KÝ (gọi baiKiemTra) khi có `document` — dưới Node,
+   `boKiemTra` không hề chứa chúng, khác hẳn lối "tự thoát rỗng" của một số bài kiểm khác trong
+   file này (ví dụ bài về line-height của sup ở trên): những bài đó VẪN được đếm vào tổng của Node
+   vì chúng ĐĂNG KÝ vô điều kiện rồi mới tự thoát rỗng bên trong thân hàm. Ở đây cố ý đăng ký có
+   điều kiện để giữ đúng bất biến mới: số bài trình duyệt = số bài Node + số bộ sinh + 4 (bốn bài
+   dưới đây), không phải +5. Nếu sau này ai thêm bài kiểm tra kiểu "tự thoát rỗng" cho khổ giấy,
+   bất biến này sẽ lại lệch — đó không phải lỗi số đếm, mà là do cách đăng ký khác nhau. */
 baiKiemTra('khổ giấy: cssKhoGiay trả đúng chuỗi @page', function () {
   const loi = [];
   if (typeof cssKhoGiay !== 'function') return ['thiếu hàm cssKhoGiay'];
@@ -5816,8 +5816,8 @@ if (typeof document !== 'undefined') {
     if (!BAN_SAO_TO_DE_GOC || !BAN_SAO_COT_DAP_AN_GOC) {
       return ['thiếu bản sao #to-de hoặc #cot-dap-an — không chụp được lúc nạp trang'];
     }
-    const theGoc = document.querySelector('style:not(#kho-giay-in)');
-    if (!theGoc) return ['không tìm thấy thẻ <style> chính'];
+    const theGoc = document.getElementById('style-chinh');
+    if (!theGoc) return ['không tìm thấy thẻ <style id="style-chinh"> chính'];
 
     /* Kỹ thuật đã dùng trong dự án: đổi @media print thành @media all trên MỘT BẢN SAO của thẻ
        style (không đụng thẻ style thật), rồi đo bằng getClientRects() — KHÔNG dùng
@@ -5872,7 +5872,10 @@ if (typeof document !== 'undefined') {
       for (const id of CAC_BO_RONG_NHAT) {
         const bs = layTheoId(id);
         if (!bs) { loi.push(id + ': không tìm thấy bộ sinh'); continue; }
-        for (let i = 0; i < 100 && loi.length < 20; i++) {
+        // SO_CA_DO_KHO_GIAY khai báo bên dưới trong file (dùng chung với doKhoGiay) — tham chiếu
+        // được vì đây là closure, chỉ đọc giá trị lúc bài kiểm tra THỰC SỰ chạy (rất lâu sau khi
+        // toàn bộ script, kể cả dòng khai báo const đó, đã nạp xong).
+        for (let i = 0; i < SO_CA_DO_KHO_GIAY && loi.length < 20; i++) {
           const kq = bs.sinh(taoRng(i + 1));
           khung.innerHTML = '';
           khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
@@ -5886,6 +5889,71 @@ if (typeof document !== 'undefined') {
       }
     } finally {
       khung.remove();
+    }
+    return loi;
+  });
+
+  baiKiemTra('khổ giấy: không có .bai nào bị cắt ngang qua ranh giới cột khi in ở A4', function () {
+    /* Đo bằng getClientRects() — một khối bị phân mảnh qua ranh giới cột sinh ra NHIỀU HƠN MỘT
+       hình chữ nhật, khối liền một mảnh chỉ sinh đúng một. Đã ĐO THỰC NGHIỆM trước khi tin kỹ
+       thuật này (không viết bài kiểm tra rồi tin suông): dựng một khối chắc chắn bị buộc tràn
+       qua 2 cột (break-inside:auto, chiều cao cột cố định nhỏ hơn khối) và một khối chắc chắn
+       không tràn (break-inside:avoid, đủ nhỏ để nằm gọn một cột) — khối tràn cho
+       getClientRects().length = 2, khối không tràn cho = 1. Hai con số khác nhau: kỹ thuật PHÂN
+       BIỆT ĐƯỢC hai trạng thái, có thể dùng để canh thật (xem task-10-report.md mục "Vòng sửa 1"
+       để có nguyên văn phép đo).
+
+       Quan trọng: .bai { break-inside: avoid } chỉ nằm trong @media print, KHÔNG áp dụng lúc màn
+       hình thường — nên phải đổi @media print thành @media all trên một BẢN SAO của thẻ style
+       chính trước khi đo, giống hệt bài "đáp án không bao giờ được vẽ khi in" ở trên, nếu không
+       phép đo sẽ chạy trên cấu hình sai (CSS màn hình, không phải CSS lúc in) và không nói lên
+       điều gì về bản in thật. */
+    const loi = [];
+    const theGoc = document.getElementById('style-chinh');
+    if (!theGoc) return ['không tìm thấy thẻ <style id="style-chinh"> chính'];
+    const theGia = document.createElement('style');
+    theGia.textContent = theGoc.textContent.replace(/@media print/g, '@media all');
+
+    const boc = document.createElement('div');
+    boc.id = 'to-de';
+    boc.style.position = 'absolute';
+    boc.style.left = '-10000px';
+    boc.style.top = '0';
+
+    try {
+      document.head.appendChild(theGia);
+      document.body.appendChild(boc);
+      datKhoGiay('a4');
+
+      // Một tờ đề đủ dài (cả lớp 9, hạt giống cố định để lặp lại được) để chắc chắn có ít nhất
+      // một ranh giới cột — nếu không, "không bài nào bị cắt" sẽ đúng một cách trống rỗng.
+      const soDong = soDongMacDinh(9);
+      const ketQua = chonDe({ idDuocChon: layTheoLop(9).map(function (bs) { return bs.id; }), soBai: 30, rng: taoRng(1) });
+      ketQua.bai.forEach(function (muc, i) { boc.appendChild(dungBai(i + 1, muc, soDong)); });
+
+      const cacBai = boc.querySelectorAll('.bai');
+      if (cacBai.length === 0) return ['không dựng được .bai nào để kiểm'];
+
+      const cacTrai = new Set();
+      for (const el of cacBai) {
+        const rects = el.getClientRects();
+        for (let i = 0; i < rects.length; i++) cacTrai.add(Math.round(rects[i].left));
+        if (rects.length !== 1) {
+          const stt = el.querySelector('.so-thu-tu');
+          loi.push('.bai ' + (stt ? stt.textContent : '?') + ' có ' + rects.length
+            + ' rect, phải là 1 — bị cắt ngang qua ranh giới cột');
+        }
+      }
+      // Đối chứng dương: nội dung phải THẬT SỰ dùng cả hai cột (ít nhất hai vị trí trái khác
+      // nhau), nếu không phép kiểm không có ranh giới cột nào để canh và "đạt" một cách vô nghĩa.
+      if (cacTrai.size < 2) {
+        loi.push('nội dung chưa tràn sang cột thứ hai (chỉ thấy ' + cacTrai.size
+          + ' vị trí trái khác nhau trong các rect) — chưa có ranh giới cột nào để canh, hãy tăng số bài');
+      }
+    } finally {
+      boc.remove();
+      theGia.remove();
+      datKhoGiay('nhiet');
     }
     return loi;
   });
