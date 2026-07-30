@@ -373,6 +373,17 @@ function chuoiHoa(pt) {
   if (pt && pt.kieu === 'tapSo') {
     return pt.cac.length ? pt.cac.map(dinhDangSo).join(', ') : 'không có';
   }
+  /* Kết quả phân tích ra thừa số nguyên tố: mảng các cặp [thừa số, số mũ]. Phải có nhánh riêng ở
+     đây, không được để rơi xuống nhánh Array.isArray phía trên — nhánh ấy nối phẳng KHÔNG dấu
+     phân cách, nên [[2,1],[3,3],[11,1]] cho ra "2133111", một dãy chữ số vô nghĩa mà cha mẹ không
+     đối chiếu được. Đã đo qua đúng đường dựng DOM thật: 462 hiện ra "213171111", 594 ra "2133111".
+
+     Dạng phẳng p^e cho số mũ lớn hơn 1, nhất quán với LuyThua.chuoi() và Poly.chuoi(); dungPhanTu
+     mới đổi số mũ sang thẻ <sup>. Cùng cách tách hai đường như Frac, LuyThua và Poly. */
+  if (pt && pt.kieu === 'thuaSo') {
+    return pt.cac.map(c => (c[1] > 1 ? dinhDangSo(c[0]) + '^' + c[1] : dinhDangSo(c[0])))
+      .join(' ' + DAU_NHAN + ' ');
+  }
   throw new Error('Không chuyển được thành chuỗi: ' + JSON.stringify(pt));
 }
 
@@ -1750,17 +1761,21 @@ dangKy({
     const n = r.chon(L6_SO_PHAN_TICH);
     return {
       de: { nhan: 'Phân tích ra thừa số nguyên tố:', noiDung: [dinhDangSo(n) + ' = ...'] },
-      dap: soHoc.phanTichNguyenTo(n),
+      /* Đáp án nhiều thành phần phải mang kiểu riêng, đúng khuôn của 'tapSo' và 'thuongDu': chỉ khi
+         có kiểu thì chuoiHoa và dungPhanTu mới có nhánh dựng ra "2 × 3³ × 11". Một mảng thô rơi
+         xuống nhánh Array.isArray của chuoiHoa và bị nối phẳng thành "2133111". */
+      dap: { kieu: 'thuaSo', cac: soHoc.phanTichNguyenTo(n) },
       khoa: 'tsnt:' + n
     };
   },
   batBien(kq) {
     const n = Number(kq.khoa.replace('tsnt:', ''));
     if (!Number.isInteger(n) || n < 12 || n > 999) return 'khóa sai dạng hoặc ngoài 12..999: ' + kq.khoa;
-    if (!Array.isArray(kq.dap)) return 'đáp án phải là mảng các cặp [thừa số, số mũ]';
+    if (!kq.dap || kq.dap.kieu !== 'thuaSo') return 'đáp án phải có kiểu thuaSo';
+    if (!Array.isArray(kq.dap.cac)) return 'đáp án phải là mảng các cặp [thừa số, số mũ]';
     const mong = soHoc.phanTichNguyenTo(n);
-    if (JSON.stringify(kq.dap) !== JSON.stringify(mong)) {
-      return 'đáp án ' + JSON.stringify(kq.dap) + ' sai, phải là ' + JSON.stringify(mong) + ' cho ' + n;
+    if (JSON.stringify(kq.dap.cac) !== JSON.stringify(mong)) {
+      return 'đáp án ' + JSON.stringify(kq.dap.cac) + ' sai, phải là ' + JSON.stringify(mong) + ' cho ' + n;
     }
     if (mong.length < 2) return n + ' chỉ có một thừa số nguyên tố, đề không luyện được phân tích';
     if (mong[mong.length - 1][0] > 13) {
@@ -1998,6 +2013,16 @@ dangKy({
       khoa: 'sht ' + p + ':' + A.chuoi() + ',' + B.chuoi()
     };
   },
+  /* nhomKhoa CHỈ phân theo phép tính — bốn nhóm, KHÔNG mười hai. Chiều dấu được canh bằng một bài
+     kiểm tra riêng ("l7-so-huu-ti: cả ba tổ hợp dấu…"), không bằng nhomKhoa.
+
+     Lý do là con số, không phải sở thích: bài kiểm tra nhánh dùng chung có SÀN CỨNG 10% cho mỗi
+     nhóm khai trong cacNhom. Đã đo phân bố 12 nhóm (4 phép × 3 tổ hợp dấu) trên đúng 1000 hạt mà
+     bài ấy dùng: nhóm cao nhất 10,4% (cong-a-b-), nhóm thấp nhất 7,0% (chia-a-b+), và MƯỜI MỘT
+     trong MƯỜI HAI nhóm nằm dưới sàn 10% — 12 nhóm chia đều chỉ được 8,3%. Khai 12 nhóm ở đây thì
+     bộ sinh sẽ ĐỎ OAN dù không có gì sai. Ba bộ lớp 6 cùng dạng chia được 6 nhóm nên mỗi nhóm
+     ~16% và thoải mái trên sàn; bộ này có bốn phép tính chứ không hai, nên cùng cách chia không
+     áp được. */
   nhomKhoa(khoa) {
     const p = khoa.charAt(4);
     return p === '+' ? 'cong' : (p === '-' ? 'tru' : (p === 'x' ? 'nhan' : 'chia'));
@@ -2011,6 +2036,11 @@ dangKy({
     if (A.mau < 2 || A.mau > 12 || B.mau < 2 || B.mau > 12) return 'mẫu số ngoài 2..12: ' + kq.khoa;
     if (Math.abs(A.tu) < 1 || Math.abs(A.tu) > 9) return 'tử số thứ nhất ngoài 1..9 về trị tuyệt đối: ' + kq.khoa;
     if (Math.abs(B.tu) < 1 || Math.abs(B.tu) > 9) return 'tử số thứ hai ngoài 1..9 về trị tuyệt đối: ' + kq.khoa;
+    /* Cùng dòng chặn mà ba bộ "ba tổ hợp dấu" của lớp 6 đã có, và nó thiếu ở đây. Không có dòng
+       này thì xóa hẳn số âm (cho cả hai phân số dương) KHÔNG bài nào báo đỏ — đã đo. Hậu quả:
+       một bộ sinh mang tên "Bốn phép tính với số hữu tỉ" của lớp 7 thoái hóa thành bài phân số
+       lớp 4, lặng lẽ. Mọi ràng buộc sinh tự đặt thì batBien phải canh. */
+    if (A.tu > 0 && B.tu > 0) return 'cả hai phân số đều dương, đề không luyện được số âm: ' + kq.khoa;
     if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
     let mongDoi;
     if (m[1] === '+') mongDoi = A.cong(B);
@@ -2155,6 +2185,15 @@ dangKy({
     if (x * d !== b * c) return 'không phải tỉ lệ thức: ' + x + '×' + d + ' khác ' + b + '×' + c;
     if (kq.dap !== x) return 'đáp án ' + kq.dap + ' không khớp x = ' + x;
     if (c === x && d === b) return 'hai tỉ số y hệt nhau, đề tầm thường: ' + kq.khoa;
+    /* sinh() tự đặt ràng buộc "p nguyên tố cùng nhau với q" nhưng batBien không kiểm lại — đây là
+       ĐỘT BIẾN DUY NHẤT còn sống trong 48 phép nới cận của 17 bộ sinh mới. Bỏ ràng buộc ấy đi thì
+       4,1% số đề thành x/15 = 30/30, x/11 = 33/33: tỉ số bằng 1, trẻ chỉ cần chép lại mẫu số.
+       Dòng ngay trên đã chặn dạng anh em (c === x && d === b) nhưng thiếu dạng này. Mọi ràng buộc
+       sinh tự đặt thì batBien phải canh, nếu không một lần refactor sau này sẽ đánh mất nó lặng lẽ. */
+    if (soHoc.ucln(x, b) !== 1) {
+      return 'tỉ số x/' + b + ' chưa tối giản (ƯCLN = ' + soHoc.ucln(x, b) + ') — đề mất ý nghĩa'
+        + ' luyện tỉ lệ thức: ' + kq.khoa;
+    }
     const mongDoiDe = 'x/' + dinhDangSo(b) + ' = ' + dinhDangSo(c) + '/' + dinhDangSo(d);
     if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
       return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
@@ -2210,14 +2249,17 @@ dangKy({
 /* ---- Lớp 7: đa thức ---- */
 
 /* Đọc một đa thức từ đoạn khóa dạng "0,-5,3" (hệ số của x^0, x^1, x^2). Trả về null nếu sai dạng
-   để batBien tự báo lỗi với thông báo của riêng nó. */
+   để batBien tự báo lỗi với thông báo của riêng nó.
+
+   Sau biểu thức chính quy thì KHÔNG cần kiểm gì nữa: mỗi phần đã là -?\d+ nên Number() cho ra số
+   nguyên, và mảng luôn có ít nhất một phần tử nên hàm dựng Poly không thể ném lỗi. Phiên bản trước
+   có thêm một vòng lặp Number.isInteger và một try/catch quanh new Poly; đã chứng minh cả hai chết:
+   thay thân chúng bằng `throw` rồi chạy cả 300 bài Node và 355 bài trình duyệt thì không bài nào
+   đỏ và không dòng throw nào chạy. Một nhánh không bao giờ chạy thì không ai kiểm được nó — cùng
+   phán quyết đã áp cho phép chia ngược ở l7-chia-da-thuc và nhánh giá trị vượt của l6-luy-thua. */
 function docPolyTuKhoa(s) {
   if (!/^-?\d+(,-?\d+)*$/.test(s)) return null;
-  const hs = s.split(',').map(Number);
-  for (const h of hs) {
-    if (!Number.isInteger(h)) return null;
-  }
-  try { return new Poly(hs); } catch (e) { return null; }
+  return new Poly(s.split(',').map(Number));
 }
 
 /* Bốc một đa thức bậc `bac` với hệ số trong −9..9, hệ số cao nhất khác 0 để bậc đúng như yêu cầu. */
@@ -2294,7 +2336,11 @@ dangKy({
     for (const h of A.hs.concat(B.hs)) {
       if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
     }
-    if (A.hs[1] === 0 || B.hs[1] === 0) return 'hệ số của x không được bằng 0: ' + kq.khoa;
+    /* KHÔNG kiểm A.hs[1] === 0: dòng ấy không bao giờ đúng được, nên nó là mã chết. Dòng bac() ở
+       trên đã khẳng định cả hai nhân tử bậc 1, tức hs.length === 2, và hàm dựng Poly cắt hệ số 0 ở
+       đuôi nên hs[1] !== 0 theo bất biến của lớp. Đã chứng minh hai đường: quét vét cạn 780 đa thức
+       (60 đa thức bậc 1) không ca nào vi phạm; và thay dòng ấy bằng `throw` rồi chạy cả hai bộ kiểm
+       tra thì không dòng throw nào chạy. */
     if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
     if (!kq.dap.bang(A.nhan(B))) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + A.nhan(B).chuoi() + ')';
@@ -2327,7 +2373,8 @@ dangKy({
     const thuong = docPolyTuKhoa(m[1]), chia = docPolyTuKhoa(m[2]);
     if (!thuong || !chia) return 'khóa sai dạng: ' + kq.khoa;
     if (thuong.bac() !== 1 || chia.bac() !== 1) return 'thương và số chia phải bậc 1: ' + kq.khoa;
-    if (chia.hs[1] === 0) return 'hệ số của x trong số chia không được bằng 0: ' + kq.khoa;
+    /* KHÔNG kiểm chia.hs[1] === 0 — mã chết, cùng lý do và cùng bằng chứng như ở l7-nhan-da-thuc:
+       dòng bac() ngay trên đã kéo theo hs.length === 2, và hàm dựng Poly cắt hệ số 0 ở đuôi. */
     for (const h of thuong.hs.concat(chia.hs)) {
       if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
     }
@@ -2487,6 +2534,23 @@ function dungPhanTu(pt) {
         m.textContent = dinhDangSo(i);
         g.appendChild(m);
       }
+    }
+    return g;
+  }
+  /* Thừa số nguyên tố. Đây là đường HIỂN THỊ ĐÁP ÁN — nó không bao giờ ra giấy, nhưng cha mẹ đọc
+     nó trên màn hình để đối chiếu, nên nó phải dựng đúng: "2 × 3³ × 11", số mũ trong <sup>.
+
+     Tái dùng dungPhanTu(LuyThua) cho thừa số có số mũ lớn hơn 1 thay vì tự tạo thẻ <sup> — nhờ
+     vậy quy tắc CSS ".luy-thua sup" đã có sẵn phủ luôn trường hợp này, không cần thêm bộ chọn mới
+     và không thể lệch cách dựng giữa hai chỗ. */
+  if (pt && pt.kieu === 'thuaSo') {
+    const g = document.createElement('span');
+    g.className = 'thua-so';
+    for (let i = 0; i < pt.cac.length; i++) {
+      if (i > 0) g.appendChild(document.createTextNode(' ' + DAU_NHAN + ' '));
+      const co = pt.cac[i][0], mu = pt.cac[i][1];
+      if (mu > 1) g.appendChild(dungPhanTu(new LuyThua(co, mu)));
+      else g.appendChild(document.createTextNode(dinhDangSo(co)));
     }
     return g;
   }
@@ -3437,7 +3501,13 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
     loi.push('lỗi ném ra "' + thongBao + '" không đến từ phép kiểm trong chia() mà từ hàm dựng Poly'
       + ' — nghĩa là phép kiểm trong chia() không có tác dụng gì và không ai kiểm được nó');
   }
+  /* Nửa dưới đây trước chỉ đòi `nem === true`, và vì thế nó KHÔNG CẮN: bỏ hẳn guard k.laKhong()
+     trong chia() thì (x+1) : 0 VẪN ném lỗi — nhưng từ phép kiểm hệ số không nguyên, với thông báo
+     sai (bacK = 0, dauK = 0, nên con[i] % 0 là NaN). Đúng một lỗ như lỗ mà nửa trên đã bịt: giá trị
+     thật của một phép kiểm nằm ở chỗ nó chỉ đúng vào bước nào, nên phải khẳng định NỘI DUNG thông
+     báo, không chỉ "có ném lỗi". */
   nem = false;
+  thongBao = '';
   try {
     new Poly([1, 1]).chia(new Poly([0]));
   } catch (e) {
@@ -3445,8 +3515,37 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
       return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
     }
     nem = true;
+    thongBao = e.message;
   }
-  if (!nem) loi.push('chia cho đa thức không phải ném lỗi mà không ném');
+  if (!nem) {
+    loi.push('chia cho đa thức không phải ném lỗi mà không ném');
+  } else if (thongBao.indexOf('đa thức không') < 0) {
+    loi.push('lỗi ném ra "' + thongBao + '" không đến từ guard k.laKhong() mà từ phép kiểm hệ số'
+      + ' không nguyên — nghĩa là guard ấy không có tác dụng gì và không ai kiểm được nó');
+  }
+
+  /* Ca 0 : 0 là ca LẶNG LẼ SAI, và là ca duy nhất phân biệt được "có guard" với "không guard": bỏ
+     guard thì con = [0], vòng lặp gặp con[0] === 0 nên `continue` ngay, và phép chia trả về thương
+     0 dư 0 mà KHÔNG ném gì. Không có ca này thì đột biến "bỏ guard k.laKhong()" chỉ để lại một
+     thông báo sai — thứ mà ca trên vừa bắt — còn ở đây nó để lại một kết quả toán học vô nghĩa
+     được trả về im lặng. */
+  nem = false;
+  thongBao = '';
+  try {
+    new Poly([0]).chia(new Poly([0]));
+  } catch (e) {
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
+    nem = true;
+    thongBao = e.message;
+  }
+  if (!nem) {
+    loi.push('0 : 0 phải ném lỗi mà không ném — không có guard k.laKhong() thì phép này trả về'
+      + ' thương 0 dư 0 một cách lặng lẽ, và không phép kiểm nào khác thấy được');
+  } else if (thongBao.indexOf('đa thức không') < 0) {
+    loi.push('0 : 0 ném ra "' + thongBao + '" chứ không phải lỗi chia cho đa thức không');
+  }
   return loi;
 });
 
@@ -3497,6 +3596,18 @@ baiKiemTra('Cap: chuỗi và so sánh', () => {
   if (c.chuoi() !== 'x = 12; y = 20') loi.push('chuỗi là ' + JSON.stringify(c.chuoi()));
   if (!c.bang(new Cap(12, 20))) loi.push('hai cặp giống nhau phải bằng nhau');
   if (c.bang(new Cap(20, 12))) loi.push('Cap(12,20) và Cap(20,12) không được coi là bằng nhau');
+  /* Ca dưới đây là ca QUAN TRỌNG NHẤT của cả bài, và nó vừa là ca đã bị bỏ sót. Ba ca trên chỉ so
+     Cap(12,20) với chính nó và với Cap(20,12) — hai ca ấy đều lệch Ở `x`, nên bản thoái hóa
+     `return this.x === k.x` qua được HẾT. Đã chứng minh: rút Cap.bang về chỉ so `x` CỘNG làm
+     l7-day-ti-so trả về `y` sai thì không bài nào đỏ.
+
+     Cap.bang là TRỌNG TÀI ĐÚNG/SAI DUY NHẤT cho l7-day-ti-so, đúng như Poly.bang là trọng tài cho
+     bốn bộ sinh đa thức. Poly đã học bài này (xem ca thứ ba của "Poly: bang() so theo hệ số"),
+     Cap thì chưa — nên phải có một ca lệch CHỈ ở `y`. */
+  if (c.bang(new Cap(12, 99))) {
+    loi.push('Cap(12,20) và Cap(12,99) chỉ khác ở y, không được coi là bằng nhau — nếu ca này đạt '
+      + 'thì bang() có thể chỉ đang so x, và l7-day-ti-so mất trọng tài cho nghiệm y');
+  }
   if (chuoiHoa(c) !== 'x = 12; y = 20') loi.push('chuoiHoa không dùng chuoi()');
   return loi;
 });
@@ -3508,6 +3619,68 @@ baiKiemTra('chuoiHoa: xử lý Frac, tapSo và mảng', () => {
   if (chuoiHoa({ kieu: 'tapSo', cac: [] }) !== 'không có') loi.push('tapSo rỗng: ' + chuoiHoa({ kieu: 'tapSo', cac: [] }));
   const day = chuoiHoa([new Frac(3, 4), ' + ', new Frac(2, 5)]);
   if (day !== '3/4 + 2/5') loi.push('mảng: ' + JSON.stringify(day));
+  return loi;
+});
+
+baiKiemTra('l6-thua-so-nguyen-to: chuỗi đáp án hiện lên màn hình phải CHÍNH XÁC, không phải dãy chữ số nối phẳng', () => {
+  /* Bài này ra đời sau một lỗi đã lọt qua cả 296 bài Node và 351 bài trình duyệt: đáp án của
+     l6-thua-so-nguyen-to là mảng lồng [[2,1],[3,3],[11,1]], chuoiHoa không có nhánh nào cho dạng
+     ấy nên rơi xuống nhánh Array.isArray và nối PHẲNG, KHÔNG dấu phân cách. Cha mẹ nhìn thấy
+     "2133111" thay vì "2 × 3³ × 11", và vòng lặp đối chiếu đáp án — lý do tồn tại của cả sản
+     phẩm — đứt hẳn với bộ sinh này.
+
+     Vì sao không bài nào cũ bắt được:
+       - batBien so JSON.stringify(kq.dap), tức canh DỮ LIỆU chứ không canh HIỂN THỊ;
+       - bài "render: chuoiHoa dựng được mọi phần tử" chỉ đòi chuỗi KHÁC RỖNG, mà "2133111" khác
+         rỗng nên nó ĐẠT.
+     Bài học: với mọi đáp án nhiều thành phần, phép kiểm phải khẳng định CHUỖI CHÍNH XÁC. Nếu bài
+     này có từ đầu thì lỗi kia không tồn tại.
+
+     Dùng escape Unicode cho dấu nhân để không phụ thuộc mã hóa file. */
+  const loi = [];
+  const NHAN = ' \u00d7 ';   // escape Unicode: bài này không được phụ thuộc mã hóa file hay DAU_NHAN
+  const ca = [
+    [[[2, 1], [3, 1], [7, 1], [11, 1]], '2' + NHAN + '3' + NHAN + '7' + NHAN + '11'],
+    [[[2, 1], [3, 3], [11, 1]], '2' + NHAN + '3^3' + NHAN + '11'],
+    [[[2, 5], [3, 3]], '2^5' + NHAN + '3^3'],
+    [soHoc.phanTichNguyenTo(462), '2' + NHAN + '3' + NHAN + '7' + NHAN + '11'],
+    [soHoc.phanTichNguyenTo(594), '2' + NHAN + '3^3' + NHAN + '11']
+  ];
+  for (const [cac, mong] of ca) {
+    const thuc = chuoiHoa({ kieu: 'thuaSo', cac: cac });
+    if (thuc !== mong) {
+      loi.push('chuoiHoa(thuaSo ' + JSON.stringify(cac) + ') = ' + JSON.stringify(thuc)
+        + ', phải là ' + JSON.stringify(mong));
+    }
+  }
+
+  /* Phần thứ hai đi qua CHÍNH bộ sinh, nên nó bắt được cả việc ai đó hoàn nguyên `dap` về mảng
+     thô: chẻ chuỗi đáp án bằng ' × ', mỗi phần phải có dạng p hoặc p^e, và nhân lại phải đúng
+     bằng n trong khóa. Với mảng thô thì cả chuỗi là một khối "213171111" nên tích ra 213 171 111
+     chứ không phải 462, và số thừa số cũng sai. */
+  const bs = layTheoId('l6-thua-so-nguyen-to');
+  for (let hat = 1; hat <= 200 && loi.length < 10; hat++) {
+    const kq = bs.sinh(taoRng(hat));
+    const n = Number(kq.khoa.replace('tsnt:', ''));
+    const s = chuoiHoa(kq.dap);
+    const phan = s.split(NHAN);
+    let tich = 1, dangSai = '';
+    for (const t of phan) {
+      const m = /^(\d+)(?:\^(\d+))?$/.exec(t);
+      if (!m) { dangSai = t; break; }
+      tich *= Math.pow(Number(m[1]), m[2] ? Number(m[2]) : 1);
+    }
+    if (dangSai !== '') {
+      loi.push('hạt ' + hat + ' (n=' + n + '): thừa số ' + JSON.stringify(dangSai)
+        + ' không đúng dạng p hoặc p^e trong đáp án ' + JSON.stringify(s));
+    } else if (tich !== n) {
+      loi.push('hạt ' + hat + ': đáp án ' + JSON.stringify(s) + ' nhân lại ra ' + tich
+        + ', phải ra ' + n + ' — chuỗi đáp án hiển thị không phải một phân tích đọc được');
+    } else if (phan.length !== soHoc.phanTichNguyenTo(n).length) {
+      loi.push('hạt ' + hat + ': đáp án ' + JSON.stringify(s) + ' có ' + phan.length
+        + ' thừa số, phải có ' + soHoc.phanTichNguyenTo(n).length);
+    }
+  }
   return loi;
 });
 
@@ -3550,6 +3723,43 @@ baiKiemTra('dinhDangSo: dùng khoảng trắng cho hàng nghìn và dấu phẩy
   for (const [vao, ra] of ca) {
     const thuc = dinhDangSo(vao);
     if (thuc !== ra) loi.push('dinhDangSo(' + vao + ') = ' + JSON.stringify(thuc) + ', mong đợi ' + JSON.stringify(ra));
+  }
+  return loi;
+});
+
+baiKiemTra('inSoCoDau: số âm có ngoặc, dấu trừ là U+2212, không bao giờ là "-" ASCII', () => {
+  /* Hai hàm này là ĐƯỜNG IN SỐ ÂM RA GIẤY của bốn bộ sinh (l6-cong-tru-nguyen, l6-nhan-chia-nguyen,
+     l7-gia-tri-tuyet-doi, l7-gia-tri-da-thuc), và trước bài này KHÔNG bài nào canh chúng. Ba đột
+     biến đều sống: dùng '-' ASCII trong inSoCoDau; bỏ ngoặc trong inSoCoDau; dùng '-' ASCII trong
+     inSoCoDauKhongNgoac.
+
+     Chúng tự mù vì batBien của cả bốn bộ dựng chuỗi mongDoiDe bằng CHÍNH hàm ấy, nên hai bên sai
+     giống nhau; còn bài "đề in ra khớp số với khóa" thì đi qua soTrongChuoi, mà soTrongChuoi khớp
+     \d+ nên MÙ DẤU. dinhDangSo và đường DOM của Poly đều đã có bài khẳng định DAU_TRU; hai hàm này
+     là lỗ còn lại.
+
+     Escape Unicode, không dùng hằng DAU_TRU và không viết ký tự thật: nếu viết ký tự thật thì một
+     lần mã hóa file bị hỏng sẽ hỏng cả hằng số lẫn bài kiểm tra theo cùng một cách, và phép kiểm
+     hóa vô nghĩa. Đây chính là kiểu lỗ đã để ba đột biến trên sống. */
+  const loi = [];
+  const TRU = '\u2212';        // U+2212 MINUS SIGN — dấu trừ và dấu âm theo SGK
+  const NBSP = '\u00a0';       // U+00A0, dấu tách hàng nghìn của dinhDangSo
+  const ca = [
+    ['inSoCoDau(-17)', inSoCoDau(-17), '(' + TRU + '17)'],
+    ['inSoCoDau(25)', inSoCoDau(25), '25'],
+    ['inSoCoDau(-1)', inSoCoDau(-1), '(' + TRU + '1)'],
+    ['inSoCoDau(-1234)', inSoCoDau(-1234), '(' + TRU + '1' + NBSP + '234)'],
+    ['inSoCoDau(0)', inSoCoDau(0), '0'],
+    ['inSoCoDauKhongNgoac(-7)', inSoCoDauKhongNgoac(-7), TRU + '7'],
+    ['inSoCoDauKhongNgoac(3)', inSoCoDauKhongNgoac(3), '3'],
+    ['inSoCoDauKhongNgoac(-99)', inSoCoDauKhongNgoac(-99), TRU + '99']
+  ];
+  for (const [ten, thuc, mong] of ca) {
+    if (thuc !== mong) loi.push(ten + ' = ' + JSON.stringify(thuc) + ', phải là ' + JSON.stringify(mong));
+    if (thuc.indexOf('-') >= 0) {
+      loi.push(ten + ' = ' + JSON.stringify(thuc) + ' còn chứa dấu trừ "-" ASCII — bản in ra giấy '
+        + 'phải dùng U+2212');
+    }
   }
   return loi;
 });
@@ -3747,6 +3957,50 @@ baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo
 
 dangKyKiemTraChoMoiBoSinh();
 
+baiKiemTra('l7-so-huu-ti: cả ba tổ hợp dấu đều xuất hiện đủ tỉ lệ', () => {
+  /* Bài này thay cho việc nới nhomKhoa lên 12 nhóm, và nó tồn tại vì SÀN CỨNG 10% của bài kiểm tra
+     nhánh dùng chung không cho phép 12 nhóm: đã đo trên đúng 1000 hạt, 11 trong 12 nhóm nằm dưới
+     10% (thấp nhất 7,0%), nên khai 12 nhóm sẽ đỏ oan. Xem chú thích ở nhomKhoa của bộ sinh.
+
+     Thứ nó canh: chiều DẤU của hai phân số. Đã đo hai đột biến sống trên bản trước khi có bài này:
+     xóa hẳn số âm (cả hai phân số dương) → không bài nào đỏ; ép về đúng một tổ hợp dấu → không bài
+     nào đỏ. Trong khi làm y hệt với l6-phan-so-am thì đỏ ngay, vì bộ ấy có cả batBien chặn "cả hai
+     đều dương" lẫn nhomKhoa sáu nhóm có chiều dấu. Bộ này giờ có dòng chặn trong batBien (bắt được
+     đột biến thứ nhất) và bài này (bắt được đột biến thứ hai).
+
+     Sàn 20%: ba tổ hợp chia đều là 33,3%, đo thật được 29,9% / 34,6% / 35,5%. Sàn 20% có biên độ
+     gần gấp rưỡi so với nhóm thấp nhất, mà vẫn bắt được một tổ hợp gần chết. */
+  const loi = [];
+  const bs = layTheoId('l7-so-huu-ti');
+  const CAN_CO = ['a-b+', 'a+b-', 'a-b-'];
+  const SAN = 0.20;
+  const dem = {};
+  let tong = 0;
+  for (let hat = 1; hat <= SO_CA_MAC_DINH; hat++) {
+    const kq = bs.sinh(taoRng(hat));
+    const m = kq.khoa.match(/^sht [+\-x:]:(-?\d+)\/\d+,(-?\d+)\/\d+$/);
+    if (!m) { loi.push('hạt ' + hat + ': khóa sai dạng — ' + kq.khoa); return loi; }
+    const nhom = (Number(m[1]) < 0 ? 'a-' : 'a+') + (Number(m[2]) < 0 ? 'b-' : 'b+');
+    dem[nhom] = (dem[nhom] || 0) + 1;
+    tong++;
+  }
+  for (const nhom of CAN_CO) {
+    const so = dem[nhom] || 0;
+    if (so / tong < SAN) {
+      loi.push('tổ hợp dấu "' + nhom + '" chỉ chiếm ' + so + '/' + tong + ' ('
+        + (so / tong * 100).toFixed(1) + '%), dưới sàn ' + (SAN * 100) + '% — nhánh sinh ra nó có'
+        + ' thể đã chết, và bộ sinh lớp 7 này đang thoái hóa về một dạng dấu duy nhất');
+    }
+  }
+  for (const nhom of Object.keys(dem)) {
+    if (CAN_CO.indexOf(nhom) < 0) {
+      loi.push('xuất hiện tổ hợp dấu ngoài dự kiến "' + nhom + '" (' + dem[nhom] + '/' + tong
+        + ') — "a+b+" nghĩa là đề không còn số âm nào, tức không còn là bài số hữu tỉ lớp 7');
+    }
+  }
+  return loi;
+});
+
 baiKiemTra('bộ sinh mang cờ khoaKhongPhaiSoDe: batBien phải từ chối đề bị bóp méo', () => {
   /* Cờ khoaKhongPhaiSoDe gỡ bỏ bài "đề in ra khớp số với khóa", và thứ thay thế nó là mấy dòng
      dựng lại chuỗi đề từ khóa nằm trong chính batBien. Nếu ai gỡ mấy dòng ấy thì không bài nào
@@ -3846,18 +4100,159 @@ baiKiemTra('render: dungPhanTu dựng LuyThua thành số mũ trên', () => {
   return loi;
 });
 
-baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ toán học', () => {
+baiKiemTra('render: dungPhanTu dựng thuaSo thành dãy thừa số có dấu nhân và số mũ trên', () => {
+  /* Nửa còn lại của phép sửa cho l6-thua-so-nguyen-to. Bài chuỗi ở khối kiểm tra kiểu canh
+     chuoiHoa; bài này canh ĐƯỜNG DỰNG DOM — thứ cha mẹ thật sự nhìn thấy. Không có nhánh thuaSo
+     trong dungPhanTu thì đáp án rơi xuống createTextNode(chuoiHoa(pt)), tức "2 × 3^3 × 11" với
+     dấu ^ thô thay vì số mũ trên.
+
+     textContent LÀM PHẲNG thẻ <sup>, nên "2 × 3³ × 11" đọc ra thành "2 × 33 × 11" — con số đã đo
+     thật trong Chrome, không suy đoán. Vì vậy phải khẳng định CẢ HAI: textContent phẳng đúng chuỗi,
+     VÀ querySelectorAll('sup') đúng số lượng lẫn nội dung. Chỉ một trong hai thì không đủ.
+
+     Escape Unicode cho dấu nhân: nếu viết ký tự thật thì một lần mã hóa file bị hỏng sẽ hỏng cả
+     DAU_NHAN và bài kiểm tra theo cùng một cách, và phép kiểm hóa vô nghĩa. */
   const loi = [];
   if (typeof document === 'undefined') return loi;
-  const e = dungPhanTu(new Poly([0, -5, 3]));
-  if (!e || e.nodeType !== 1) { loi.push('dungPhanTu(Poly) phải cho ra một phần tử'); return loi; }
-  const sup = e.querySelector('sup');
-  if (!sup || sup.textContent !== '2') loi.push('thiếu số mũ 2 trong thẻ sup');
-  if (e.textContent.indexOf('-') >= 0) {
-    loi.push('bản in dùng dấu trừ ASCII, phải dùng ' + DAU_TRU + ' (U+2212)');
+  const NHAN = ' \u00d7 ';
+  const ca = [
+    { cac: [[2, 1], [3, 3], [11, 1]], van: '2' + NHAN + '33' + NHAN + '11', sup: ['3'] },
+    { cac: [[2, 1], [3, 1], [7, 1], [11, 1]], van: '2' + NHAN + '3' + NHAN + '7' + NHAN + '11', sup: [] },
+    { cac: [[2, 5], [3, 3]], van: '25' + NHAN + '33', sup: ['5', '3'] }
+  ];
+  for (const c of ca) {
+    const e = dungPhanTu({ kieu: 'thuaSo', cac: c.cac });
+    const nhan = JSON.stringify(c.cac) + ': ';
+    if (!e || e.nodeType !== 1) {
+      loi.push(nhan + 'dungPhanTu(thuaSo) phải cho ra một phần tử, không phải node văn bản — '
+        + 'đáp án đang đi qua nhánh dự phòng createTextNode(chuoiHoa(pt))');
+      continue;
+    }
+    if (e.textContent !== c.van) {
+      loi.push(nhan + 'textContent là ' + JSON.stringify(e.textContent) + ', phải là ' + JSON.stringify(c.van));
+    }
+    const sups = Array.prototype.map.call(e.querySelectorAll('sup'), s => s.textContent);
+    if (JSON.stringify(sups) !== JSON.stringify(c.sup)) {
+      loi.push(nhan + 'các thẻ sup chứa ' + JSON.stringify(sups) + ', phải là ' + JSON.stringify(c.sup));
+    }
+    if (e.textContent.indexOf('^') >= 0) {
+      loi.push(nhan + 'đáp án còn dấu ^, số mũ phải nằm trong thẻ sup');
+    }
   }
-  if (e.textContent.indexOf(DAU_TRU) < 0) loi.push('thiếu dấu trừ toán học');
-  if (e.textContent.indexOf('^') >= 0) loi.push('bản in còn dấu ^, số mũ phải nằm trong thẻ sup');
+  return loi;
+});
+
+baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ toán học', () => {
+  /* Bản trước của bài này chỉ khẳng định TÍNH CHẤT ("có một thẻ sup", "không chứa '-'") trên ĐÚNG
+     MỘT đa thức Poly([0,-5,3]). Đa thức ấy có hệ số cao DƯƠNG và KHÔNG có hệ số ±1, nên hai nhánh
+     nguy hiểm nhất của vòng lặp DOM chưa từng chạy. Kết quả: bốn đột biến đường DOM đều sống,
+     351/351 vẫn xanh với từng cái một —
+       1) luôn viết hệ số  ("1x²" thay "x²");
+       2) dấu âm của hạng tử ĐẦU dùng '-' ASCII (chỉ lộ ra khi hệ số cao âm);
+       3) bỏ khoảng trắng quanh dấu giữa  ("3x²−5x");
+       4) bỏ nhánh đa thức không  (đáp án 0 in ra RỖNG).
+     Trong khi đó Poly.chuoi() — cùng logic, đường phẳng — được canh bằng 8 ca so chuỗi chính xác.
+     Bất đối xứng ấy là chỗ này bịt.
+
+     Tần suất thật của l7-cong-tru-da-thuc, đo trên 1000 hạt (tính cả đa thức đáp án, vì dungPhanTu
+     dựng cả đề lẫn đáp án): 44,0% số đề có hệ số ±1 ở bậc ≥1, và 82,3% có ít nhất một đa thức hệ
+     số cao âm. Đây là ca thường gặp, không phải ca biên.
+
+     textContent LÀM PHẲNG thẻ <sup>, nên "−x³ + 9x − 8" đọc ra thành "−x3 + 9x − 8" — đã đo thật
+     trong Chrome, không suy đoán. Vì vậy phải khẳng định CẢ HAI: textContent phẳng đúng từng ký tự,
+     VÀ querySelectorAll('sup') đúng số lượng lẫn nội dung; thiếu một trong hai thì số mũ có thể
+     nằm sai chỗ mà bài vẫn đạt.
+
+     Escape Unicode cho dấu trừ, không dùng hằng DAU_TRU: bài kiểm tra phải độc lập với hằng số nó
+     đang kiểm và với mã hóa file. */
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const TRU = '\u2212';
+  const ca = [
+    { hs: [0, -5, 3], van: '3x2 ' + TRU + ' 5x', sup: ['2'] },
+    { hs: [-8, 9, 0, -1], van: TRU + 'x3 + 9x ' + TRU + ' 8', sup: ['3'] },
+    { hs: [1, 0, 1], van: 'x2 + 1', sup: ['2'] },
+    { hs: [0], van: '0', sup: [] }
+  ];
+  for (const c of ca) {
+    const e = dungPhanTu(new Poly(c.hs));
+    const nhan = 'Poly([' + c.hs.join(',') + ']): ';
+    if (!e || e.nodeType !== 1) { loi.push(nhan + 'dungPhanTu(Poly) phải cho ra một phần tử'); continue; }
+    if (e.textContent !== c.van) {
+      loi.push(nhan + 'textContent là ' + JSON.stringify(e.textContent) + ', phải là ' + JSON.stringify(c.van));
+    }
+    const sups = Array.prototype.map.call(e.querySelectorAll('sup'), s => s.textContent);
+    if (JSON.stringify(sups) !== JSON.stringify(c.sup)) {
+      loi.push(nhan + 'các thẻ sup chứa ' + JSON.stringify(sups) + ', phải là ' + JSON.stringify(c.sup));
+    }
+    if (e.textContent.indexOf('-') >= 0) {
+      loi.push(nhan + 'bản in dùng dấu trừ ASCII, phải dùng U+2212');
+    }
+    if (e.textContent.indexOf('^') >= 0) {
+      loi.push(nhan + 'bản in còn dấu ^, số mũ phải nằm trong thẻ sup');
+    }
+  }
+  return loi;
+});
+
+baiKiemTra('render: quy tắc CSS số mũ giữ dòng có sup cao đúng một dòng chữ', () => {
+  /* Quy tắc ".luy-thua sup, .da-thuc sup { … line-height: 0 }" không có bài nào canh, và cả hai
+     cách đánh mất nó đều lặng lẽ: bỏ ".da-thuc" khỏi bộ chọn, hoặc bỏ hẳn "line-height: 0" — cả
+     hai đều để 351/351 bài xanh. Ngân sách 20mm không bắt được vì đề chật nhất mới 13,76mm, còn xa
+     ngưỡng. Một lần refactor CSS sẽ đánh mất nó mà không ai biết.
+
+     Số tham chiếu, ĐO THẬT trong Chrome không giao diện trên ba bản sao chỉ khác nhau ở dòng CSS ấy
+     (không phải bằng cách chèn thêm quy tắc ghi đè — chèn thêm cho ra số khác vì line-height kế
+     thừa 1,45 không giống line-height:normal):
+       - có quy tắc                     : dòng .da-thuc có sup = 16px  (bằng dòng chữ thường)
+       - bỏ "line-height: 0"            : 17px
+       - bỏ ".da-thuc" khỏi bộ chọn     : 19px  (phình 16,6%)
+     Vì vậy khẳng định ĐÚNG 16px, và đồng thời khẳng định bằng chiều cao dòng chữ thường — mốc thứ
+     hai để nếu ai đổi --co-chu thì thông báo lỗi chỉ đúng vào chỗ cần sửa.
+
+     Đo trong .khung-do, đúng khung mà doKhoGiay dùng để đo khổ giấy thật, chứ không đo trong body
+     (body có line-height và font khác). */
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const CAO_MOT_DONG_PX = 16;
+  const khung = document.createElement('div');
+  khung.className = 'khung-do';
+  document.body.appendChild(khung);
+  try {
+    function themDong(noi) {
+      const d = document.createElement('div');
+      d.className = 'dong-de';
+      if (typeof noi === 'string') d.textContent = noi;
+      else d.appendChild(noi);
+      khung.appendChild(d);
+      return d;
+    }
+    const dongDaThuc = themDong(dungPhanTu(new Poly([0, -5, 3])));
+    const dongLuyThua = themDong(dungPhanTu(new LuyThua(2, 3)));
+    const dongThuong = themDong('3x2 - 5x');
+
+    /* Không có thẻ sup thì cả phép đo vô nghĩa — nó sẽ đo một dòng chữ thường và ĐẠT hờ. */
+    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua]]) {
+      if (!d.querySelector('sup')) loi.push('dòng ' + ten + ' không có thẻ sup nào, phép đo vô nghĩa');
+    }
+    if (loi.length) return loi;
+
+    const caoThuong = dongThuong.offsetHeight;
+    if (caoThuong !== CAO_MOT_DONG_PX) {
+      loi.push('dòng chữ thường cao ' + caoThuong + 'px chứ không ' + CAO_MOT_DONG_PX
+        + 'px — mốc tham chiếu đã đổi (có thể do --co-chu hoặc line-height), hãy đo lại rồi sửa hằng số');
+    }
+    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua]]) {
+      const cao = d.offsetHeight;
+      if (cao !== CAO_MOT_DONG_PX || cao !== caoThuong) {
+        loi.push('dòng ' + ten + ' có thẻ sup cao ' + cao + 'px, phải là ' + CAO_MOT_DONG_PX
+          + 'px (bằng dòng chữ thường ' + caoThuong + 'px) — quy tắc CSS số mũ đã mất: kiểm bộ chọn'
+          + ' ".luy-thua sup, .da-thuc sup" còn đủ hai lớp và còn "line-height: 0" hay không');
+      }
+    }
+  } finally {
+    khung.remove();
+  }
   return loi;
 });
 
