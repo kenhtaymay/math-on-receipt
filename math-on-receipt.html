@@ -508,6 +508,12 @@ function chuoiHoa(pt) {
       return x[1] === 1 ? s : s + '^' + x[1];
     }).join('');
   }
+  /* Bất phương trình bậc nhất đã giải: { dau: một trong '>','<','>=','<=', gt: nghiệm }. Dạng
+     phẳng ASCII dùng thẳng dau ('>=' chứ không '≥') — khớp quy ước "chuỗi khoa dùng dấu tách
+     ASCII" của cả dự án; đường in thật (dungPhanTu) mới đổi sang ký hiệu SGK ≥, ≤. */
+  if (pt && pt.kieu === 'batPt') {
+    return 'x ' + pt.dau + ' ' + dinhDangSo(pt.gt);
+  }
   throw new Error('Không chuyển được thành chuỗi: ' + JSON.stringify(pt));
 }
 
@@ -3337,6 +3343,110 @@ dangKy({
   }
 });
 
+dangKy({
+  id: 'l9-bat-pt', lop: 9, ten: 'Bất phương trình bậc nhất một ẩn', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Giải bất phương trình:'],
+  /* Dựng ngược từ nghiệm nguyên. */
+  sinh(r) {
+    const dau = r.nguyen(0, 1) === 0 ? '>' : '<';
+    const a = r.nguyen(1, 9);
+    /* Cả b lẫn c phải nằm trong −20..20, mà c = a·nghiem + b. Nên chặn nghiệm theo a TRƯỚC, rồi
+       chặn b theo tích a·nghiem — bốc cả ba độc lập thì c tràn cận ở phần lớn tổ hợp. */
+    const gh = Math.floor(20 / a);
+    const nghiem = r.nguyen(-gh, gh);
+    const t = a * nghiem;
+    const bLo = Math.max(-20, -20 - t), bHi = Math.min(20, 20 - t);
+    /* Khi a = 1, Poly.chuoi() bỏ hẳn số 1 trước x. Nếu b cũng bằng 0 thì đề in ra đúng bằng
+       "x <dấu> c" — CHÍNH LÀ đáp án đã giải. Dịch chỉ số để loại b = 0 CHỈ khi a = 1: khoảng
+       [bLo, bHi] luôn chứa 0 (bLo ≤ 0 ≤ bHi vì c = t + b phải phủ được cả −20 lẫn 20) và luôn
+       rộng ít nhất 21 phần tử (|t| ≤ 20 nên bHi − bLo + 1 = 41 − |t| ≥ 21), nên bớt một điểm rồi
+       dịch phần không âm lên 1 vẫn không bao giờ rỗng — không cần thử lại. Với a ≥ 2, b = 0 vẫn
+       là đề hợp lệ (ví dụ "3x > 12" vẫn cần chia cho 3 mới ra nghiệm), nên không đụng tới. */
+    let b;
+    if (a === 1) {
+      const bRaw = r.nguyen(bLo, bHi - 1);
+      b = bRaw >= 0 ? bRaw + 1 : bRaw;
+    } else {
+      b = r.nguyen(bLo, bHi);
+    }
+    const c = t + b;
+    return {
+      de: { nhan: 'Giải bất phương trình:', noiDung: [[new Poly([b, a]), ' ' + dau + ' ', c]] },
+      dap: { kieu: 'batPt', dau: dau, gt: nghiem },
+      khoa: 'bpt ' + dau + ':' + a + ',' + b + ',' + c
+    };
+  },
+  nhomKhoa(khoa) { return khoa.charAt(4); },
+  cacNhom: ['>', '<'],
+  batBien(kq) {
+    /* Khóa lưu dấu và ba hệ số của a·x + b (dấu) c. Hệ số a luôn dương để dấu không đảo — lớp 9
+       có học phép đảo dấu khi nhân với số âm, nhưng bộ này giữ a dương cho đề một bước. */
+    const m = kq.khoa.match(/^bpt ([<>]):(-?\d+),(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]), c = Number(m[4]);
+    if (a < 1 || a > 9) return 'hệ số của x ngoài 1..9: ' + kq.khoa;
+    if (Math.abs(b) > 20 || Math.abs(c) > 20) return 'hạng tử hằng vượt 20: ' + kq.khoa;
+    if ((c - b) % a !== 0) return 'nghiệm không nguyên: ' + kq.khoa;
+    /* a = 1 khiến Poly.chuoi() bỏ hẳn số 1 trước x ("x" trần trụi). Nếu b cũng bằng 0 thì đề in ra
+       đúng bằng "x <dấu> c" — CHÍNH LÀ đáp án đã giải, không còn phép tính nào để làm. sinh() dịch
+       chỉ số để tránh tổ hợp này, nhưng giữ lưới phòng thủ ở đây theo đúng cách l9-pt-bac-hai vẫn
+       giữ kiểm n1=0 dù miền sinh đã loại nó. */
+    if (a === 1 && b === 0) return 'a=1 và b=0 làm đa thức suy biến thành "x", đề trùng khớp đáp án: ' + kq.khoa;
+    const nghiem = (c - b) / a;
+    if (!kq.dap || kq.dap.kieu !== 'batPt') return 'đáp án phải có kiểu batPt';
+    if (kq.dap.dau !== m[1]) return 'đáp án dùng dấu ' + kq.dap.dau + ', phải là ' + m[1];
+    if (kq.dap.gt !== nghiem) return 'đáp án x ' + kq.dap.dau + ' ' + kq.dap.gt + ' không khớp nghiệm ' + nghiem;
+    const mongDoiDe = new Poly([b, a]).chuoi() + ' ' + m[1] + ' ' + inSoCoDauKhongNgoac(c);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l9-ham-ax2', lop: 9, ten: 'Hàm số y = ax²', bienThe: 80,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    let a = r.nguyen(-5, 4);
+    if (a >= 0) a++;
+    /* x = 0 cho đáp án luôn 0 bất kể a; x = 1 cho đáp án luôn bằng ĐÚNG hệ số a đã in trên đề
+       (1² = 1) — cả hai để trẻ đoán ra đáp án mà không cần bình phương gì. Dịch chỉ số qua khỏi
+       CẢ HAI điểm cùng lúc: bốc trên một khoảng hẹp hơn 2 đơn vị (−5..3, 9 giá trị) rồi cộng 2 cho
+       phần không âm, dồn 0 và 1 thành 2 và 3 — không thử lại. */
+    let x = r.nguyen(-5, 3);
+    if (x >= 0) x += 2;
+    return {
+      de: { nhan: null, noiDung: [['y = ', new Poly([0, 0, a]), ', tính y khi x = ' + inSoCoDauKhongNgoac(x)]] },
+      dap: a * x * x,
+      khoa: 'hax2:' + a + ',' + x
+    };
+  },
+  batBien(kq) {
+    /* Bộ này PHẢI mang cờ. Khóa cho [a, x] còn đề in "y = 3x^2, tính y khi x = 4" cho [3, 2, 4] —
+       số mũ 2 cũng là một chữ số nên soTrongChuoi thấy nó. Hai danh sách không bao giờ khớp, vậy
+       bài "đề in ra khớp số với khóa" phải nhường chỗ cho phép so chuỗi đầy đủ ở dưới. */
+    const p = kq.khoa.replace('hax2:', '').split(',').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    const [a, x] = p;
+    if (a === 0 || Math.abs(a) > 5) return 'hệ số a bằng 0 hoặc vượt 5: ' + kq.khoa;
+    /* x = 0 cho đáp án luôn 0 bất kể a; x = 1 cho đáp án luôn bằng ĐÚNG hệ số a đã in trên đề
+       (1² = 1) — cả hai để trẻ đoán ra đáp án mà không cần bình phương gì. sinh() dịch chỉ số qua
+       khỏi cả hai điểm cùng lúc; giữ lưới phòng thủ ở đây. */
+    if (x === 0 || x === 1 || Math.abs(x) > 5) return 'giá trị x bằng 0, bằng 1, hoặc vượt 5: ' + kq.khoa;
+    if (kq.dap !== a * x * x) return 'đáp án ' + kq.dap + ' không khớp ' + (a * x * x);
+    const mongDoiDe = 'y = ' + new Poly([0, 0, a]).chuoi()
+      + ', tính y khi x = ' + inSoCoDauKhongNgoac(x);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -3494,6 +3604,12 @@ function dungPhanTu(pt) {
       }
     }
     return g;
+  }
+  /* Bất phương trình đã giải: đường in thật dùng ký hiệu SGK ≥, ≤ chứ không phải '>=' '<=' ASCII
+     của chuoiHoa. */
+  if (pt && pt.kieu === 'batPt') {
+    const DAU = { '>': '>', '<': '<', '>=': '≥', '<=': '≤' };
+    return document.createTextNode('x ' + DAU[pt.dau] + ' ' + dinhDangSo(pt.gt));
   }
   return document.createTextNode(chuoiHoa(pt));
 }
@@ -4831,6 +4947,25 @@ baiKiemTra('nhanTu: chuỗi đáp án chính xác', () => {
   return loi;
 });
 
+baiKiemTra('batPt: chuỗi đáp án chính xác ở cả hai đường ra', () => {
+  /* Lỗi nặng nhất của dự án — đáp án hiện lên màn hình là "213171111" thay vì "2 × 3 × 7 × 11" —
+     sống sót qua chín lượt rà soát vì bài render chỉ đòi "chuỗi không rỗng". Dạng batPt là dạng
+     đáp án mới nên phải có ngay từ đầu một bài khẳng định CHUỖI CHÍNH XÁC ở cả hai đường ra, không
+     phải tính chất chung chung — cùng bài học như 'l6-thua-so-nguyen-to: chuỗi đáp án...' ở trên. */
+  const loi = [];
+  const ca = [['>', 4, 'x > 4'], ['<', -3, 'x < ' + DAU_TRU + '3'], ['>=', 0, 'x >= 0'], ['<=', 7, 'x <= 7']];
+  for (const [dau, gt, s] of ca) {
+    const co = chuoiHoa({ kieu: 'batPt', dau: dau, gt: gt });
+    if (co !== s) loi.push('chuoiHoa cho ' + JSON.stringify(co) + ', phải là ' + JSON.stringify(s));
+  }
+  if (typeof document !== 'undefined') {
+    const e = dungPhanTu({ kieu: 'batPt', dau: '>=', gt: 4 });
+    const van = e.textContent !== undefined ? e.textContent : String(e.nodeValue);
+    if (van !== 'x ≥ 4') loi.push('bản in cho ' + JSON.stringify(van) + ', phải là "x ≥ 4"');
+  }
+  return loi;
+});
+
 baiKiemTra('l6-thua-so-nguyen-to: chuỗi đáp án hiện lên màn hình phải CHÍNH XÁC, không phải dãy chữ số nối phẳng', () => {
   /* Bài này ra đời sau một lỗi đã lọt qua cả 296 bài Node và 351 bài trình duyệt: đáp án của
      l6-thua-so-nguyen-to là mảng lồng [[2,1],[3,3],[11,1]], chuoiHoa không có nhánh nào cho dạng
@@ -5257,7 +5392,7 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l8-rut-gon-phan-thuc', 'l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc',
                     'l8-pt-bac-nhat',
                     'l9-rut-gon-can', 'l9-truc-can-thuc', 'l9-can-bac-ba',
-                    'l9-he-pt', 'l9-pt-bac-hai', 'l9-viet'];
+                    'l9-he-pt', 'l9-pt-bac-hai', 'l9-viet', 'l9-bat-pt', 'l9-ham-ax2'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
