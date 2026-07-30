@@ -24,9 +24,12 @@ input[type="number"] { width: 5em; }
 #ket-qua { display: flex; gap: 24px; align-items: flex-start; margin-top: 20px; }
 #cot-de, #cot-dap-an { flex: 1 1 320px; min-width: 0; }
 #to-de { width: var(--kho-to); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; column-count: var(--so-cot, 1); column-gap: 10mm; }
-.dau-to-de { text-align: center; font-weight: bold; margin-bottom: 2mm; }
-.dong-dau { margin: 0 3mm; }
-.duong-ngan { border-top: 1px solid #000; margin: 2mm 3mm; }
+/* column-span: all — ở A4 hai cột (#to-de có column-count: 2), không có nó thì tiêu đề tờ đề và
+   dòng Họ tên/Ngày nằm gọn trong cột 1 thay vì trải ngang cả tờ giấy. Ở khổ nhiệt một cột,
+   column-span: all không có tác dụng gì (chỉ một cột để "trải ngang"), nên an toàn để luôn bật. */
+.dau-to-de { text-align: center; font-weight: bold; margin-bottom: 2mm; column-span: all; }
+.dong-dau { margin: 0 3mm; column-span: all; }
+.duong-ngan { border-top: 1px solid #000; margin: 2mm 3mm; column-span: all; }
 .bai { margin: 0 3mm 4mm; }
 .so-thu-tu { font-weight: bold; float: left; margin-right: 2mm; }
 .noi-dung-de { overflow: hidden; }
