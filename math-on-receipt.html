@@ -234,12 +234,106 @@ function LuyThua(co, mu) {
 LuyThua.prototype.giaTriSo = function () { return Math.pow(this.co, this.mu); };
 LuyThua.prototype.chuoi = function () { return this.co + '^' + this.mu; };
 
+/* hs[i] là hệ số của x^i. Hệ số 0 ở đuôi bị cắt để bac() và bang() không phụ thuộc cách gọi.
+   chuoi() cho dạng phẳng dùng '^' và '-' ASCII — đó là dạng đi vào chuỗi khoa; dungPhanTu mới
+   đổi sang số mũ trên và dấu trừ U+2212. Cùng cách tách hai đường như Frac và LuyThua. */
+function Poly(hs) {
+  if (!Array.isArray(hs) || hs.length === 0) throw new Error('Poly cần một mảng hệ số không rỗng');
+  for (const h of hs) {
+    if (!Number.isInteger(h)) throw new Error('Hệ số đa thức phải nguyên: ' + h);
+  }
+  const a = hs.slice();
+  while (a.length > 1 && a[a.length - 1] === 0) a.pop();
+  this.kieu = 'poly';
+  this.hs = a;
+}
+
+Poly.prototype.bac = function () { return this.hs.length - 1; };
+
+Poly.prototype.laKhong = function () { return this.hs.length === 1 && this.hs[0] === 0; };
+
+Poly.prototype.cong = function (k) {
+  const n = Math.max(this.hs.length, k.hs.length);
+  const r = [];
+  for (let i = 0; i < n; i++) r.push((this.hs[i] || 0) + (k.hs[i] || 0));
+  return new Poly(r);
+};
+
+Poly.prototype.tru = function (k) {
+  const n = Math.max(this.hs.length, k.hs.length);
+  const r = [];
+  for (let i = 0; i < n; i++) r.push((this.hs[i] || 0) - (k.hs[i] || 0));
+  return new Poly(r);
+};
+
+Poly.prototype.nhan = function (k) {
+  const r = new Array(this.hs.length + k.hs.length - 1).fill(0);
+  for (let i = 0; i < this.hs.length; i++) {
+    for (let j = 0; j < k.hs.length; j++) r[i + j] += this.hs[i] * k.hs[j];
+  }
+  return new Poly(r);
+};
+
+/* Chia theo cột như SGK. Ném lỗi nếu một bước cho hệ số không nguyên — mọi bộ sinh đa thức dựng
+   đề ngược từ thương và số chia nên phép chia luôn hết, còn batBien cũng chỉ chia những cặp đã
+   dựng như vậy. Một phép chia lẻ ở đây nghĩa là bộ sinh hỏng, không phải ca biên cần đỡ. */
+Poly.prototype.chia = function (k) {
+  if (k.laKhong()) throw new Error('Chia đa thức cho đa thức không');
+  const con = this.hs.slice();
+  const bacK = k.bac();
+  const dauK = k.hs[bacK];
+  const thuong = new Array(Math.max(1, con.length - bacK)).fill(0);
+  for (let i = con.length - 1; i >= bacK; i--) {
+    if (con[i] === 0) continue;
+    if (con[i] % dauK !== 0) {
+      throw new Error('Phép chia đa thức cho hệ số không nguyên: ' + con[i] + ' : ' + dauK);
+    }
+    const c = con[i] / dauK;
+    thuong[i - bacK] = c;
+    for (let j = 0; j <= bacK; j++) con[i - bacK + j] -= c * k.hs[j];
+  }
+  return { thuong: new Poly(thuong), du: new Poly(con.slice(0, Math.max(1, bacK))) };
+};
+
+Poly.prototype.theTai = function (x) {
+  let r = 0;
+  for (let i = this.hs.length - 1; i >= 0; i--) r = r * x + this.hs[i];
+  return r;
+};
+
+Poly.prototype.bang = function (k) {
+  if (this.hs.length !== k.hs.length) return false;
+  for (let i = 0; i < this.hs.length; i++) {
+    if (this.hs[i] !== k.hs[i]) return false;
+  }
+  return true;
+};
+
+/* Dạng chuẩn tắc: bậc giảm dần, hệ số 1 và -1 không viết số (trừ hạng tử hằng), số mũ 1 không
+   viết, hạng tử hệ số 0 bị bỏ. Đa thức không cho ra "0". */
+Poly.prototype.chuoi = function () {
+  if (this.laKhong()) return '0';
+  let s = '';
+  for (let i = this.hs.length - 1; i >= 0; i--) {
+    const h = this.hs[i];
+    if (h === 0) continue;
+    const am = h < 0;
+    const tri = Math.abs(h);
+    if (s === '') { if (am) s += '-'; } else { s += am ? '-' : '+'; }
+    if (tri !== 1 || i === 0) s += tri;
+    if (i >= 1) s += 'x';
+    if (i >= 2) s += '^' + i;
+  }
+  return s;
+};
+
 function chuoiHoa(pt) {
   if (typeof pt === 'string') return pt;
   if (typeof pt === 'number') return dinhDangSo(pt);
   if (Array.isArray(pt)) return pt.map(chuoiHoa).join('');
   if (pt instanceof Frac) return pt.chuoi();
   if (pt instanceof LuyThua) return pt.chuoi();
+  if (pt instanceof Poly) return pt.chuoi();
   if (pt && pt.kieu === 'thuongDu') {
     return dinhDangSo(pt.thuong) + ' (dư ' + dinhDangSo(pt.du) + ')';
   }
@@ -1521,6 +1615,32 @@ function dungPhanTu(pt) {
     g.appendChild(m);
     return g;
   }
+  if (pt instanceof Poly) {
+    const g = document.createElement('span');
+    g.className = 'da-thuc';
+    if (pt.laKhong()) {
+      g.appendChild(document.createTextNode('0'));
+      return g;
+    }
+    let dau = false;
+    for (let i = pt.hs.length - 1; i >= 0; i--) {
+      const h = pt.hs[i];
+      if (h === 0) continue;
+      const tri = Math.abs(h);
+      let van = '';
+      if (!dau) { if (h < 0) van += DAU_TRU; } else { van += h < 0 ? ' ' + DAU_TRU + ' ' : ' + '; }
+      dau = true;
+      if (tri !== 1 || i === 0) van += dinhDangSo(tri);
+      if (i >= 1) van += 'x';
+      g.appendChild(document.createTextNode(van));
+      if (i >= 2) {
+        const m = document.createElement('sup');
+        m.textContent = dinhDangSo(i);
+        g.appendChild(m);
+      }
+    }
+    return g;
+  }
   return document.createTextNode(chuoiHoa(pt));
 }
 
@@ -2264,6 +2384,118 @@ baiKiemTra('LuyThua: số mũ 0 và 1 vẫn in ra số mũ, không rút gọn ng
   return loi;
 });
 
+baiKiemTra('Poly: bậc và cắt hệ số 0 ở đuôi', () => {
+  const loi = [];
+  const ca = [[[0, -5, 3], 2], [[7], 0], [[0], 0], [[1, 2, 0, 0], 1], [[0, 0, 0], 0]];
+  for (const [hs, bac] of ca) {
+    const p = new Poly(hs);
+    if (p.bac() !== bac) loi.push(JSON.stringify(hs) + ' cho bậc ' + p.bac() + ', phải là ' + bac);
+  }
+  return loi;
+});
+
+baiKiemTra('Poly: chuỗi phẳng đúng dạng chuẩn tắc', () => {
+  const loi = [];
+  const ca = [
+    [[0, -5, 3], '3x^2-5x'],
+    [[7, 0, -1], '-x^2+7'],
+    [[0, 1], 'x'],
+    [[0, -1], '-x'],
+    [[7], '7'],
+    [[0], '0'],
+    [[-4, 5, 0, 2], '2x^3+5x-4'],
+    [[0, 0, 1], 'x^2']
+  ];
+  for (const [hs, s] of ca) {
+    const co = new Poly(hs).chuoi();
+    if (co !== s) loi.push(JSON.stringify(hs) + ' cho ' + JSON.stringify(co) + ', phải là ' + JSON.stringify(s));
+  }
+  return loi;
+});
+
+baiKiemTra('Poly: cộng, trừ, nhân', () => {
+  const loi = [];
+  const a = new Poly([0, -5, 3]);          // 3x^2 - 5x
+  const b = new Poly([0, 2, 1]);           // x^2 + 2x
+  if (!a.cong(b).bang(new Poly([0, -3, 4]))) loi.push('cộng sai: ' + a.cong(b).chuoi());
+  if (!a.tru(b).bang(new Poly([0, -7, 2]))) loi.push('trừ sai: ' + a.tru(b).chuoi());
+  const c = new Poly([3, 1]);              // x + 3
+  const d = new Poly([-5, 2]);             // 2x - 5
+  if (!c.nhan(d).bang(new Poly([-15, 1, 2]))) loi.push('nhân sai: ' + c.nhan(d).chuoi());
+  return loi;
+});
+
+baiKiemTra('Poly: chia hết và chia có dư', () => {
+  const loi = [];
+  const a = new Poly([-4, 5, 6]);          // 6x^2 + 5x - 4
+  const b = new Poly([-1, 2]);             // 2x - 1
+  const kq = a.chia(b);
+  if (!kq.thuong.bang(new Poly([4, 3]))) loi.push('thương sai: ' + kq.thuong.chuoi());
+  if (!kq.du.bang(new Poly([0]))) loi.push('dư phải là 0, nhận được ' + kq.du.chuoi());
+  const kq2 = new Poly([1, 0, 1]).chia(new Poly([0, 1]));   // (x^2 + 1) : x
+  if (!kq2.thuong.bang(new Poly([0, 1]))) loi.push('thương của (x^2+1):x sai: ' + kq2.thuong.chuoi());
+  if (!kq2.du.bang(new Poly([1]))) loi.push('dư của (x^2+1):x phải là 1, nhận được ' + kq2.du.chuoi());
+  return loi;
+});
+
+baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho đa thức không', () => {
+  /* Cùng hai lớp bảo vệ như bài tương ứng của LuyThua, và cùng một lý do: nếu chỉ bọc try/catch
+     rồi coi mọi ngoại lệ là thành công thì bài này ĐẠT ngay khi Poly hoặc phương thức chia chưa
+     tồn tại. Kiểm cả kiểu lẫn phương thức, và phân biệt ReferenceError trong catch. */
+  if (typeof Poly !== 'function') return ['thiếu kiểu Poly'];
+  if (typeof Poly.prototype.chia !== 'function') return ['thiếu Poly.prototype.chia'];
+  const loi = [];
+  let nem = false;
+  try {
+    new Poly([0, 3]).chia(new Poly([0, 2]));
+  } catch (e) {
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
+    nem = true;
+  }
+  if (!nem) loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
+  nem = false;
+  try {
+    new Poly([1, 1]).chia(new Poly([0]));
+  } catch (e) {
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
+    nem = true;
+  }
+  if (!nem) loi.push('chia cho đa thức không phải ném lỗi mà không ném');
+  return loi;
+});
+
+baiKiemTra('Poly: thế giá trị tại x, kể cả x âm', () => {
+  const loi = [];
+  const f = new Poly([0, -3, 2]);          // 2x^2 - 3x
+  const ca = [[0, 0], [1, -1], [-2, 14], [3, 9]];
+  for (const [x, gt] of ca) {
+    if (f.theTai(x) !== gt) loi.push('f(' + x + ') cho ' + f.theTai(x) + ', phải là ' + gt);
+  }
+  return loi;
+});
+
+baiKiemTra('Poly: bang() so theo hệ số, không so chuỗi', () => {
+  const loi = [];
+  if (!new Poly([1, 2, 0, 0]).bang(new Poly([1, 2]))) loi.push('hệ số 0 ở đuôi phải không ảnh hưởng');
+  if (new Poly([1, 2]).bang(new Poly([2, 1]))) loi.push('2x+1 và x+2 không được coi là bằng nhau');
+  return loi;
+});
+
+baiKiemTra('Poly: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy đủ số', () => {
+  const loi = [];
+  const s = chuoiHoa(new Poly([0, -5, 3]));
+  if (s !== '3x^2-5x') loi.push('chuoiHoa cho ' + JSON.stringify(s) + ', phải là "3x^2-5x"');
+  const so = soTrongChuoi(s);
+  if (JSON.stringify(so) !== JSON.stringify([3, 2, 5])) {
+    loi.push('soTrongChuoi("' + s + '") cho ' + JSON.stringify(so) + ', phải là [3,2,5]');
+  }
+  return loi;
+});
+
 baiKiemTra('chuoiHoa: xử lý Frac, tapSo và mảng', () => {
   const loi = [];
   if (chuoiHoa(new Frac(3, 4)) !== '3/4') loi.push('Frac: ' + chuoiHoa(new Frac(3, 4)));
@@ -2603,6 +2835,21 @@ baiKiemTra('render: dungPhanTu dựng LuyThua thành số mũ trên', () => {
   if (e.textContent !== '23') {
     loi.push('nội dung văn bản là ' + JSON.stringify(e.textContent) + ', phải là "23" (cơ số rồi số mũ)');
   }
+  return loi;
+});
+
+baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ toán học', () => {
+  const loi = [];
+  if (typeof document === 'undefined') return loi;
+  const e = dungPhanTu(new Poly([0, -5, 3]));
+  if (!e || e.nodeType !== 1) { loi.push('dungPhanTu(Poly) phải cho ra một phần tử'); return loi; }
+  const sup = e.querySelector('sup');
+  if (!sup || sup.textContent !== '2') loi.push('thiếu số mũ 2 trong thẻ sup');
+  if (e.textContent.indexOf('-') >= 0) {
+    loi.push('bản in dùng dấu trừ ASCII, phải dùng ' + DAU_TRU + ' (U+2212)');
+  }
+  if (e.textContent.indexOf(DAU_TRU) < 0) loi.push('thiếu dấu trừ toán học');
+  if (e.textContent.indexOf('^') >= 0) loi.push('bản in còn dấu ^, số mũ phải nằm trong thẻ sup');
   return loi;
 });
 
