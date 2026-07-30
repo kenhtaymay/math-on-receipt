@@ -433,6 +433,7 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
   if (typeof Poly.prototype.chia !== 'function') return ['thiếu Poly.prototype.chia'];
   const loi = [];
   let nem = false;
+  let thongBao = '';
   try {
     new Poly([0, 3]).chia(new Poly([0, 2]));
   } catch (e) {
@@ -440,8 +441,18 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
       return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
     }
     nem = true;
+    thongBao = e.message;
   }
-  if (!nem) loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
+  if (!nem) {
+    loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
+  } else if (thongBao.indexOf('Phép chia đa thức') < 0) {
+    /* Phải khẳng định NỘI DUNG thông báo, không chỉ "có ném lỗi". Hàm dựng Poly đã chặn mọi hệ số
+       không nguyên, nên một thương lẻ sẽ ném lỗi dù phép kiểm trong chia() có tồn tại hay không —
+       nếu bài này chỉ đòi "có ném lỗi" thì bỏ hẳn phép kiểm ấy đi cũng không bài nào đỏ, tức nó là
+       mã không ai kiểm được. Giá trị thật của phép kiểm là thông báo chỉ đúng vào bước chia. */
+    loi.push('lỗi ném ra "' + thongBao + '" không đến từ phép kiểm trong chia() mà từ hàm dựng Poly'
+      + ' — nghĩa là phép kiểm trong chia() không có tác dụng gì và không ai kiểm được nó');
+  }
   nem = false;
   try {
     new Poly([1, 1]).chia(new Poly([0]));
@@ -645,6 +656,14 @@ Thêm nhánh vào `dungPhanTu` trong khối `[5]`, sau nhánh `LuyThua`. Nó đi
 
 Chú ý dấu cách: hạng tử đầu không có khoảng trắng quanh dấu âm (`−x²`), các hạng tử sau thì có (`3x² − 5x`). Đó là quy ước của SGK và cũng là điều bài kiểm tra trình duyệt ở Step 1 kiểm.
 
+**Phải nới quy tắc CSS của số mũ cho cả đa thức.** Task 2 thêm `.luy-thua sup { … line-height: 0 }`, và `line-height: 0` là thứ giữ cho dòng không cao thêm. Thẻ `sup` của đa thức cần đúng quy tắc ấy, nếu không mỗi dòng đa thức sẽ cao 19px thay vì 16px — đã đo thật. Đổi bộ chọn thành:
+
+```css
+.luy-thua sup, .da-thuc sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
+```
+
+Con số 19px so với 16px nghĩa là **5,03mm so với 4,23mm**, tức mỗi dòng đa thức cao thêm 19%. Chưa vỡ ngân sách 20mm nhưng trên 20 bài mỗi tờ là khoảng 32mm giấy nhiệt bị phí, và nó bất nhất với chính `LuyThua`.
+
 - [ ] **Step 4: Chạy test**
 
 Kỳ vọng: Node **221**, trình duyệt **259**.
@@ -655,8 +674,11 @@ Trên **một bản sao vứt đi**, phá từng thứ rồi xác nhận đúng 
 
 1. Bỏ vòng cắt hệ số 0 ở đuôi trong hàm dựng → bài `'Poly: bậc và cắt hệ số 0 ở đuôi'` phải đỏ.
 2. Trong `chuoi()`, luôn viết hệ số kể cả khi bằng 1 → bài `'Poly: chuỗi phẳng đúng dạng chuẩn tắc'` phải đỏ.
-3. Bỏ phép kiểm `con[i] % dauK !== 0` trong `chia` → bài `'Poly: chia ném lỗi khi hệ số không nguyên'` phải đỏ.
+3. Bỏ phép kiểm `con[i] % dauK !== 0` trong `chia` → bài `'Poly: chia ném lỗi khi hệ số không nguyên'` phải đỏ **với thông báo về việc lỗi đến từ hàm dựng chứ không từ `chia()`**. Chú ý: phép kiểm ấy **không** quyết định có ném lỗi hay không — hàm dựng `Poly` đã chặn mọi hệ số không nguyên — nên bài kiểm tra phải khẳng định **nội dung thông báo**, và đó là lý do nó viết như vậy ở Step 1. Nếu bạn thấy bài này vẫn xanh sau khi bỏ phép kiểm thì bài đã bị viết lại thành chỉ đòi "có ném lỗi"; hãy sửa lại theo Step 1.
 4. Trong `dungPhanTu`, dùng `'-'` ASCII thay cho `DAU_TRU` → bài trình duyệt `'render: dungPhanTu dựng Poly...'` phải đỏ. Phép này chỉ thấy được trong Chrome không giao diện.
+5. Bỏ `.da-thuc` khỏi bộ chọn CSS của số mũ, rồi **đo lại chiều cao** một dòng đa thức trong Chrome không giao diện → phải thấy nó tăng từ 16px lên 19px. Đây là phép chứng minh quy tắc CSS có tác dụng thật, không chỉ trông như có.
+
+**Kèm theo Step 5, đo chiều cao trên file thật** cho bốn dạng: một dòng chữ thường (tham chiếu **16px = 4,23mm**), một đa thức bậc 2, một đa thức bậc 3, và dạng `(A) + (B)` như đề của Task 9. Cả bốn phải cho **16px**. Dán số đo vào báo cáo.
 
 - [ ] **Step 6: Commit**
 
