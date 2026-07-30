@@ -2933,8 +2933,15 @@ dangKy({
 
 dangKy({
   id: 'l8-ham-bac-nhat', lop: 8, ten: 'Hàm số bậc nhất', bienThe: 400,
+  /* Mang cờ + so chuỗi đề đầy đủ, đúng khuôn l9-ham-ax2 (:3451-3456): Poly.chuoi() bỏ hệ số 1 nên
+     "đề in ra khớp SỐ với khóa" (bài tự động chỉ khi KHÔNG mang cờ) sẽ đỏ oan với a = 1 — trước đây
+     bộ này né bằng cách ép a ≥ 2, một ràng buộc gượng không có lý do sư phạm. Mang cờ rồi tự so
+     CHUỖI đề (mongDoiDe bên dưới) thì a = 1 vẫn khớp bình thường ("y = x + 5"), không cần ràng buộc
+     gượng ấy nữa. */
+  khoaKhongPhaiSoDe: true,
   sinh(r) {
-    const a = r.nguyen(2, 9);      /* KHÔNG lấy 1 — xem lời chú trong batBien */
+    let a = r.nguyen(-9, 8);
+    if (a >= 0) a++;               /* a khác 0, nhận cả giá trị âm — không còn lý do né a = 1 */
     let b = r.nguyen(-9, 8);
     if (b >= 0) b++;               /* b khác 0 */
     let x = r.nguyen(-9, 8);
@@ -2949,19 +2956,20 @@ dangKy({
     };
   },
   batBien(kq) {
-    /* Không mang cờ: khóa lưu đúng ba số a, b, x và đề in ra cũng đúng ba số ấy theo thứ tự. */
+    /* Khóa lưu đúng ba số a, b, x. */
     const p = kq.khoa.replace('hbn:', '').split(',').map(Number);
     if (p.length !== 3) return 'khóa sai dạng: ' + kq.khoa;
     const [a, b, x] = p;
     if (!Number.isInteger(a) || !Number.isInteger(b) || !Number.isInteger(x)) return 'khóa sai dạng: ' + kq.khoa;
-    /* a bắt đầu từ 2 chứ không phải 1, và đó là ràng buộc BẮT BUỘC chứ không phải chọn cho đẹp:
-       Poly.chuoi() bỏ hệ số 1, nên với a = 1 đề in ra "y = x + 5" mất hẳn chữ số 1 trong khi khóa
-       vẫn ghi nó. Bộ này KHÔNG mang cờ khoaKhongPhaiSoDe nên bài "đề in ra khớp số với khóa" áp
-       cho nó, và mọi hạt có a = 1 sẽ đỏ. */
-    if (a < 2 || a > 9) return 'hệ số góc ngoài 2..9: ' + kq.khoa;
+    if (a === 0 || Math.abs(a) > 9) return 'hệ số góc bằng 0 hoặc vượt 9: ' + kq.khoa;
     if (b < -9 || b > 9 || b === 0) return 'hệ số tự do ngoài −9..9 hoặc bằng 0: ' + kq.khoa;
     if (x < -9 || x > 9 || x === 0) return 'giá trị x ngoài −9..9 hoặc bằng 0: ' + kq.khoa;
     if (kq.dap !== a * x + b) return 'đáp án ' + kq.dap + ' không khớp ' + (a * x + b);
+    const mongDoiDe = 'y = ' + new Poly([b, a]).chuoi() + ', tính y khi x = ' + inSoCoDauKhongNgoac(x);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -5461,7 +5469,7 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l7-cong-tru-da-thuc', 'l7-nhan-da-thuc', 'l7-chia-da-thuc', 'l7-gia-tri-da-thuc',
                     'l8-hang-dang-thuc', 'l8-phan-tich-nhan-tu',
                     'l8-rut-gon-phan-thuc', 'l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc',
-                    'l8-pt-bac-nhat',
+                    'l8-pt-bac-nhat', 'l8-ham-bac-nhat',
                     'l9-rut-gon-can', 'l9-truc-can-thuc', 'l9-can-bac-ba',
                     'l9-he-pt', 'l9-pt-bac-hai', 'l9-viet', 'l9-bat-pt', 'l9-ham-ax2'];
   const loi = [];
