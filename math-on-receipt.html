@@ -562,12 +562,14 @@ function taoSoSanh(r, min, max) {
 
 dangKy({
   id: 'l1-so-sanh', lop: 1, ten: 'So sánh số trong phạm vi 100', bienThe: 300,
+  cacNhan: ['Điền dấu >, < hoặc ='],
   sinh(r) { return taoSoSanh(r, 1, 100); },
   batBien(kq) { return batBienSoSanh(kq, 1, 100); }
 });
 
 dangKy({
   id: 'l1-dien-so', lop: 1, ten: 'Điền số còn thiếu', bienThe: 60,
+  cacNhan: ['Điền số còn thiếu'],
   sinh(r) {
     const a = r.nguyen(1, 9);
     const b = r.nguyen(1, 10 - a);
@@ -770,6 +772,7 @@ dangKy({
 
 dangKy({
   id: 'l2-so-sanh-1000', lop: 2, ten: 'So sánh số đến 1 000', bienThe: 400,
+  cacNhan: ['Điền dấu >, < hoặc ='],
   sinh(r) { return taoSoSanh(r, 100, 1000); },
   batBien(kq) { return batBienSoSanh(kq, 100, 1000); }
 });
@@ -1080,6 +1083,7 @@ dangKy({
 
 dangKy({
   id: 'l4-dau-hieu-chia-het', lop: 4, ten: 'Dấu hiệu chia hết cho 2, 3, 5, 9', bienThe: 500,
+  cacNhan: ['Chia hết cho số nào trong 2, 3, 5, 9?'],
   sinh(r) {
     const a = r.nguyen(100, 9999);
     return {
@@ -1122,6 +1126,7 @@ const L4_CAP_TOI_GIAN = (function () {
 
 dangKy({
   id: 'l4-rut-gon-phan-so', lop: 4, ten: 'Rút gọn phân số', bienThe: 300,
+  cacNhan: ['Rút gọn phân số:'],
   sinh(r) {
     const cap = r.chon(L4_CAP_TOI_GIAN);
     // k trong 2..9 (không phải 2..8): không gian khóa tối đa 45*7=315 chỉ dư 15 so với
@@ -1167,6 +1172,7 @@ function taoSoSanhTongQuat(r, boc, bangVoi, soSanh) {
 
 dangKy({
   id: 'l4-so-sanh-phan-so', lop: 4, ten: 'So sánh phân số', bienThe: 400,
+  cacNhan: ['Điền dấu >, < hoặc ='],
   cacNhom: ['lon', 'be', 'bang'],
   sinh(r) {
     const kq = taoSoSanhTongQuat(r,
@@ -1210,6 +1216,7 @@ dangKy({
 
 dangKy({
   id: 'l4-cong-tru-phan-so', lop: 4, ten: 'Cộng, trừ phân số', bienThe: 400,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const a = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
     const b = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
@@ -1254,6 +1261,7 @@ dangKy({
 
 dangKy({
   id: 'l4-nhan-chia-phan-so', lop: 4, ten: 'Nhân, chia phân số', bienThe: 400,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const a = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
     const b = new Frac(r.nguyen(1, 9), r.nguyen(2, 12));
@@ -1391,6 +1399,7 @@ dangKy({
 dangKy({
   id: 'l5-so-sanh-thap-phan', lop: 5, ten: 'So sánh số thập phân', bienThe: 500,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Điền dấu >, < hoặc ='],
   cacNhom: ['lon', 'be', 'bang'],
   sinh(r) {
     const kq = taoSoSanhTongQuat(r,
@@ -1431,6 +1440,7 @@ const TI_LE_PHAN_TRAM = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 90];
 dangKy({
   id: 'l5-chuyen-doi', lop: 5, ten: 'Chuyển phân số và số thập phân', bienThe: 300,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Viết thành phân số tối giản:', 'Viết thành số thập phân:'],
   sinh(r) {
     if (r.nguyen(0, 1) === 0) {
       const mau = r.chon(MAU_THAP_PHAN);
@@ -1495,6 +1505,7 @@ dangKy({
      dày hơn hẳn. Đo thực tế 305/1000 — dư 5 so với ngưỡng 300, quá mỏng. Khác với l4-rut-gon-phan-so
      (nới không gian khóa), ở đây nới nghĩa là thêm mẫu số vào MAU_TI_SO, tức đổi nội dung sư phạm. */
   id: 'l5-ti-so-phan-tram', lop: 5, ten: 'Tìm tỉ số phần trăm', bienThe: 250,
+  cacNhan: ['Tìm tỉ số phần trăm:'],
   sinh(r) {
     const b = r.chon(MAU_TI_SO);
     const buoc = b / soHoc.ucln(b, 100);
@@ -1703,6 +1714,7 @@ dangKy({
 
 dangKy({
   id: 'l6-phan-so-am', lop: 6, ten: 'Phân số có số âm', bienThe: 400,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const cong = r.nguyen(0, 1) === 0;
     const to = r.nguyen(0, 2);
@@ -1757,6 +1769,7 @@ const L6_SO_PHAN_TICH = (function () {
 dangKy({
   id: 'l6-thua-so-nguyen-to', lop: 6, ten: 'Phân tích ra thừa số nguyên tố', bienThe: 180,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Phân tích ra thừa số nguyên tố:'],
   sinh(r) {
     const n = r.chon(L6_SO_PHAN_TICH);
     return {
@@ -1793,6 +1806,7 @@ dangKy({
 
 dangKy({
   id: 'l6-ucln', lop: 6, ten: 'Tìm ƯCLN của hai số', bienThe: 400,
+  cacNhan: ['Tìm ƯCLN:'],
   sinh(r) {
     const d = r.nguyen(2, 12);
     /* Hai thừa số phải nguyên tố cùng nhau để ƯCLN đúng bằng d. Dựng tập hợp các v hợp lệ rồi bốc
@@ -1837,6 +1851,7 @@ dangKy({
 
 dangKy({
   id: 'l6-bcnn', lop: 6, ten: 'Tìm BCNN của hai số', bienThe: 400,
+  cacNhan: ['Tìm BCNN:'],
   sinh(r) {
     /* TRẦN là 60, không phải 30. Với trần 30 thì không gian khóa chỉ cho 193 khóa khác nhau trên
        1000 hạt, xa dưới ngưỡng bienThe 400 — đã đo. Trần 45 cho 364, vẫn thiếu. Trần 60 cho 504,
@@ -1874,6 +1889,7 @@ dangKy({
 
 dangKy({
   id: 'l6-luy-thua', lop: 6, ten: 'Lũy thừa với số mũ tự nhiên', bienThe: 250,
+  cacNhan: ['Viết thành một lũy thừa:'],
   sinh(r) {
     const co = r.nguyen(2, 9);
     /* Số mũ chạy tới 6, KHÔNG phải tới 3. Với trần 3 thì toàn bộ không gian khóa chỉ có 144 phần tử
@@ -1994,6 +2010,7 @@ dangKy({
 
 dangKy({
   id: 'l7-so-huu-ti', lop: 7, ten: 'Bốn phép tính với số hữu tỉ', bienThe: 500,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const PHEP = ['+', '-', 'x', ':'];
     const p = r.chon(PHEP);
@@ -2150,6 +2167,7 @@ dangKy({
 dangKy({
   id: 'l7-ti-le-thuc', lop: 7, ten: 'Tỉ lệ thức — tìm x', bienThe: 400,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tìm x:'],
   sinh(r) {
     /* Dựng ngược: chọn tỉ số tối giản p/q rồi nhân vế phải với k2. Khi đó x/q = (p·k2)/(q·k2)
        là tỉ lệ thức thật và x đúng bằng p.
@@ -2206,6 +2224,7 @@ dangKy({
 dangKy({
   id: 'l7-day-ti-so', lop: 7, ten: 'Dãy tỉ số bằng nhau', bienThe: 300,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tìm x và y:'],
   sinh(r) {
     const p = r.nguyen(2, 9);
     const cac = [];
@@ -2274,6 +2293,7 @@ function bocPoly(r, bac) {
 dangKy({
   id: 'l7-cong-tru-da-thuc', lop: 7, ten: 'Cộng, trừ đa thức một biến', bienThe: 400,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const cong = r.nguyen(0, 1) === 0;
     const A = bocPoly(r, r.nguyen(1, 3));
@@ -2318,6 +2338,7 @@ dangKy({
 dangKy({
   id: 'l7-nhan-da-thuc', lop: 7, ten: 'Nhân đa thức một biến', bienThe: 400,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const A = bocPoly(r, 1);
     const B = bocPoly(r, 1);
@@ -2357,6 +2378,7 @@ dangKy({
 dangKy({
   id: 'l7-chia-da-thuc', lop: 7, ten: 'Chia đa thức một biến', bienThe: 300,
   khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tính:'],
   sinh(r) {
     const thuong = bocPoly(r, 1);
     const chia = bocPoly(r, 1);
@@ -2935,6 +2957,38 @@ function dangKyKiemTraChoMoiBoSinh() {
             // gần chết.
             if (tiLe < 0.10) {
               loi.push('nhóm "' + nhom + '" chỉ chiếm ' + dem[nhom] + '/' + tong + ' (' + (tiLe * 100).toFixed(1) + '%), dưới sàn 10%');
+            }
+          }
+          return loi;
+        };
+      })(bs));
+    }
+
+    if (Array.isArray(bs.cacNhan)) {
+      baiKiemTra(bs.id + ': nhãn đề nằm trong danh sách đã khai', (function (bs) {
+        return function () {
+          /* Nhãn đề là thứ DUY NHẤT của một bài mà không phép kiểm nào khác chạm tới: batBien tách
+             lại toán hạng từ khóa và so đáp án, còn bài "đề in ra khớp số với khóa" chỉ nhìn chữ số.
+             Một nhãn sai — "Tìm x:" cho bài hỏi y, hay nhãn còn sót lại sau một lần sao chép bộ sinh —
+             đi thẳng ra giấy mà không gì báo. Bài này canh đúng chỗ đó.
+
+             Danh sách viết tay là cố ý, giống duocPhep và cacNhom: nó buộc mỗi lần đổi nhãn phải là
+             một quyết định có người duyệt, chứ không phải một dòng lọt qua rà soát. */
+          const loi = [];
+          const thay = new Set();
+          for (let hat = 1; hat <= SO_CA_MAC_DINH; hat++) {
+            let kq;
+            try { kq = bs.sinh(taoRng(hat)); } catch (e) { continue; }
+            const n = kq.de.nhan;
+            thay.add(n);
+            if (bs.cacNhan.indexOf(n) < 0 && loi.length < TOI_DA_LOI_BAO) {
+              loi.push('hạt ' + hat + ': nhãn ' + JSON.stringify(n) + ' không nằm trong cacNhan');
+            }
+          }
+          for (const n of bs.cacNhan) {
+            if (!thay.has(n)) {
+              loi.push('nhãn ' + JSON.stringify(n) + ' được khai trong cacNhan nhưng không xuất hiện '
+                + 'lần nào — hoặc nhánh sinh ra nó đã chết, hoặc khai thừa');
             }
           }
           return loi;
