@@ -1145,7 +1145,7 @@ Hai điều kiện `d === 1` và `b === p[0] * p[1]` là ràng buộc sư phạm
 node chay-test.js l6- > .superpowers/gd3-task5-red.txt 2>&1
 ```
 
-Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. Kỳ vọng **8 bài HỎNG**: `l6-thua-so-nguyen-to` ba bài (mang cờ nên chỉ có ba bài tự động), `l6-ucln` và `l6-bcnn` mỗi bộ ba bài (bài đối chiếu đạt trống rỗng). Tự đếm lại và báo con số thật.
+Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. Kỳ vọng **9 bài HỎNG** (ba bộ sinh × ba bài): `l6-thua-so-nguyen-to` ba bài (mang cờ nên chỉ có ba bài tự động), `l6-ucln` và `l6-bcnn` mỗi bộ ba bài (bài đối chiếu đạt trống rỗng). Tự đếm lại và báo con số thật.
 
 - [ ] **Step 4: Viết thân `sinh`**
 
