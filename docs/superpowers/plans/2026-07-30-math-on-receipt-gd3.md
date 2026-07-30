@@ -84,11 +84,24 @@ Nhịp TDD giống hai giai đoạn trước: đăng ký bộ sinh với `bienTh
 
 **Mọi bài kiểm tra dạng "phải ném lỗi" đều cần hai lớp bảo vệ.** Nếu bài chỉ bọc lời gọi trong
 `try/catch` rồi coi mọi ngoại lệ là thành công thì nó **đạt ngay khi thứ đang kiểm chưa tồn tại** —
-`ReferenceError` và `TypeError` cũng là ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn
-tại. Đã xảy ra thật ở Task 2: bài `'LuyThua: chặn cơ số và số mũ không hợp lệ'` đạt với zero dòng cài
-đặt. Vì vậy mọi bài dạng này phải: (1) kiểm kiểu hoặc phương thức tồn tại **trước** vòng lặp, và
-(2) trong `catch` thì phân biệt `ReferenceError`/`TypeError` với lỗi mà mã chủ động ném ra. Ba bài
-trong kế hoạch này đã viết theo khuôn ấy; bài mới nào cùng dạng thì làm theo.
+lỗi hạ tầng cũng là ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn tại.
+
+Đã xảy ra thật **hai lần** ở Task 2, và lần thứ hai chỉ lộ ra khi có người đột biến đúng chỗ:
+
+- Lần một: bài `'LuyThua: chặn cơ số và số mũ không hợp lệ'` đạt với zero dòng cài đặt, vì
+  `ReferenceError` "kiểu chưa tồn tại" bị tính là "đã ném lỗi đúng".
+- Lần hai: sau khi vá `ReferenceError`, bài vẫn đạt khi hàm dựng gọi một **phương thức thiếu trên
+  một object có thật** — JavaScript ném `TypeError` chứ không phải `ReferenceError`. Đây mới là hình
+  thái hay gặp, vì các kiểu và hàm dùng chung của dự án đều là phương thức trên object có sẵn
+  (`Poly.prototype.chia`, `soHoc.phanTichNguyenTo`).
+
+Vì vậy mọi bài dạng này phải: (1) kiểm kiểu **hoặc phương thức** tồn tại bằng `typeof` **trước** vòng
+lặp, và (2) trong `catch` thì coi **cả `ReferenceError` lẫn `TypeError`** là lỗi hạ tầng, không phải
+thành công. Điều này an toàn vì mọi mã trong dự án ném `new Error(...)` cho lỗi đầu vào, không bao giờ
+ném `TypeError`. Nếu về sau ai đổi sang `throw new TypeError(...)` thì bài sẽ đỏ oan — đỏ oan là chiều
+an toàn, và thông báo sẽ chỉ đúng chỗ cần sửa.
+
+Ba bài trong kế hoạch này đã viết theo khuôn ấy; bài mới nào cùng dạng thì làm theo.
 
 **Cận cứng, không vòng thử lại dựa vào xác suất.** Nếu cần bốc một giá trị thỏa điều kiện, hãy dựng tập hợp thỏa điều kiện rồi bốc đều từ đó, hoặc dùng phép biến đổi chỉ số. Một vòng `for (let lan = 0; lan < 50; lan++)` kèm giá trị dự phòng là phương án cuối, và phải giải thích vì sao không dựng được tập hợp.
 
@@ -423,7 +436,9 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
   try {
     new Poly([0, 3]).chia(new Poly([0, 2]));
   } catch (e) {
-    if (e instanceof ReferenceError) return ['Poly hoặc phụ thuộc chưa tồn tại: ' + e.message];
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
     nem = true;
   }
   if (!nem) loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
@@ -431,7 +446,9 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
   try {
     new Poly([1, 1]).chia(new Poly([0]));
   } catch (e) {
-    if (e instanceof ReferenceError) return ['Poly hoặc phụ thuộc chưa tồn tại: ' + e.message];
+    if (e instanceof ReferenceError || e instanceof TypeError) {
+      return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
+    }
     nem = true;
   }
   if (!nem) loi.push('chia cho đa thức không phải ném lỗi mà không ném');

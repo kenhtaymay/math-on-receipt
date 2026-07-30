@@ -2211,10 +2211,20 @@ baiKiemTra('LuyThua: giá trị số và chuỗi phẳng', () => {
 
 baiKiemTra('LuyThua: chặn cơ số và số mũ không hợp lệ', () => {
   /* HAI lớp bảo vệ, và cả hai đều cần. Một bài kiểm tra dạng "phải ném lỗi" mà bọc lời gọi trong
-     try/catch rồi coi mọi ngoại lệ là thành công thì sẽ ĐẠT ngay cả khi kiểu chưa được viết —
-     ReferenceError cũng là một ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn tại.
-     Vì thế: kiểm kiểu tồn tại trước vòng lặp, và trong catch thì phân biệt ReferenceError với
-     lỗi mà hàm dựng chủ động ném ra. */
+     try/catch rồi coi mọi ngoại lệ là thành công thì sẽ ĐẠT ngay cả khi thứ đang kiểm chưa tồn tại
+     — mọi lỗi hạ tầng cũng là ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn tại.
+
+     Phải bắt CẢ HAI loại lỗi hạ tầng, không chỉ ReferenceError:
+       - biến chưa khai báo          -> ReferenceError  ('LuyThua is not defined')
+       - phương thức thiếu trên một object CÓ THẬT -> TypeError ('soHoc.abc is not a function')
+     Loại thứ hai mới là hình thái hay gặp, vì các kiểu và hàm dùng chung của dự án đều là phương
+     thức trên object có sẵn. Bản đầu của bài này chỉ bắt ReferenceError, và một phép đột biến chèn
+     `soHoc.kiemTraLuyThua(co, mu)` vào hàm dựng đã làm nó ĐẠT trong khi ba bài kia đều đỏ.
+
+     Hàm dựng của LuyThua chỉ ném `new Error(...)` cho lỗi đầu vào, không bao giờ ném TypeError,
+     nên việc coi TypeError là lỗi hạ tầng ở đây là an toàn. Nếu về sau ai đổi sang `throw new
+     TypeError(...)` để báo lỗi đầu vào thì bài này sẽ đỏ oan — đỏ oan là chiều an toàn, và thông
+     báo sẽ chỉ đúng chỗ cần sửa. */
   if (typeof LuyThua !== 'function') return ['thiếu kiểu LuyThua'];
   const loi = [];
   const xau = [[2, -1], [2.5, 3], [2, 1.5]];
@@ -2223,7 +2233,9 @@ baiKiemTra('LuyThua: chặn cơ số và số mũ không hợp lệ', () => {
     try {
       new LuyThua(co, mu);
     } catch (e) {
-      if (e instanceof ReferenceError) return ['LuyThua hoặc phụ thuộc của nó chưa tồn tại: ' + e.message];
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['LuyThua hoặc phụ thuộc của nó chưa gọi được: ' + e.message];
+      }
       nem = true;
     }
     if (!nem) loi.push('LuyThua(' + co + ', ' + mu + ') phải ném lỗi mà không ném');
