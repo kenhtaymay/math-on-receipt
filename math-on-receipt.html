@@ -361,8 +361,12 @@ function Can(heSo, canSo) {
   this.canSo = canSo;
 }
 
-/* Rút mọi thừa số chính phương ra ngoài. Chia thử tới căn của canSo là đủ. */
+/* Rút mọi thừa số chính phương ra ngoài. Chia thử tới căn của canSo là đủ.
+   heSo === 0 luôn rút về Can(0, 1): đây là dạng chuẩn tắc của "0", khớp với chuoi() (trả "0" bất
+   kể canSo). Không chuẩn hóa ở đây thì bang() coi Can(0,5) và Can(0,7) là khác nhau dù cả hai đều
+   là 0 theo chuoi() và giaTriSo() — hai đường ra sẽ mâu thuẫn nhau ngay trong chính kiểu này. */
 Can.prototype.rutGon = function () {
+  if (this.heSo === 0) return new Can(0, 1);
   let h = this.heSo, c = this.canSo;
   for (let p = 2; p * p <= c; p++) {
     while (c % (p * p) === 0) { c /= p * p; h *= p; }
@@ -3726,6 +3730,9 @@ baiKiemTra('Can: giá trị số và so sánh sau khi rút gọn', () => {
   if (!new Can(1, 48).bang(new Can(4, 3))) loi.push('can48 phải bằng 4can3');
   if (new Can(2, 3).bang(new Can(3, 2))) loi.push('2can3 và 3can2 không được coi là bằng nhau');
   if (!new Can(3, 4).bang(new Can(6, 1))) loi.push('3can4 phải bằng 6');
+  /* heSo === 0 là "0" theo chuoi() bất kể canSo — bang() phải thấy hai đại diện này bằng nhau,
+     nếu không thì hai đường ra của Can mâu thuẫn nhau. Ca này từng lọt lưới bản rà soát đầu. */
+  if (!new Can(0, 5).bang(new Can(0, 7))) loi.push('Can(0,5) và Can(0,7) đều là 0, phải coi là bằng nhau');
   return loi;
 });
 
@@ -3770,7 +3777,8 @@ baiKiemTra('render: dungPhanTu dựng Can với ký tự căn thật', () => {
     { h: 1, c: 5, van: CAN + '5' },
     { h: -1, c: 5, van: TRU + CAN + '5' },
     { h: -3, c: 7, van: TRU + '3' + CAN + '7' },
-    { h: 4, c: 1, van: '4' }
+    { h: 4, c: 1, van: '4' },
+    { h: -4, c: 1, van: TRU + '4' }
   ];
   for (const x of ca) {
     const e = dungPhanTu(new Can(x.h, x.c));
