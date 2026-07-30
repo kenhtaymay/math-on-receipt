@@ -82,6 +82,14 @@ Nhịp TDD giống hai giai đoạn trước: đăng ký bộ sinh với `bienTh
 
 **`batBien` là phương tiện kiểm chứng duy nhất.** Không bộ sinh nào có bài kiểm tra viết tay. Vì vậy mỗi `batBien` phải kiểm **mọi cận** mà `sinh` có thể vi phạm — kể cả những cận trông hiển nhiên. Giai đoạn 2 đã hai lần giao `batBien` thiếu cận và cả hai lần chỉ lộ ra khi có người nới cận trong `sinh` rồi thấy test vẫn xanh.
 
+**Mọi bài kiểm tra dạng "phải ném lỗi" đều cần hai lớp bảo vệ.** Nếu bài chỉ bọc lời gọi trong
+`try/catch` rồi coi mọi ngoại lệ là thành công thì nó **đạt ngay khi thứ đang kiểm chưa tồn tại** —
+`ReferenceError` và `TypeError` cũng là ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn
+tại. Đã xảy ra thật ở Task 2: bài `'LuyThua: chặn cơ số và số mũ không hợp lệ'` đạt với zero dòng cài
+đặt. Vì vậy mọi bài dạng này phải: (1) kiểm kiểu hoặc phương thức tồn tại **trước** vòng lặp, và
+(2) trong `catch` thì phân biệt `ReferenceError`/`TypeError` với lỗi mà mã chủ động ném ra. Ba bài
+trong kế hoạch này đã viết theo khuôn ấy; bài mới nào cùng dạng thì làm theo.
+
 **Cận cứng, không vòng thử lại dựa vào xác suất.** Nếu cần bốc một giá trị thỏa điều kiện, hãy dựng tập hợp thỏa điều kiện rồi bốc đều từ đó, hoặc dùng phép biến đổi chỉ số. Một vòng `for (let lan = 0; lan < 50; lan++)` kèm giá trị dự phòng là phương án cuối, và phải giải thích vì sao không dựng được tập hợp.
 
 **Số âm.** Từ lớp 6 trở đi đề có số âm. Quy ước hiển thị: số âm đứng một mình hoặc sau dấu phép tính thì bọc ngoặc — `(−17) + 25`, `(−6) × 9`. Số âm đứng đầu biểu thức không cần ngoặc — `−17 + 25` cũng hợp lệ nhưng kế hoạch này **luôn bọc ngoặc** cho nhất quán và để trẻ đọc rõ. Dấu âm dùng `DAU_TRU` (U+2212), **không** dùng `-` ASCII. Chuỗi `khoa` thì dùng `-` ASCII.
@@ -198,11 +206,22 @@ baiKiemTra('LuyThua: giá trị số và chuỗi phẳng', () => {
 });
 
 baiKiemTra('LuyThua: chặn cơ số và số mũ không hợp lệ', () => {
+  /* HAI lớp bảo vệ, và cả hai đều cần. Một bài kiểm tra dạng "phải ném lỗi" mà bọc lời gọi trong
+     try/catch rồi coi mọi ngoại lệ là thành công thì sẽ ĐẠT ngay cả khi kiểu chưa được viết —
+     ReferenceError cũng là một ngoại lệ. Bài như vậy không bao giờ đỏ được vì lý do nó tồn tại.
+     Vì thế: kiểm kiểu tồn tại trước vòng lặp, và trong catch thì phân biệt ReferenceError với
+     lỗi mà hàm dựng chủ động ném ra. */
+  if (typeof LuyThua !== 'function') return ['thiếu kiểu LuyThua'];
   const loi = [];
   const xau = [[2, -1], [2.5, 3], [2, 1.5]];
   for (const [co, mu] of xau) {
     let nem = false;
-    try { new LuyThua(co, mu); } catch (e) { nem = true; }
+    try {
+      new LuyThua(co, mu);
+    } catch (e) {
+      if (e instanceof ReferenceError) return ['LuyThua hoặc phụ thuộc của nó chưa tồn tại: ' + e.message];
+      nem = true;
+    }
     if (!nem) loi.push('LuyThua(' + co + ', ' + mu + ') phải ném lỗi mà không ném');
   }
   return loi;
@@ -394,12 +413,27 @@ baiKiemTra('Poly: chia hết và chia có dư', () => {
 });
 
 baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho đa thức không', () => {
+  /* Cùng hai lớp bảo vệ như bài tương ứng của LuyThua, và cùng một lý do: nếu chỉ bọc try/catch
+     rồi coi mọi ngoại lệ là thành công thì bài này ĐẠT ngay khi Poly hoặc phương thức chia chưa
+     tồn tại. Kiểm cả kiểu lẫn phương thức, và phân biệt ReferenceError trong catch. */
+  if (typeof Poly !== 'function') return ['thiếu kiểu Poly'];
+  if (typeof Poly.prototype.chia !== 'function') return ['thiếu Poly.prototype.chia'];
   const loi = [];
   let nem = false;
-  try { new Poly([0, 3]).chia(new Poly([0, 2])); } catch (e) { nem = true; }
+  try {
+    new Poly([0, 3]).chia(new Poly([0, 2]));
+  } catch (e) {
+    if (e instanceof ReferenceError) return ['Poly hoặc phụ thuộc chưa tồn tại: ' + e.message];
+    nem = true;
+  }
   if (!nem) loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
   nem = false;
-  try { new Poly([1, 1]).chia(new Poly([0])); } catch (e) { nem = true; }
+  try {
+    new Poly([1, 1]).chia(new Poly([0]));
+  } catch (e) {
+    if (e instanceof ReferenceError) return ['Poly hoặc phụ thuộc chưa tồn tại: ' + e.message];
+    nem = true;
+  }
   if (!nem) loi.push('chia cho đa thức không phải ném lỗi mà không ném');
   return loi;
 });
@@ -879,10 +913,21 @@ baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () =>
 });
 
 baiKiemTra('soHoc.phanTichNguyenTo: chặn số nhỏ hơn 2', () => {
+  /* Cùng hai lớp bảo vệ như hai bài tương ứng ở Task 2 và Task 3. Ở đây `soHoc` đã tồn tại nên
+     lỗi không phải ReferenceError mà là TypeError "không phải hàm" — vẫn bị try/catch bắt và vẫn
+     làm bài này đạt hờ nếu không kiểm trước. */
+  if (typeof soHoc.phanTichNguyenTo !== 'function') return ['thiếu soHoc.phanTichNguyenTo'];
   const loi = [];
   for (const n of [1, 0, -6, 2.5]) {
     let nem = false;
-    try { soHoc.phanTichNguyenTo(n); } catch (e) { nem = true; }
+    try {
+      soHoc.phanTichNguyenTo(n);
+    } catch (e) {
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['soHoc.phanTichNguyenTo không gọi được: ' + e.message];
+      }
+      nem = true;
+    }
     if (!nem) loi.push('phanTichNguyenTo(' + n + ') phải ném lỗi mà không ném');
   }
   return loi;
