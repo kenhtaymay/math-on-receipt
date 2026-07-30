@@ -1877,7 +1877,7 @@ Kỳ vọng **6 bài HỎNG**: hai bộ mang cờ, mỗi bộ ba bài tự độ
 
 Kỳ vọng: Node **283**, trình duyệt **334**. Task này thêm 7 bài: một bài cho kiểu `Cap`, cộng ba bài tự động cho mỗi bộ sinh (cả hai đều mang cờ nên không có bài đối chiếu).
 
-**Đo bề rộng cẩn thận cho `l7-day-ti-so`.** Đề của nó là chuỗi dài nhất của cả giai đoạn: `x/9 = y/2 và x + y = 132` là 28 ký tự, còn nhãn `Tìm x và y:` thêm một dòng. Dải 48mm chứa khoảng 23 ký tự mỗi dòng nên đề này sẽ **xuống hai dòng**. Cộng nhãn là ba dòng, khoảng 12,7mm — vẫn dưới ngân sách 20mm nhưng hãy đo thật và dán số. Nếu tràn ngang thì đó là lỗi thật.
+**Đo bề rộng cẩn thận cho `l7-day-ti-so`.** Đề của nó là chuỗi dài nhất của cả giai đoạn: `x/9 = y/2 và x + y = 132` là **24 ký tự** — đã đếm bằng máy và quét toàn bộ không gian hợp lệ để xác nhận 24 là tối đa. Dải 48mm chứa khoảng 23 ký tự mỗi dòng nên đề này sẽ **xuống hai dòng**. Cộng nhãn `Tìm x và y:` là ba dòng, **đo thật được 13,76mm** — vẫn xa dưới ngân sách 20mm. (Bản kế hoạch đầu ghi 28 ký tự và ước lượng 12,7mm; cả hai đều do người viết đếm và ước thay vì đo.) Nếu tràn ngang thì đó là lỗi thật.
 
 - [ ] **Step 6: Chứng minh hai phép kiểm đều cắn**
 
