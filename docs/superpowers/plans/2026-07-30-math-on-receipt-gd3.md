@@ -1024,13 +1024,13 @@ Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. 
     for (let v = 2; v <= Math.floor(200 / d); v++) {
       if (v !== u && soHoc.ucln(u, v) === 1) hopLe.push(v);
     }
+    /* Khẳng định, không phải nhánh dự phòng: với d ≤ 12 thì Math.floor(200/d) ≥ 16, nên trong
+       2..16 luôn có số nguyên tố cùng nhau với u và khác u. Nếu câu này chạy thì một cận nào đó
+       đã bị sửa mà không sửa kèm chỗ này — ném lỗi để khung tự kiểm bắt được, chứ không trả về
+       một đề dự phòng lặng lẽ. Giai đoạn 2 đã có phán quyết: nhánh không bao giờ chạy thì không
+       ai kiểm được, nên không viết mã sinh đề trong đó. */
     if (hopLe.length === 0) {
-      /* Cặp dự phòng 4d và 5d: ucln(4,5)=1 nên ƯCLN đúng bằng d, và với d từ 2 đến 12 thì
-         4d nằm trong 8..48, 5d nằm trong 10..60 — cả hai luôn trong 8..200. */
-      return {
-        de: { nhan: 'Tìm ƯCLN:', noiDung: ['ƯCLN(' + dinhDangSo(4 * d) + ', ' + dinhDangSo(5 * d) + ')'] },
-        dap: d, khoa: 'ucln:' + (4 * d) + ',' + (5 * d)
-      };
+      throw new Error('l6-ucln: không tìm được số nguyên tố cùng nhau với ' + u + ' — cận của d hoặc của u đã bị sửa');
     }
     const v = r.chon(hopLe);
     const a = d * u, b = d * v;
@@ -1041,7 +1041,7 @@ Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. 
   },
 ```
 
-Nhánh dự phòng chỉ chạy khi `Math.floor(200 / d)` nhỏ hơn 3, tức không có `v` nào khác `u` và nguyên tố cùng nhau với nó — với `d ≤ 12` thì `Math.floor(200 / d) ≥ 16` nên **nhánh ấy không bao giờ chạy trong thực tế**. Nó ở đó để hàm dừng vô điều kiện, không phải để dùng. Hãy tự đếm số ca rơi vào nó trên 1000 hạt và báo con số; nếu khác 0 thì có gì đó tôi tính sai, hãy nói cho tôi biết.
+Câu ném lỗi trên là **khẳng định**, không phải nhánh sinh đề. Hãy tự đếm số ca chạm vào nó trên 1000 hạt và báo con số; kỳ vọng là 0. Nếu khác 0 thì tính toán của tôi sai — dừng và báo cho tôi.
 
 `l6-bcnn` — cấm hai số nguyên tố cùng nhau bằng cách dựng chúng có chung một thừa số:
 
@@ -1589,13 +1589,10 @@ Kỳ vọng **6 bài HỎNG**: hai bộ mang cờ, mỗi bộ ba bài tự độ
     for (let p = 2; p <= tranP; p++) {
       if (soHoc.ucln(p, q) === 1) hopLe.push(p);
     }
+    /* Khẳng định, không phải nhánh dự phòng — cùng lý do như l6-ucln. Với q ≤ 20 và tranP ≥ 20
+       thì trong 2..20 luôn có số nguyên tố cùng nhau với q. */
     if (hopLe.length === 0) {
-      /* Không xảy ra với q ≤ 20 và tranP ≥ 20: luôn có số nguyên tố cùng nhau với q trong 2..20.
-         Nhánh này chỉ để hàm dừng vô điều kiện. */
-      return {
-        de: { nhan: 'Tìm x:', noiDung: ['x/3 = 10/15'] },
-        dap: 2, khoa: 'tlt:2,3,10,15'
-      };
+      throw new Error('l7-ti-le-thuc: không tìm được p nguyên tố cùng nhau với ' + q + ' trong 2..' + tranP);
     }
     const p = r.chon(hopLe);
     const b = q, c = p * k2, d = q * k2;
@@ -1606,7 +1603,7 @@ Kỳ vọng **6 bài HỎNG**: hai bộ mang cờ, mỗi bộ ba bài tự độ
   },
 ```
 
-`d = q · k2` tối đa là `20 × 3 = 60` nên luôn trong cận `2..60` mà `batBien` kiểm. `c = p · k2 ≤ tranP · k2 ≤ 60` theo đúng cách chọn `tranP`. **Tự đếm số ca rơi vào nhánh dự phòng và báo con số**; kỳ vọng là 0, và nếu khác 0 thì tính toán của tôi sai.
+`d = q · k2` tối đa là `20 × 3 = 60` nên luôn trong cận `2..60` mà `batBien` kiểm. `c = p · k2 ≤ tranP · k2 ≤ 60` theo đúng cách chọn `tranP`. Hãy tự đếm số ca chạm vào câu ném lỗi và báo con số; kỳ vọng là 0.
 
 `l7-day-ti-so`:
 
