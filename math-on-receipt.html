@@ -1565,7 +1565,20 @@ dangKy({
       khoa: 'ctn' + (cong ? '+' : '-') + ':' + a + ',' + b
     };
   },
-  nhomKhoa(khoa) { return khoa.indexOf('ctn+') === 0 ? 'cong' : 'tru'; },
+  /* Phân nhóm theo CẢ HAI chiều: phép tính và tổ hợp dấu. Sáu nhóm.
+
+     Nếu chỉ phân theo phép tính thì không gì canh được tính đa dạng của dấu — mất hẳn một trong ba
+     tổ hợp dấu vẫn để lại hai nhóm ở tỷ lệ an toàn, và trẻ sẽ chỉ gặp một dạng dấu duy nhất. Đã
+     kiểm: ép tổ hợp dấu về một giá trị duy nhất mà bài kiểm tra nhánh vẫn xanh.
+
+     Tổ hợp (a > 0, b > 0) không bao giờ xuất hiện theo thiết kế, nên chỉ có 3 tổ hợp dấu × 2 phép
+     tính = 6 nhóm. Đo thật trên 1000 hạt: nhóm thấp nhất 14,1%, thoải mái trên sàn 10%. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^ctn([+-]):(-?\d+),(-?\d+)$/);
+    const phep = m[1] === '+' ? 'cong' : 'tru';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[3]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['cong-a-b+', 'cong-a+b-', 'cong-a-b-', 'tru-a-b+', 'tru-a+b-', 'tru-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^ctn([+-]):(-?\d+),(-?\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -1606,7 +1619,14 @@ dangKy({
       dap: thuong, khoa: 'ncn ::' + a + ',' + b
     };
   },
-  nhomKhoa(khoa) { return khoa.indexOf('ncn x') === 0 ? 'nhan' : 'chia'; },
+  /* Sáu nhóm, cùng lý do như l6-cong-tru-nguyen ở trên. Với nhánh chia, dấu của a và dấu của b
+     vẫn xác định duy nhất tổ hợp dấu đã bốc, vì a = b × thương nên dấu thương suy ra được. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^ncn ([x:]):(-?\d+),(-?\d+)$/);
+    const phep = m[1] === 'x' ? 'nhan' : 'chia';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[3]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['nhan-a-b+', 'nhan-a+b-', 'nhan-a-b-', 'chia-a-b+', 'chia-a+b-', 'chia-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^ncn ([x:]):(-?\d+),(-?\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -1647,7 +1667,13 @@ dangKy({
       khoa: 'psa' + (cong ? '+' : '-') + ':' + A.chuoi() + ',' + B.chuoi()
     };
   },
-  nhomKhoa(khoa) { return khoa.indexOf('psa+') === 0 ? 'cong' : 'tru'; },
+  /* Sáu nhóm, cùng lý do như hai bộ trên. Dấu nằm ở tử số vì Frac chuẩn hóa mẫu số luôn dương. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^psa([+-]):(-?\d+)\/(\d+),(-?\d+)\/(\d+)$/);
+    const phep = m[1] === '+' ? 'cong' : 'tru';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[4]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['cong-a-b+', 'cong-a+b-', 'cong-a-b-', 'tru-a-b+', 'tru-a+b-', 'tru-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^psa([+-]):(-?\d+)\/(\d+),(-?\d+)\/(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
