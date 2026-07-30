@@ -5637,17 +5637,24 @@ baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ 
 });
 
 baiKiemTra('render: quy tắc CSS số mũ giữ dòng có sup cao đúng một dòng chữ', () => {
-  /* Quy tắc ".luy-thua sup, .da-thuc sup { … line-height: 0 }" không có bài nào canh, và cả hai
-     cách đánh mất nó đều lặng lẽ: bỏ ".da-thuc" khỏi bộ chọn, hoặc bỏ hẳn "line-height: 0" — cả
-     hai đều để 351/351 bài xanh. Ngân sách 20mm không bắt được vì đề chật nhất mới 13,76mm, còn xa
+  /* Quy tắc ".luy-thua sup, .da-thuc sup, .nhan-tu sup { … line-height: 0 }" không có bài nào canh,
+     và cả hai cách đánh mất nó đều lặng lẽ: bỏ một lớp khỏi bộ chọn, hoặc bỏ hẳn "line-height: 0" —
+     cả hai đều để mọi bài khác vẫn xanh. Ngân sách 20mm không bắt được vì đề chật nhất còn xa
      ngưỡng. Một lần refactor CSS sẽ đánh mất nó mà không ai biết.
 
-     Số tham chiếu, ĐO THẬT trong Chrome không giao diện trên ba bản sao chỉ khác nhau ở dòng CSS ấy
+     .nhan-tu PHẢI có mặt: bộ chọn có ba lớp (".luy-thua sup, .da-thuc sup, .nhan-tu sup") nhưng
+     trước khi có dòng đo này, bài chỉ đo ".da-thuc" và ".luy-thua" — xóa ".nhan-tu sup" khỏi bộ
+     chọn vẫn để mọi bài xanh (kể cả bài này ở phiên bản cũ), trong khi dòng đề thật của
+     l8-hang-dang-thuc ((x−5)²) đặt kiểu nhanTu THẲNG vào de.noiDung nên phình từ 16px lên 19px trên
+     giấy in — một lỗi ĐƯỜNG IN RA, không phải đường hiển thị đáp án.
+
+     Số tham chiếu, ĐO THẬT trong Chrome không giao diện trên các bản sao chỉ khác nhau ở dòng CSS ấy
      (không phải bằng cách chèn thêm quy tắc ghi đè — chèn thêm cho ra số khác vì line-height kế
      thừa 1,45 không giống line-height:normal):
-       - có quy tắc                     : dòng .da-thuc có sup = 16px  (bằng dòng chữ thường)
+       - có quy tắc                     : dòng .da-thuc / .nhan-tu có sup = 16px  (bằng dòng chữ thường)
        - bỏ "line-height: 0"            : 17px
        - bỏ ".da-thuc" khỏi bộ chọn     : 19px  (phình 16,6%)
+       - bỏ ".nhan-tu" khỏi bộ chọn     : 19px  (phình 16,6%)
      Vì vậy khẳng định ĐÚNG 16px, và đồng thời khẳng định bằng chiều cao dòng chữ thường — mốc thứ
      hai để nếu ai đổi --co-chu thì thông báo lỗi chỉ đúng vào chỗ cần sửa.
 
@@ -5670,10 +5677,11 @@ baiKiemTra('render: quy tắc CSS số mũ giữ dòng có sup cao đúng một 
     }
     const dongDaThuc = themDong(dungPhanTu(new Poly([0, -5, 3])));
     const dongLuyThua = themDong(dungPhanTu(new LuyThua(2, 3)));
+    const dongNhanTu = themDong(dungPhanTu({ kieu: 'nhanTu', cac: [[new Poly([-5, 1]), 2]] }));
     const dongThuong = themDong('3x2 - 5x');
 
     /* Không có thẻ sup thì cả phép đo vô nghĩa — nó sẽ đo một dòng chữ thường và ĐẠT hờ. */
-    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua]]) {
+    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua], ['nhân tử', dongNhanTu]]) {
       if (!d.querySelector('sup')) loi.push('dòng ' + ten + ' không có thẻ sup nào, phép đo vô nghĩa');
     }
     if (loi.length) return loi;
@@ -5683,12 +5691,12 @@ baiKiemTra('render: quy tắc CSS số mũ giữ dòng có sup cao đúng một 
       loi.push('dòng chữ thường cao ' + caoThuong + 'px chứ không ' + CAO_MOT_DONG_PX
         + 'px — mốc tham chiếu đã đổi (có thể do --co-chu hoặc line-height), hãy đo lại rồi sửa hằng số');
     }
-    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua]]) {
+    for (const [ten, d] of [['đa thức', dongDaThuc], ['lũy thừa', dongLuyThua], ['nhân tử', dongNhanTu]]) {
       const cao = d.offsetHeight;
       if (cao !== CAO_MOT_DONG_PX || cao !== caoThuong) {
         loi.push('dòng ' + ten + ' có thẻ sup cao ' + cao + 'px, phải là ' + CAO_MOT_DONG_PX
           + 'px (bằng dòng chữ thường ' + caoThuong + 'px) — quy tắc CSS số mũ đã mất: kiểm bộ chọn'
-          + ' ".luy-thua sup, .da-thuc sup" còn đủ hai lớp và còn "line-height: 0" hay không');
+          + ' ".luy-thua sup, .da-thuc sup, .nhan-tu sup" còn đủ ba lớp và còn "line-height: 0" hay không');
       }
     }
   } finally {
