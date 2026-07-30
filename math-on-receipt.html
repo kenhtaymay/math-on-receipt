@@ -4187,6 +4187,12 @@ baiKiemTra('render: dungPhanTu dựng Poly với số mũ trên và dấu trừ 
     { hs: [0, -5, 3], van: '3x2 ' + TRU + ' 5x', sup: ['2'] },
     { hs: [-8, 9, 0, -1], van: TRU + 'x3 + 9x ' + TRU + ' 8', sup: ['3'] },
     { hs: [1, 0, 1], van: 'x2 + 1', sup: ['2'] },
+    /* Ca HAI THE sup trong cung mot da thuc. Ba ca tren deu chi co 0 hoac 1 the sup, nen mot loi
+       chi lo ra o the thu hai tro di — vi du so mu bi gan sai do loi bien vong lap trong mot lan
+       refactor — se khong bai nao bat duoc. Va day khong phai ca bien: l7-cong-tru-da-thuc sinh
+       ra dang nay that, do duoc o hat 8 la "5x^3 - 2x^2 + 4x - 9". Mang sup duoi day duoc khang
+       dinh THEO DUNG THU TU, nen so mu dat nham cho cung bi bat. */
+    { hs: [-9, 4, -2, 5], van: '5x3 ' + TRU + ' 2x2 + 4x ' + TRU + ' 9', sup: ['3', '2'] },
     { hs: [0], van: '0', sup: [] }
   ];
   for (const c of ca) {
