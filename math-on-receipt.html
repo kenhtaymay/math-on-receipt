@@ -3140,6 +3140,24 @@ function l9VePt(a, b, c) {
     + ' = ' + inSoCoDauKhongNgoac(c);
 }
 
+/* So đáp án kiểu tapSo với cặp nghiệm (n1, n2) đã sắp tăng dần — dùng chung cho l9-pt-bac-hai và
+   l9-viet, hai bộ cùng biểu diễn đáp án bằng { kieu: 'tapSo', cac: [...] } và cùng bốn dòng kiểm
+   giống hệt nhau trước khi trích ra đây. Trả về chuỗi lỗi nếu sai, null nếu đúng.
+
+   Đây KHÔNG phải hàm dùng chung kiểu l9VePt ở trên: l9VePt được gọi từ CẢ sinh() lẫn batBien() nên
+   một lỗi trong chính nó lọt qua cả hai vế. Ở đây batBien vẫn tự tính n1, n2 độc lập từ khóa (qua
+   kq.khoa.match(...)) TRƯỚC KHI gọi hàm này — hàm chỉ gom lại phép so kết quả, không phải nơi cả
+   sinh() lẫn batBien() cùng đọc một công thức dựng đề. Không có nguy cơ "hai vế đọc chung một hàm
+   nên vẫn khớp nhau dù sai" ở hàm này. */
+function loiDapAnHaiNghiem(dap, n1, n2) {
+  if (!dap || dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
+  const mong = n1 === n2 ? [n1] : [n1, n2];
+  if (dap.cac.join(',') !== mong.join(',')) {
+    return 'đáp án [' + dap.cac.join(',') + '] sai, phải là [' + mong.join(',') + ']';
+  }
+  return null;
+}
+
 dangKy({
   id: 'l9-he-pt', lop: 9, ten: 'Giải hệ hai phương trình bậc nhất hai ẩn', bienThe: 400,
   khoaKhongPhaiSoDe: true,
@@ -3259,11 +3277,8 @@ dangKy({
     if (n1 + n2 === 0) {
       return 'hai nghiệm đối nhau (' + n1 + ', ' + n2 + '), hệ số bậc nhất triệt tiêu, đề suy biến thành hiệu hai bình phương: ' + kq.khoa;
     }
-    if (!kq.dap || kq.dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
-    const mong = n1 === n2 ? [n1] : [n1, n2];
-    if (kq.dap.cac.join(',') !== mong.join(',')) {
-      return 'đáp án [' + kq.dap.cac.join(',') + '] sai, phải là [' + mong.join(',') + ']';
-    }
+    const loiDap = loiDapAnHaiNghiem(kq.dap, n1, n2);
+    if (loiDap) return loiDap;
     /* de.chuoi() là phương thức Poly dùng chung, đã được kiểm rộng qua nhiều bộ sinh đa thức khác
        (l7-cong-tru-da-thuc...) — rủi ro "hai vế đọc chung một hàm sai" ở đây nhẹ hơn nhiều so với
        l9VePt/inCanBacBa (hàm mới toanh chỉ Task 8 mới thêm), nhưng nguyên lý vẫn như nhau: bài này
@@ -3309,11 +3324,8 @@ dangKy({
     const n1 = Number(m[1]), n2 = Number(m[2]);
     if (n1 < 1 || n1 > 9 || n2 < 1 || n2 > 9) return 'hai số ngoài 1..9: ' + kq.khoa;
     if (n1 > n2) return 'hai số phải ghi theo thứ tự tăng dần trong khóa: ' + kq.khoa;
-    if (!kq.dap || kq.dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
-    const mong = n1 === n2 ? [n1] : [n1, n2];
-    if (kq.dap.cac.join(',') !== mong.join(',')) {
-      return 'đáp án [' + kq.dap.cac.join(',') + '] sai, phải là [' + mong.join(',') + ']';
-    }
+    const loiDap = loiDapAnHaiNghiem(kq.dap, n1, n2);
+    if (loiDap) return loiDap;
     /* dinhDangSo là hàm định dạng số dùng chung toàn dự án, đã được hàng chục bộ sinh khác kiểm
        qua — không phải hàm riêng của l9-viet, nên rủi ro "hai vế đọc chung hàm sai" ở đây thấp. */
     const mongDoiDe = 'tổng ' + dinhDangSo(n1 + n2) + ', tích ' + dinhDangSo(n1 * n2);
