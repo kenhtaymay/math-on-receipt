@@ -761,7 +761,20 @@ function inSoCoDau(n) {
 dangKy({
   id: 'l6-cong-tru-nguyen', lop: 6, ten: 'Cộng, trừ số nguyên', bienThe: 500,
   sinh(r) { throw new Error('chưa làm'); },
-  nhomKhoa(khoa) { return khoa.indexOf('ctn+') === 0 ? 'cong' : 'tru'; },
+  /* Phân nhóm theo CẢ HAI chiều: phép tính và tổ hợp dấu. Sáu nhóm.
+
+     Nếu chỉ phân theo phép tính thì không gì canh được tính đa dạng của dấu — mất hẳn một trong ba
+     tổ hợp dấu vẫn để lại hai nhóm ở tỷ lệ an toàn, và trẻ sẽ chỉ gặp một dạng dấu duy nhất. Đã
+     kiểm: ép tổ hợp dấu về một giá trị duy nhất mà bài kiểm tra nhánh vẫn xanh.
+
+     Tổ hợp (a > 0, b > 0) không bao giờ xuất hiện theo thiết kế, nên chỉ có 3 tổ hợp dấu × 2 phép
+     tính = 6 nhóm. Đo thật trên 1000 hạt: nhóm thấp nhất 14,1%, thoải mái trên sàn 10%. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^ctn([+-]):(-?\d+),(-?\d+)$/);
+    const phep = m[1] === '+' ? 'cong' : 'tru';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[3]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['cong-a-b+', 'cong-a+b-', 'cong-a-b-', 'tru-a-b+', 'tru-a+b-', 'tru-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^ctn([+-]):(-?\d+),(-?\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -783,7 +796,14 @@ dangKy({
 dangKy({
   id: 'l6-nhan-chia-nguyen', lop: 6, ten: 'Nhân, chia số nguyên', bienThe: 400,
   sinh(r) { throw new Error('chưa làm'); },
-  nhomKhoa(khoa) { return khoa.indexOf('ncn x') === 0 ? 'nhan' : 'chia'; },
+  /* Sáu nhóm, cùng lý do như l6-cong-tru-nguyen ở trên. Với nhánh chia, dấu của a và dấu của b
+     vẫn xác định duy nhất tổ hợp dấu đã bốc, vì a = b × thương nên dấu thương suy ra được. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^ncn ([x:]):(-?\d+),(-?\d+)$/);
+    const phep = m[1] === 'x' ? 'nhan' : 'chia';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[3]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['nhan-a-b+', 'nhan-a+b-', 'nhan-a-b-', 'chia-a-b+', 'chia-a+b-', 'chia-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^ncn ([x:]):(-?\d+),(-?\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -812,7 +832,13 @@ dangKy({
 dangKy({
   id: 'l6-phan-so-am', lop: 6, ten: 'Phân số có số âm', bienThe: 400,
   sinh(r) { throw new Error('chưa làm'); },
-  nhomKhoa(khoa) { return khoa.indexOf('psa+') === 0 ? 'cong' : 'tru'; },
+  /* Sáu nhóm, cùng lý do như hai bộ trên. Dấu nằm ở tử số vì Frac chuẩn hóa mẫu số luôn dương. */
+  nhomKhoa(khoa) {
+    const m = khoa.match(/^psa([+-]):(-?\d+)\/(\d+),(-?\d+)\/(\d+)$/);
+    const phep = m[1] === '+' ? 'cong' : 'tru';
+    return phep + (Number(m[2]) < 0 ? '-a-' : '-a+') + (Number(m[4]) < 0 ? 'b-' : 'b+');
+  },
+  cacNhom: ['cong-a-b+', 'cong-a+b-', 'cong-a-b-', 'tru-a-b+', 'tru-a+b-', 'tru-a-b-'],
   batBien(kq) {
     const m = kq.khoa.match(/^psa([+-]):(-?\d+)\/(\d+),(-?\d+)\/(\d+)$/);
     if (!m) return 'khóa sai dạng: ' + kq.khoa;
@@ -926,7 +952,11 @@ Kỳ vọng: Node **237**, trình duyệt **278**.
 Trên **một bản sao vứt đi**, hai phép, dán nguyên văn output:
 
 1. Trong `sinh` của `l6-cong-tru-nguyen`, bỏ `inSoCoDau` mà in thẳng `dinhDangSo(a)` → phải thấy `l6-cong-tru-nguyen: bất biến` báo HỎNG với thông báo về đề in ra không khớp khóa. Đây là phép canh chuyện ngoặc và dấu âm, thứ bài đối chiếu chung không thấy.
-2. Trong `sinh` của `l6-nhan-chia-nguyen`, ép `to` luôn bằng `1` (tức `a` dương, `b` âm) → phải thấy bài nhánh của nó báo HỎNG. Nếu không đỏ thì `nhomKhoa` của nó có vấn đề, không phải phép thử.
+2. Trong `sinh` của `l6-nhan-chia-nguyen`, ép `to` luôn bằng `1` → phải thấy bài nhánh của nó báo HỎNG với thông báo về `cacNhom`, **nêu tên bốn nhóm vắng mặt**. Bốn chứ không phải hai: ép `to` cố định làm mất một tổ hợp dấu ở *cả hai* nhánh phép tính.
+
+3. Trong `sinh` của `l6-cong-tru-nguyen`, ép `cong` luôn `true` → bài nhánh của nó phải báo HỎNG với ba nhóm `tru-*` vắng mặt. Phép này canh chiều còn lại: mất một nhánh phép tính.
+
+Hai phép trên là lý do `nhomKhoa` phân theo **cả hai** chiều. Nếu nó chỉ phân theo phép tính thì phép 2 sẽ **không** đỏ — đã kiểm thật, phân bố nhân/chia vẫn 504/496 sau khi ép `to`, và bài nhánh im lặng.
 
 - [ ] **Step 7: Commit**
 
