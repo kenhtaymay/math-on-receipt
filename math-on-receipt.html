@@ -2335,13 +2335,16 @@ dangKy({
     if (!kq.dap.bang(thuong)) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp thương ' + thuong.chuoi();
     }
-    /* Số bị chia dựng ngược từ thương × số chia, nên phép chia luôn hết. Kiểm lại điều đó bằng
-       chính Poly.chia — nếu nó ném lỗi hoặc còn dư thì bộ sinh đã dựng sai. */
+    /* Số bị chia dựng ngược từ thương × số chia. KHÔNG chia ngược lại để "kiểm tra" — phép ấy
+       không thể phát hiện lỗi nào từ sinh, vì thuong.nhan(chia) luôn chia hết cho chia về mặt
+       toán học, nên `còn dư` và `chia ngược không cho lại thương` là hai điều kiện không bao giờ
+       đúng. Chúng chỉ canh chính Poly.chia, và việc ấy đã có hai bài kiểm tra riêng của Poly lo.
+       Một phép kiểm không bao giờ đỏ được thì không ai kiểm được nó — cùng phán quyết đã áp cho
+       nhánh "giá trị vượt một triệu" của l6-luy-thua.
+
+       Thứ THẬT SỰ bắt được đề chia không hết là phép so chuỗi mongDoiDe phía dưới: nó dựng lại
+       đề từ khóa, nên mọi sai khác giữa đề in ra và tích thương × số chia đều lộ ra. */
     const biChia = thuong.nhan(chia);
-    let kt;
-    try { kt = biChia.chia(chia); } catch (e) { return 'Poly.chia ném lỗi trên khóa hợp lệ: ' + e.message; }
-    if (!kt.du.laKhong()) return 'phép chia còn dư ' + kt.du.chuoi() + ' trên khóa ' + kq.khoa;
-    if (!kt.thuong.bang(thuong)) return 'chia ngược không cho lại thương: ' + kt.thuong.chuoi();
     const mongDoiDe = '(' + biChia.chuoi() + ') : (' + chia.chuoi() + ')';
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
     if (deThat !== mongDoiDe) {
