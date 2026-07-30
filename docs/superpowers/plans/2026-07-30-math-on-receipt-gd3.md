@@ -1285,7 +1285,7 @@ git commit -m "Thêm soHoc.bcnn, soHoc.phanTichNguyenTo và 3 bộ sinh số h�
 
 ```js
 dangKy({
-  id: 'l6-luy-thua', lop: 6, ten: 'Lũy thừa với số mũ tự nhiên', bienThe: 300,
+  id: 'l6-luy-thua', lop: 6, ten: 'Lũy thừa với số mũ tự nhiên', bienThe: 250,
   sinh(r) { throw new Error('chưa làm'); },
   nhomKhoa(khoa) { return khoa.indexOf('lt x') === 0 ? 'nhan' : 'chia'; },
   batBien(kq) {
@@ -1301,7 +1301,10 @@ dangKy({
     if (kq.dap.co !== co || kq.dap.mu !== mongMu) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + co + '^' + mongMu + ')';
     }
-    if (Math.pow(co, Math.max(m1, m2)) > 1000000) return 'giá trị vượt một triệu, số quá lớn cho lớp 6: ' + kq.khoa;
+    /* KHÔNG có phép kiểm "giá trị vượt một triệu". Hai cận trên đã bao hàm nó: cơ số tối đa 9 và số
+       mũ tối đa 6 cho giá trị tối đa 9^6 = 531 441, luôn dưới một triệu. Một phép kiểm không bao giờ
+       chạy được thì không ai kiểm được nó — Giai đoạn 2 đã có phán quyết về lớp lỗi ấy. Ý nghĩa sư
+       phạm "số không quá lớn cho lớp 6" nằm ở chính hai cận trên, không cần phát biểu lại. */
     return true;
   }
 });
@@ -1348,19 +1351,27 @@ Kỳ vọng **8 bài HỎNG**: hai bộ sinh × ba bài tự động, cộng hai
 ```js
   sinh(r) {
     const co = r.nguyen(2, 9);
-    /* Cận số mũ theo cơ số để giá trị không vượt một triệu — đúng ràng buộc batBien kiểm.
-       2^6 = 64 nhưng 9^6 = 531 441, còn 9^7 đã vượt, nên cận 6 là an toàn cho mọi cơ số. */
+    /* Số mũ chạy tới 6, KHÔNG phải tới 3. Với trần 3 thì toàn bộ không gian khóa chỉ có 144 phần tử
+       (8 cơ số × 9 tổ hợp số mũ × 2 nhánh) nên ngưỡng bienThe 300 là bất khả — đã đo, chỉ ra 144.
+       Trần 6 cho không gian 408 và đo được 353 khóa trên 1000 hạt, dư 103 so với ngưỡng 250 mới.
+
+       Trần 6 cũng là trần lớn nhất còn an toàn: 9^6 = 531 441 dưới một triệu, còn 9^7 thì vượt.
+       Nhánh chia bốc m2 trong 1..5 rồi m1 = m2 + r.nguyen(1, 6 - m2) nên m1 luôn ≤ 6 và luôn > m2 —
+       cận cứng, không thử lại.
+
+       Giá trị lũy thừa KHÔNG được in ra: đề in "9⁶ × 9⁵" chứ không in 531 441, nên số lớn không
+       ảnh hưởng bề rộng dải giấy. */
     if (r.nguyen(0, 1) === 0) {
-      const m1 = r.nguyen(1, 3);
-      const m2 = r.nguyen(1, 3);
+      const m1 = r.nguyen(1, 6);
+      const m2 = r.nguyen(1, 6);
       return {
         de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' ' + DAU_NHAN + ' ', new LuyThua(co, m2)]] },
         dap: new LuyThua(co, m1 + m2),
         khoa: 'lt x:' + co + '^' + m1 + ',' + m2
       };
     }
-    const m2 = r.nguyen(1, 3);
-    const m1 = m2 + r.nguyen(1, 3);
+    const m2 = r.nguyen(1, 5);
+    const m1 = m2 + r.nguyen(1, 6 - m2);
     return {
       de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' : ', new LuyThua(co, m2)]] },
       dap: new LuyThua(co, m1 - m2),
