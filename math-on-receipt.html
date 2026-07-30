@@ -1841,6 +1841,116 @@ dangKy({
   }
 });
 
+dangKy({
+  id: 'l6-luy-thua', lop: 6, ten: 'Lũy thừa với số mũ tự nhiên', bienThe: 250,
+  sinh(r) {
+    const co = r.nguyen(2, 9);
+    /* Số mũ chạy tới 6, KHÔNG phải tới 3. Với trần 3 thì toàn bộ không gian khóa chỉ có 144 phần tử
+       (8 cơ số × 9 tổ hợp số mũ × 2 nhánh) nên ngưỡng bienThe 300 là bất khả — đã đo, chỉ ra 144.
+       Trần 6 cho không gian 408 và đo được 353 khóa trên 1000 hạt, dư 103 so với ngưỡng 250 mới.
+
+       Trần 6 cũng là trần lớn nhất còn an toàn: 9^6 = 531 441 dưới một triệu, còn 9^7 thì vượt.
+       Nhánh chia bốc m2 trong 1..5 rồi m1 = m2 + r.nguyen(1, 6 - m2) nên m1 luôn ≤ 6 và luôn > m2 —
+       cận cứng, không thử lại.
+
+       Giá trị lũy thừa KHÔNG được in ra: đề in "9⁶ × 9⁵" chứ không in 531 441, nên số lớn không
+       ảnh hưởng bề rộng dải giấy. */
+    if (r.nguyen(0, 1) === 0) {
+      const m1 = r.nguyen(1, 6);
+      const m2 = r.nguyen(1, 6);
+      return {
+        de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' ' + DAU_NHAN + ' ', new LuyThua(co, m2)]] },
+        dap: new LuyThua(co, m1 + m2),
+        khoa: 'lt x:' + co + '^' + m1 + ',' + co + '^' + m2
+      };
+    }
+    const m2 = r.nguyen(1, 5);
+    const m1 = m2 + r.nguyen(1, 6 - m2);
+    return {
+      de: { nhan: 'Viết thành một lũy thừa:', noiDung: [[new LuyThua(co, m1), ' : ', new LuyThua(co, m2)]] },
+      dap: new LuyThua(co, m1 - m2),
+      khoa: 'lt ::' + co + '^' + m1 + ',' + co + '^' + m2
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('lt x') === 0 ? 'nhan' : 'chia'; },
+  batBien(kq) {
+    /* Khóa ghi cơ số ở CẢ HAI vế — `lt x:2^3,2^4`, không phải `lt x:2^3,4`. Hai lý do:
+
+       1. Đề in ra là "2^3 × 2^4", tức cơ số xuất hiện HAI lần. Nếu khóa chỉ ghi một lần thì bài
+          kiểm tra `'<id>: đề in ra khớp số với khóa'` đỏ ở mọi ca — đã đo, khóa cho [2,3,4] còn đề
+          cho [2,3,2,4]. Bản đầu của kế hoạch mắc đúng lỗi này.
+       2. Quy tắc lũy thừa a^m × a^n = a^(m+n) chỉ đúng khi HAI CƠ SỐ BẰNG NHAU. Trước đây điều ấy
+          nằm ngầm trong định dạng khóa nên không ai kiểm được; nay batBien kiểm tường minh. */
+    const m = kq.khoa.match(/^lt ([x:]):(\d+)\^(\d+),(\d+)\^(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const co = Number(m[2]), m1 = Number(m[3]), co2 = Number(m[4]), m2 = Number(m[5]);
+    if (co !== co2) {
+      return 'hai cơ số khác nhau (' + co + ' và ' + co2 + ') — quy tắc lũy thừa chỉ đúng khi cùng'
+        + ' cơ số: ' + kq.khoa;
+    }
+    if (co < 2 || co > 9) return 'cơ số ngoài 2..9: ' + kq.khoa;
+    if (m1 < 1 || m1 > 6 || m2 < 1 || m2 > 6) return 'số mũ ngoài 1..6: ' + kq.khoa;
+    const mongMu = m[1] === 'x' ? m1 + m2 : m1 - m2;
+    if (mongMu < 0) return 'số mũ đáp án âm, lớp 6 chưa học: ' + kq.khoa;
+    if (m[1] === ':' && m1 <= m2) return 'nhánh chia cần số mũ thứ nhất lớn hơn: ' + kq.khoa;
+    if (!(kq.dap instanceof LuyThua)) return 'đáp án phải là LuyThua';
+    if (kq.dap.co !== co || kq.dap.mu !== mongMu) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + co + '^' + mongMu + ')';
+    }
+    /* KHÔNG có phép kiểm "giá trị vượt một triệu". Hai cận trên đã bao hàm nó: cơ số tối đa 9 và số
+       mũ tối đa 6 cho giá trị tối đa 9^6 = 531 441, luôn dưới một triệu. Một phép kiểm không bao giờ
+       chạy được thì không ai kiểm được nó — Giai đoạn 2 đã có phán quyết về lớp lỗi ấy. Ý nghĩa sư
+       phạm "số không quá lớn cho lớp 6" nằm ở chính hai cận trên, không cần phát biểu lại. */
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l6-thu-tu-phep-tinh', lop: 6, ten: 'Thứ tự thực hiện phép tính', bienThe: 400,
+  sinh(r) {
+    /* Cận đã được chọn để hai nhánh luôn có khoảng hợp lệ không rỗng, KHÔNG cần kẹp giá trị.
+       Cơ số 2..4 và số mũ 2..3 cho lũy thừa tối đa 4³ = 64; nhân với thừa số tối đa 9 thì tích
+       tối đa là 576. Vì a chạy tới 999 nên nhánh cộng luôn còn chỗ (999 − 576 = 423 ≥ 1) và
+       nhánh trừ luôn còn chỗ (576 ≤ 999). Cơ số 5 bị loại vì 5³ = 125, nhân 9 ra 1125 > 999. */
+    const co = r.nguyen(2, 4);
+    const mu = r.nguyen(2, 3);
+    const b = r.nguyen(2, 9);
+    const tich = b * Math.pow(co, mu);
+    const lt = new LuyThua(co, mu);
+    if (r.nguyen(0, 1) === 0) {
+      const a = r.nguyen(1, 999 - tich);
+      return {
+        de: { nhan: null, noiDung: [[dinhDangSo(a) + ' + ' + dinhDangSo(b) + ' ' + DAU_NHAN + ' ', lt]] },
+        dap: a + tich,
+        khoa: 'ttpt+:' + a + ',' + b + ',' + co + '^' + mu
+      };
+    }
+    const a = r.nguyen(tich, 999);
+    return {
+      de: { nhan: null, noiDung: [[dinhDangSo(a) + ' ' + DAU_TRU + ' ' + dinhDangSo(b) + ' ' + DAU_NHAN + ' ', lt]] },
+      dap: a - tich,
+      khoa: 'ttpt-:' + a + ',' + b + ',' + co + '^' + mu
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ttpt+') === 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const m = kq.khoa.match(/^ttpt([+-]):(\d+),(\d+),(\d+)\^(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]), co = Number(m[4]), mu = Number(m[5]);
+    if (a < 1 || a > 999) return 'số hạng đầu ngoài 1..999: ' + kq.khoa;
+    if (b < 2 || b > 9) return 'thừa số ngoài 2..9: ' + kq.khoa;
+    if (co < 2 || co > 4) return 'cơ số ngoài 2..4: ' + kq.khoa;
+    if (mu < 2 || mu > 3) return 'số mũ ngoài 2..3: ' + kq.khoa;
+    const tich = b * Math.pow(co, mu);
+    const mongDoi = m[1] === '+' ? a + tich : a - tich;
+    if (kq.dap !== mongDoi) {
+      return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa + ' (lũy thừa trước, rồi nhân, rồi cộng trừ)';
+    }
+    if (kq.dap < 0) return 'đáp án âm ' + kq.dap;
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
