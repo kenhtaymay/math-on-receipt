@@ -2167,7 +2167,7 @@ dangKy({
     };
   },
   /* nhomKhoa CHỈ phân theo phép tính — bốn nhóm, KHÔNG mười hai. Chiều dấu được canh bằng một bài
-     kiểm tra riêng ("l7-so-huu-ti: cả ba tổ hợp dấu…"), không bằng nhomKhoa.
+     kiểm tra riêng ("đặc tả l7-so-huu-ti: cả ba tổ hợp dấu…"), không bằng nhomKhoa.
 
      Lý do là con số, không phải sở thích: bài kiểm tra nhánh dùng chung có SÀN CỨNG 10% cho mỗi
      nhóm khai trong cacNhom. Đã đo phân bố 12 nhóm (4 phép × 3 tổ hợp dấu) trên đúng 1000 hạt mà
@@ -5030,7 +5030,7 @@ baiKiemTra('batPt: chuỗi đáp án chính xác ở cả hai đường ra', () 
   /* Lỗi nặng nhất của dự án — đáp án hiện lên màn hình là "213171111" thay vì "2 × 3 × 7 × 11" —
      sống sót qua chín lượt rà soát vì bài render chỉ đòi "chuỗi không rỗng". Dạng batPt là dạng
      đáp án mới nên phải có ngay từ đầu một bài khẳng định CHUỖI CHÍNH XÁC ở cả hai đường ra, không
-     phải tính chất chung chung — cùng bài học như 'l6-thua-so-nguyen-to: chuỗi đáp án...' ở trên. */
+     phải tính chất chung chung — cùng bài học như 'đặc tả l6-thua-so-nguyen-to: chuỗi đáp án...'. */
   const loi = [];
   const ca = [['>', 4, 'x > 4'], ['<', -3, 'x < ' + DAU_TRU + '3'], ['>=', 0, 'x >= 0'], ['<=', 7, 'x <= 7']];
   for (const [dau, gt, s] of ca) {
@@ -5045,7 +5045,7 @@ baiKiemTra('batPt: chuỗi đáp án chính xác ở cả hai đường ra', () 
   return loi;
 });
 
-baiKiemTra('l6-thua-so-nguyen-to: chuỗi đáp án hiện lên màn hình phải CHÍNH XÁC, không phải dãy chữ số nối phẳng', () => {
+baiKiemTra('đặc tả l6-thua-so-nguyen-to: chuỗi đáp án hiện lên màn hình phải CHÍNH XÁC, không phải dãy chữ số nối phẳng', () => {
   /* Bài này ra đời sau một lỗi đã lọt qua cả 296 bài Node và 351 bài trình duyệt: đáp án của
      l6-thua-so-nguyen-to là mảng lồng [[2,1],[3,3],[11,1]], chuoiHoa không có nhánh nào cho dạng
      ấy nên rơi xuống nhánh Array.isArray và nối PHẲNG, KHÔNG dấu phân cách. Cha mẹ nhìn thấy
@@ -5395,7 +5395,7 @@ baiKiemTra('sinhMotBai: bộ sinh luôn hỏng thì báo lỗi chứ không treo
 
 dangKyKiemTraChoMoiBoSinh();
 
-baiKiemTra('l7-so-huu-ti: cả ba tổ hợp dấu đều xuất hiện đủ tỉ lệ', () => {
+baiKiemTra('đặc tả l7-so-huu-ti: cả ba tổ hợp dấu đều xuất hiện đủ tỉ lệ', () => {
   /* Bài này thay cho việc nới nhomKhoa lên 12 nhóm, và nó tồn tại vì SÀN CỨNG 10% của bài kiểm tra
      nhánh dùng chung không cho phép 12 nhóm: đã đo trên đúng 1000 hạt, 11 trong 12 nhóm nằm dưới
      10% (thấp nhất 7,0%), nên khai 12 nhóm sẽ đỏ oan. Xem chú thích ở nhomKhoa của bộ sinh.
