@@ -171,6 +171,28 @@ const soHoc = {
     a = Math.abs(a); b = Math.abs(b);
     while (b) { const t = b; b = a % b; a = t; }
     return a;
+  },
+
+  bcnn(a, b) {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1) {
+      throw new Error('bcnn cần hai số nguyên dương: ' + a + ', ' + b);
+    }
+    return a / this.ucln(a, b) * b;
+  },
+
+  /* Trả về mảng các cặp [thừa số nguyên tố, số mũ], thừa số tăng dần. Chia thử tới căn của n là
+     đủ: nếu n còn lớn hơn 1 sau vòng lặp thì phần còn lại chính là một thừa số nguyên tố. */
+  phanTichNguyenTo(n) {
+    if (!Number.isInteger(n) || n < 2) throw new Error('phanTichNguyenTo cần số nguyên từ 2: ' + n);
+    const kq = [];
+    let con = n;
+    for (let p = 2; p * p <= con; p++) {
+      let e = 0;
+      while (con % p === 0) { con /= p; e++; }
+      if (e > 0) kq.push([p, e]);
+    }
+    if (con > 1) kq.push([con, 1]);
+    return kq;
   }
 };
 
@@ -1692,6 +1714,133 @@ dangKy({
   }
 });
 
+/* Mọi số trong 12..999 có ít nhất hai thừa số nguyên tố khác nhau, và thừa số lớn nhất không vượt 13.
+   Điều kiện thứ hai là ràng buộc sư phạm: trẻ lớp 6 chưa nhận ra 97 là số nguyên tố, nên 194 = 2 × 97
+   không phải đề phân tích mà là đề đoán. Danh sách được TÍNH RA từ chính hai điều kiện ấy, không viết
+   tay, nên không thể có phần tử sai. Đo được đúng 212 số. */
+const L6_SO_PHAN_TICH = (function () {
+  const ds = [];
+  for (let n = 12; n <= 999; n++) {
+    const pt = soHoc.phanTichNguyenTo(n);
+    if (pt.length >= 2 && pt[pt.length - 1][0] <= 13) ds.push(n);
+  }
+  return ds;
+})();
+
+dangKy({
+  id: 'l6-thua-so-nguyen-to', lop: 6, ten: 'Phân tích ra thừa số nguyên tố', bienThe: 180,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const n = r.chon(L6_SO_PHAN_TICH);
+    return {
+      de: { nhan: 'Phân tích ra thừa số nguyên tố:', noiDung: [dinhDangSo(n) + ' = ...'] },
+      dap: soHoc.phanTichNguyenTo(n),
+      khoa: 'tsnt:' + n
+    };
+  },
+  batBien(kq) {
+    const n = Number(kq.khoa.replace('tsnt:', ''));
+    if (!Number.isInteger(n) || n < 12 || n > 999) return 'khóa sai dạng hoặc ngoài 12..999: ' + kq.khoa;
+    if (!Array.isArray(kq.dap)) return 'đáp án phải là mảng các cặp [thừa số, số mũ]';
+    const mong = soHoc.phanTichNguyenTo(n);
+    if (JSON.stringify(kq.dap) !== JSON.stringify(mong)) {
+      return 'đáp án ' + JSON.stringify(kq.dap) + ' sai, phải là ' + JSON.stringify(mong) + ' cho ' + n;
+    }
+    if (mong.length < 2) return n + ' chỉ có một thừa số nguyên tố, đề không luyện được phân tích';
+    if (mong[mong.length - 1][0] > 13) {
+      return 'thừa số nguyên tố lớn nhất ' + mong[mong.length - 1][0] + ' vượt 13 — trẻ lớp 6 chưa'
+        + ' nhận ra số đó là nguyên tố: ' + kq.khoa;
+    }
+    const mongDoiDe = dinhDangSo(n) + ' = ...';
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l6-ucln', lop: 6, ten: 'Tìm ƯCLN của hai số', bienThe: 400,
+  sinh(r) {
+    const d = r.nguyen(2, 12);
+    /* Hai thừa số phải nguyên tố cùng nhau để ƯCLN đúng bằng d. Dựng tập hợp các v hợp lệ rồi bốc
+       đều — cận cứng, không thử lại.
+
+       CẬN DƯỚI của u và v là max(2, ceil(8/d)), KHÔNG phải 2. Với d = 2 mà u = 3 thì a = 6, dưới
+       cận 8 mà batBien đòi, và batBien sẽ từ chối. Đã thử với cận dưới 2 và nó sinh ra ucln:6,51
+       ngay ở hạt thứ 66. */
+    const canDuoi = Math.max(2, Math.ceil(8 / d));
+    const tran = Math.floor(200 / d);
+    const u = r.nguyen(canDuoi, tran);
+    const hopLe = [];
+    for (let v = canDuoi; v <= tran; v++) {
+      if (v !== u && soHoc.ucln(u, v) === 1) hopLe.push(v);
+    }
+    /* Khẳng định, không phải nhánh dự phòng: với d ≤ 12 thì Math.floor(200/d) ≥ 16, nên trong
+       2..16 luôn có số nguyên tố cùng nhau với u và khác u. Nếu câu này chạy thì một cận nào đó
+       đã bị sửa mà không sửa kèm chỗ này — ném lỗi để khung tự kiểm bắt được, chứ không trả về
+       một đề dự phòng lặng lẽ. Giai đoạn 2 đã có phán quyết: nhánh không bao giờ chạy thì không
+       ai kiểm được, nên không viết mã sinh đề trong đó. */
+    if (hopLe.length === 0) {
+      throw new Error('l6-ucln: không tìm được số nguyên tố cùng nhau với ' + u + ' — cận của d hoặc của u đã bị sửa');
+    }
+    const v = r.chon(hopLe);
+    const a = d * u, b = d * v;
+    return {
+      de: { nhan: 'Tìm ƯCLN:', noiDung: ['ƯCLN(' + dinhDangSo(a) + ', ' + dinhDangSo(b) + ')'] },
+      dap: d, khoa: 'ucln:' + a + ',' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.replace('ucln:', '').split(',').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 8 || p[0] > 200 || p[1] < 8 || p[1] > 200) return 'toán hạng ngoài 8..200: ' + kq.khoa;
+    const d = soHoc.ucln(p[0], p[1]);
+    if (kq.dap !== d) return 'đáp án ' + kq.dap + ' không khớp ƯCLN(' + p[0] + ', ' + p[1] + ') = ' + d;
+    if (d === 1) return 'ƯCLN bằng 1 làm đề mất ý nghĩa: ' + kq.khoa;
+    if (p[0] === p[1]) return 'hai số bằng nhau làm đề tầm thường: ' + kq.khoa;
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l6-bcnn', lop: 6, ten: 'Tìm BCNN của hai số', bienThe: 400,
+  sinh(r) {
+    /* TRẦN là 60, không phải 30. Với trần 30 thì không gian khóa chỉ cho 193 khóa khác nhau trên
+       1000 hạt, xa dưới ngưỡng bienThe 400 — đã đo. Trần 45 cho 364, vẫn thiếu. Trần 60 cho 504,
+       dư 104. BCNN của hai số đến 60 vẫn đúng tầm lớp 6: BCNN(48, 60) = 240. */
+    const d = r.nguyen(2, 6);
+    const canDuoi = Math.max(2, Math.ceil(4 / d));
+    const tranUV = Math.floor(60 / d);
+    const u = r.nguyen(canDuoi, tranUV);
+    const hopLe = [];
+    for (let v = canDuoi; v <= tranUV; v++) {
+      if (v !== u) hopLe.push(v);
+    }
+    /* Khẳng định, không phải nhánh dự phòng: với d ≤ 6 thì tranUV ≥ 10 nên luôn có v khác u. */
+    if (hopLe.length === 0) {
+      throw new Error('l6-bcnn: không tìm được v khác u (d=' + d + ') — cận đã bị sửa');
+    }
+    const v = r.chon(hopLe);
+    const a = d * u, b = d * v;
+    return {
+      de: { nhan: 'Tìm BCNN:', noiDung: ['BCNN(' + dinhDangSo(a) + ', ' + dinhDangSo(b) + ')'] },
+      dap: soHoc.bcnn(a, b), khoa: 'bcnn:' + a + ',' + b
+    };
+  },
+  batBien(kq) {
+    const p = kq.khoa.replace('bcnn:', '').split(',').map(Number);
+    if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
+    if (p[0] < 4 || p[0] > 60 || p[1] < 4 || p[1] > 60) return 'toán hạng ngoài 4..60: ' + kq.khoa;
+    const b = soHoc.bcnn(p[0], p[1]);
+    if (kq.dap !== b) return 'đáp án ' + kq.dap + ' không khớp BCNN(' + p[0] + ', ' + p[1] + ') = ' + b;
+    if (p[0] === p[1]) return 'hai số bằng nhau làm đề tầm thường: ' + kq.khoa;
+    if (b === p[0] * p[1]) return 'hai số nguyên tố cùng nhau, BCNN chỉ là phép nhân: ' + kq.khoa;
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -2420,6 +2569,70 @@ baiKiemTra('soHoc: ucln đúng trên các ca đã biết và trên toàn dải n
   return loi;
 });
 
+baiKiemTra('soHoc.bcnn: đúng giá trị và giao hoán', () => {
+  const loi = [];
+  const ca = [[12, 18, 36], [4, 6, 12], [7, 5, 35], [9, 9, 9], [1, 13, 13], [20, 30, 60]];
+  for (const [a, b, kq] of ca) {
+    if (soHoc.bcnn(a, b) !== kq) loi.push('bcnn(' + a + ',' + b + ') cho ' + soHoc.bcnn(a, b) + ', phải là ' + kq);
+    if (soHoc.bcnn(b, a) !== kq) loi.push('bcnn không giao hoán ở ' + a + ',' + b);
+  }
+  return loi;
+});
+
+baiKiemTra('soHoc.bcnn: quan hệ ucln × bcnn = a × b', () => {
+  const loi = [];
+  for (let a = 1; a <= 40 && loi.length < 5; a++) {
+    for (let b = 1; b <= 40 && loi.length < 5; b++) {
+      if (soHoc.ucln(a, b) * soHoc.bcnn(a, b) !== a * b) {
+        loi.push('a=' + a + ' b=' + b + ': ucln×bcnn = ' + (soHoc.ucln(a, b) * soHoc.bcnn(a, b)) + ', a×b = ' + (a * b));
+      }
+    }
+  }
+  return loi;
+});
+
+baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () => {
+  const loi = [];
+  const ca = [
+    [180, [[2, 2], [3, 2], [5, 1]]],
+    [97, [[97, 1]]],
+    [64, [[2, 6]]],
+    [2, [[2, 1]]],
+    [360, [[2, 3], [3, 2], [5, 1]]]
+  ];
+  for (const [n, mong] of ca) {
+    const co = soHoc.phanTichNguyenTo(n);
+    if (JSON.stringify(co) !== JSON.stringify(mong)) {
+      loi.push(n + ' cho ' + JSON.stringify(co) + ', phải là ' + JSON.stringify(mong));
+    }
+    let tich = 1;
+    for (const [p, e] of co) tich *= Math.pow(p, e);
+    if (tich !== n) loi.push('nhân lại các thừa số của ' + n + ' cho ' + tich);
+  }
+  return loi;
+});
+
+baiKiemTra('soHoc.phanTichNguyenTo: chặn số nhỏ hơn 2', () => {
+  /* Cùng hai lớp bảo vệ như hai bài tương ứng ở Task 2 và Task 3. Ở đây `soHoc` đã tồn tại nên
+     lỗi không phải ReferenceError mà là TypeError "không phải hàm" — vẫn bị try/catch bắt và vẫn
+     làm bài này đạt hờ nếu không kiểm trước. */
+  if (typeof soHoc.phanTichNguyenTo !== 'function') return ['thiếu soHoc.phanTichNguyenTo'];
+  const loi = [];
+  for (const n of [1, 0, -6, 2.5]) {
+    let nem = false;
+    try {
+      soHoc.phanTichNguyenTo(n);
+    } catch (e) {
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['soHoc.phanTichNguyenTo không gọi được: ' + e.message];
+      }
+      nem = true;
+    }
+    if (!nem) loi.push('phanTichNguyenTo(' + n + ') phải ném lỗi mà không ném');
+  }
+  return loi;
+});
+
 baiKiemTra('Frac: chuẩn hóa dấu, không tự rút gọn, mẫu 0 thì ném lỗi', () => {
   const loi = [];
   const a = new Frac(18, 24);
@@ -2971,7 +3184,8 @@ baiKiemTra('bộ sinh mang cờ khoaKhongPhaiSoDe: batBien phải từ chối đ
 baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đã duyệt', () => {
   const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
                     'l5-chia-thap-phan', 'l5-so-sanh-thap-phan',
-                    'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan'];
+                    'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan',
+                    'l6-thua-so-nguyen-to'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
