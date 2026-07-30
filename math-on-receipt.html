@@ -32,7 +32,7 @@ input[type="number"] { width: 5em; }
 .phan-so { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.15em; }
 .phan-so .tu { display: block; border-bottom: 1px solid #000; padding: 0 0.2em; }
 .phan-so .mau { display: block; padding: 0 0.2em; }
-.luy-thua sup, .da-thuc sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
+.luy-thua sup, .da-thuc sup, .nhan-tu sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
 .dong-ke { border-bottom: 1px solid #000; height: 5mm; clear: both; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
@@ -498,6 +498,15 @@ function chuoiHoa(pt) {
   if (pt && pt.kieu === 'thuaSo') {
     return pt.cac.map(c => (c[1] > 1 ? dinhDangSo(c[0]) + '^' + c[1] : dinhDangSo(c[0])))
       .join(' ' + DAU_NHAN + ' ');
+  }
+  /* Kết quả phân tích đa thức thành nhân tử: mảng các cặp [Poly, số mũ], ví dụ (x-3)^2 hay
+     (x-2)(x+5). Dạng phẳng ASCII thuần — số mũ viết "^2", không viết "²" — để soTrongChuoi (chỉ
+     khớp \d+) đọc được, cùng quy ước với LuyThua và Poly. */
+  if (pt && pt.kieu === 'nhanTu') {
+    return pt.cac.map(function (x) {
+      const s = '(' + x[0].chuoi() + ')';
+      return x[1] === 1 ? s : s + '^' + x[1];
+    }).join('');
   }
   throw new Error('Không chuyển được thành chuỗi: ' + JSON.stringify(pt));
 }
@@ -2573,6 +2582,123 @@ dangKy({
   }
 });
 
+/* ---- Lớp 8 ---- */
+
+dangKy({
+  id: 'l8-hang-dang-thuc', lop: 8, ten: 'Khai triển hằng đẳng thức', bienThe: 200,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Khai triển:'],
+  sinh(r) {
+    const loai = r.chon(['c', 't', 'h']);
+    const a = r.nguyen(1, 9);
+    const b = r.nguyen(1, 9);
+    /* Dạng nhanTu dựng cả phần ĐỀ, không chỉ phần đáp án: không kiểu nào khác trong dự án in được
+       "ngoặc mũ hai". LuyThua chỉ nhận cơ số là số, không nhận đa thức. */
+    const cac = loai === 'h'
+      ? [[new Poly([b, a]), 1], [new Poly([-b, a]), 1]]
+      : [[new Poly([loai === 'c' ? b : -b, a]), 2]];
+    const dap = loai === 'c' ? new Poly([b * b, 2 * a * b, a * a])
+      : loai === 't' ? new Poly([b * b, -2 * a * b, a * a])
+        : new Poly([-b * b, 0, a * a]);
+    return {
+      de: { nhan: 'Khai triển:', noiDung: [[{ kieu: 'nhanTu', cac: cac }]] },
+      dap: dap,
+      khoa: 'hdt ' + loai + ':' + a + ',' + b
+    };
+  },
+  nhomKhoa(khoa) { return khoa.charAt(4); },
+  cacNhom: ['c', 't', 'h'],
+  batBien(kq) {
+    /* c = (a+b)^2, t = (a-b)^2, h = (a+b)(a-b) — ba hằng đẳng thức đáng nhớ đầu tiên. */
+    const m = kq.khoa.match(/^hdt ([cth]):(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]);
+    if (a < 1 || a > 9) return 'hệ số của x ngoài 1..9: ' + kq.khoa;
+    if (b < 1 || b > 9) return 'hạng tử hằng ngoài 1..9: ' + kq.khoa;
+    if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
+    let mongDoi, cac;
+    if (m[1] === 'c') {
+      mongDoi = new Poly([b * b, 2 * a * b, a * a]);
+      cac = [[new Poly([b, a]), 2]];
+    } else if (m[1] === 't') {
+      mongDoi = new Poly([b * b, -2 * a * b, a * a]);
+      cac = [[new Poly([-b, a]), 2]];
+    } else {
+      mongDoi = new Poly([-b * b, 0, a * a]);
+      cac = [[new Poly([b, a]), 1], [new Poly([-b, a]), 1]];
+    }
+    const mongDoiDe = chuoiHoa({ kieu: 'nhanTu', cac: cac });
+    if (!kq.dap.bang(mongDoi)) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
+    }
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l8-phan-tich-nhan-tu', lop: 8, ten: 'Phân tích đa thức thành nhân tử', bienThe: 130,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Phân tích thành nhân tử:'],
+  sinh(r) {
+    const loai = r.nguyen(0, 1) === 0 ? 'b' : 'h';
+    const a = r.nguyen(1, 9);
+    const b = r.nguyen(1, 9);
+    const de = loai === 'b'
+      ? new Poly([b * b, -2 * a * b, a * a])
+      : new Poly([-b * b, 0, a * a]);
+    const dap = loai === 'b'
+      ? { kieu: 'nhanTu', cac: [[new Poly([-b, a]), 2]] }
+      : { kieu: 'nhanTu', cac: [[new Poly([b, a]), 1], [new Poly([-b, a]), 1]] };
+    return {
+      de: { nhan: 'Phân tích thành nhân tử:', noiDung: [[de]] },
+      dap: dap,
+      khoa: 'ptnt ' + loai + ':' + a + ',' + b
+    };
+  },
+  /* charAt(5), KHÔNG phải charAt(4): tiền tố ở đây là "ptnt " dài 5 ký tự, còn của
+     l8-hang-dang-thuc là "hdt " dài 4. Chép nhomKhoa từ bộ sinh bên cạnh mà quên đếm lại thì hàm
+     trả về dấu cách ở mọi khóa, cả hai nhóm khai trong cacNhom cùng vắng mặt, và bài nhánh đỏ. */
+  nhomKhoa(khoa) { return khoa.charAt(5); },
+  cacNhom: ['b', 'h'],
+  batBien(kq) {
+    /* b = bình phương một hiệu hoặc tổng, h = hiệu hai bình phương. */
+    const m = kq.khoa.match(/^ptnt ([bh]):(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]);
+    if (a < 1 || a > 9) return 'hệ số của x ngoài 1..9: ' + kq.khoa;
+    if (b < 1 || b > 9) return 'hạng tử hằng ngoài 1..9: ' + kq.khoa;
+    if (!kq.dap || kq.dap.kieu !== 'nhanTu') return 'đáp án phải có kiểu nhanTu';
+    let de, mongDap;
+    if (m[1] === 'b') {
+      de = new Poly([b * b, -2 * a * b, a * a]);
+      mongDap = [[new Poly([-b, a]), 2]];
+    } else {
+      de = new Poly([-b * b, 0, a * a]);
+      mongDap = [[new Poly([b, a]), 1], [new Poly([-b, a]), 1]];
+    }
+    const mongChuoi = chuoiHoa({ kieu: 'nhanTu', cac: mongDap });
+    const dapChuoi = chuoiHoa(kq.dap);
+    if (dapChuoi !== mongChuoi) {
+      return 'đáp án ' + dapChuoi + ' không khớp ' + kq.khoa + ' (phải là ' + mongChuoi + ')';
+    }
+    /* Nhân lại các nhân tử phải cho đúng đề — một con đường độc lập với phép dựng ở trên. */
+    let tich = new Poly([1]);
+    for (const x of kq.dap.cac) {
+      for (let i = 0; i < x[1]; i++) tich = tich.nhan(x[0]);
+    }
+    if (!tich.bang(de)) return 'nhân lại các nhân tử cho ' + tich.chuoi() + ', không bằng đề ' + de.chuoi();
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== de.chuoi()) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + de.chuoi() + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -2712,6 +2838,22 @@ function dungPhanTu(pt) {
       const co = pt.cac[i][0], mu = pt.cac[i][1];
       if (mu > 1) g.appendChild(dungPhanTu(new LuyThua(co, mu)));
       else g.appendChild(document.createTextNode(dinhDangSo(co)));
+    }
+    return g;
+  }
+  /* Phân tích thành nhân tử: mỗi nhân tử một Poly bọc trong ngoặc, số mũ trong <sup> khi khác 1. */
+  if (pt && pt.kieu === 'nhanTu') {
+    const g = document.createElement('span');
+    g.className = 'nhan-tu';
+    for (const x of pt.cac) {
+      g.appendChild(document.createTextNode('('));
+      g.appendChild(dungPhanTu(x[0]));
+      g.appendChild(document.createTextNode(')'));
+      if (x[1] !== 1) {
+        const m = document.createElement('sup');
+        m.textContent = dinhDangSo(x[1]);
+        g.appendChild(m);
+      }
     }
     return g;
   }
@@ -4036,6 +4178,21 @@ baiKiemTra('chuoiHoa: xử lý Frac, tapSo và mảng', () => {
   return loi;
 });
 
+baiKiemTra('nhanTu: chuỗi đáp án chính xác', () => {
+  const loi = [];
+  const P = h => new Poly(h);
+  const ca = [
+    [[[P([-3, 1]), 2]], '(x-3)^2'],
+    [[[P([-2, 1]), 1], [P([5, 1]), 1]], '(x-2)(x+5)'],
+    [[[P([0, 1]), 1], [P([1, 1]), 2]], '(x)(x+1)^2']
+  ];
+  for (const [cac, s] of ca) {
+    const co = chuoiHoa({ kieu: 'nhanTu', cac: cac });
+    if (co !== s) loi.push('cho ' + JSON.stringify(co) + ', phải là ' + JSON.stringify(s));
+  }
+  return loi;
+});
+
 baiKiemTra('l6-thua-so-nguyen-to: chuỗi đáp án hiện lên màn hình phải CHÍNH XÁC, không phải dãy chữ số nối phẳng', () => {
   /* Bài này ra đời sau một lỗi đã lọt qua cả 296 bài Node và 351 bài trình duyệt: đáp án của
      l6-thua-so-nguyen-to là mảng lồng [[2,1],[3,3],[11,1]], chuoiHoa không có nhánh nào cho dạng
@@ -4457,7 +4614,8 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan',
                     'l6-thua-so-nguyen-to', 'l7-gia-tri-tuyet-doi', 'l7-can-bac-hai',
                     'l7-ti-le-thuc', 'l7-day-ti-so',
-                    'l7-cong-tru-da-thuc', 'l7-nhan-da-thuc', 'l7-chia-da-thuc', 'l7-gia-tri-da-thuc'];
+                    'l7-cong-tru-da-thuc', 'l7-nhan-da-thuc', 'l7-chia-da-thuc', 'l7-gia-tri-da-thuc',
+                    'l8-hang-dang-thuc', 'l8-phan-tich-nhan-tu'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
