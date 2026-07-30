@@ -62,11 +62,11 @@ Mỗi bộ sinh được đăng ký tự động nhận **4 bài** ở Node và 
 | 2 — kiểu `LuyThua` | 212 | 250 | 38 |
 | 3 — kiểu `Poly` | 222 | 260 | 38 |
 | 4 — lớp 6, số nguyên âm | 237 | 278 | 41 |
-| 5 — lớp 6, số học | 252 | 296 | 44 |
-| 6 — lớp 6, lũy thừa và thứ tự phép tính | 262 | 308 | 46 |
-| 7 — lớp 7, số hữu tỉ và căn | 275 | 324 | 49 |
-| 8 — lớp 7, tỉ lệ | 282 | 333 | 51 |
-| 9 — lớp 7, đa thức | 295 | 350 | 55 |
+| 5 — lớp 6, số học | 253 | 297 | 44 |
+| 6 — lớp 6, lũy thừa và thứ tự phép tính | 263 | 309 | 46 |
+| 7 — lớp 7, số hữu tỉ và căn | 276 | 325 | 49 |
+| 8 — lớp 7, tỉ lệ | 283 | 334 | 51 |
+| 9 — lớp 7, đa thức | 296 | 351 | 55 |
 
 Cách tính, để bạn đối chiếu được thay vì phải tin: **bài đếm ở cột trình duyệt bằng cột Node cộng số bộ sinh** — mỗi bộ sinh có đúng một bài đo khổ giấy chỉ chạy trong trình duyệt. Các bài `render:` khác thì mở đầu bằng `if (typeof document === 'undefined') return loi;` nên chúng **có** chạy dưới Node (và đạt rỗng), tức được đếm ở cả hai cột.
 
@@ -1002,6 +1002,27 @@ baiKiemTra('soHoc.bcnn: quan hệ ucln × bcnn = a × b', () => {
   return loi;
 });
 
+baiKiemTra('soHoc.bcnn: chặn đầu vào không phải số nguyên dương', () => {
+  /* Cùng khuôn hai lớp bảo vệ như bài chặn của phanTichNguyenTo. Bài này có mặt để phép kiểm đầu
+     vào của bcnn không thành mã không ai kiểm được — xóa hẳn guard ấy mà mọi bài vẫn xanh thì nó
+     là mã chết. */
+  if (typeof soHoc.bcnn !== 'function') return ['thiếu soHoc.bcnn'];
+  const loi = [];
+  for (const [a, b] of [[0, 5], [5, 0], [-4, 6], [2.5, 4], [4, 2.5]]) {
+    let nem = false;
+    try {
+      soHoc.bcnn(a, b);
+    } catch (e) {
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['soHoc.bcnn không gọi được: ' + e.message];
+      }
+      nem = true;
+    }
+    if (!nem) loi.push('bcnn(' + a + ', ' + b + ') phải ném lỗi mà không ném');
+  }
+  return loi;
+});
+
 baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () => {
   const loi = [];
   const ca = [
@@ -1009,7 +1030,15 @@ baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () =>
     [97, [[97, 1]]],
     [64, [[2, 6]]],
     [2, [[2, 1]]],
-    [360, [[2, 3], [3, 2], [5, 1]]]
+    [360, [[2, 3], [3, 2], [5, 1]]],
+    /* Ba ca dưới là BÌNH PHƯƠNG của một số nguyên tố, và chúng là ca biên duy nhất phân biệt được
+       `p * p <= con` với `p * p < con` — lỗi lệch-một kinh điển của phép chia thử. Không có chúng
+       thì lỗi ấy chỉ bị bắt gián tiếp qua bài "l6-thua-so-nguyen-to: đủ biến thể", tức được bảo vệ
+       tình cờ bởi một lớp khác chứ không phải do thiết kế. Với `p * p < con` thì 49 cho [[49,1]],
+       nghĩa là 49 bị coi là số nguyên tố. */
+    [4, [[2, 2]]],
+    [49, [[7, 2]]],
+    [169, [[13, 2]]]
   ];
   for (const [n, mong] of ca) {
     const co = soHoc.phanTichNguyenTo(n);
@@ -1045,7 +1074,7 @@ baiKiemTra('soHoc.phanTichNguyenTo: chặn số nhỏ hơn 2', () => {
 });
 ```
 
-Chạy để thấy 4 bài đỏ, rồi thêm hai hàm vào đối tượng `soHoc` ở khối `[2]`:
+Chạy để thấy **5 bài đỏ**, rồi thêm hai hàm vào đối tượng `soHoc` ở khối `[2]`:
 
 ```js
   bcnn(a, b) {
@@ -1071,7 +1100,7 @@ Chạy để thấy 4 bài đỏ, rồi thêm hai hàm vào đối tượng `soH
   },
 ```
 
-Chạy lại — kỳ vọng **241/241**: task này chạy sau Task 4 nên xuất phát từ 236, cộng bốn bài vừa thêm. Tự đếm lại.
+Chạy lại — kỳ vọng **242/242**: task này chạy sau Task 4 nên xuất phát từ **237**, cộng **năm** bài vừa thêm (bốn bài của brief cộng bài chặn đầu vào của `bcnn`). Tự đếm lại.
 
 - [ ] **Step 2: Đăng ký ba bộ sinh với `batBien` đầy đủ, thân `sinh` để trống**
 
@@ -1252,7 +1281,7 @@ Câu ném lỗi trên là **khẳng định**, không phải nhánh sinh đề. 
 
 - [ ] **Step 5: Chạy cả hai bộ test**
 
-Kỳ vọng: Node **252**, trình duyệt **296**. Con số này gồm cả bốn bài cho `soHoc` ở Step 1, cộng 3 bài cho `l6-thua-so-nguyen-to` (mang cờ nên chỉ có ba) và 4 bài cho mỗi bộ còn lại.
+Kỳ vọng: Node **253**, trình duyệt **297**. Con số này gồm cả bốn bài cho `soHoc` ở Step 1, cộng 3 bài cho `l6-thua-so-nguyen-to` (mang cờ nên chỉ có ba) và 4 bài cho mỗi bộ còn lại.
 
 - [ ] **Step 6: Chứng minh ba ràng buộc sư phạm đều cắn**
 
@@ -1418,7 +1447,7 @@ Hai cận `999 - tich` và `tich` đều là **cận cứng đã chứng minh kh
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **262**, trình duyệt **308**.
+Kỳ vọng: Node **263**, trình duyệt **309**.
 
 **Đo chiều cao thật cho cả hai bộ sinh.** Đây là hai bộ sinh đầu tiên có `sup` trong đề. Số tham chiếu: một dòng chữ thường là 4,23mm. Nếu dòng có lũy thừa cao hơn thì `line-height: 0` ở Task 2 chưa đủ — điều tra chứ đừng nới ngân sách.
 
@@ -1630,7 +1659,7 @@ Kỳ vọng **12 bài HỎNG**: `l7-so-huu-ti` ba bài tự động cộng một
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **275**, trình duyệt **324**.
+Kỳ vọng: Node **276**, trình duyệt **325**.
 
 Đo chiều cao cho `l7-so-huu-ti` (nhãn cộng phân số, tham chiếu 14,02mm) và cho `l7-can-bac-hai` (chuỗi phẳng, tham chiếu 4,23mm). Ký tự `√` là ký tự mới trong dự án — nếu phông của dải giấy không có nó thì trình duyệt sẽ thay bằng phông khác và chiều cao dòng có thể đổi. **Kiểm cả bề rộng**: `√400 − √361` là chuỗi dài nhất của bộ này.
 
@@ -1821,7 +1850,7 @@ Kỳ vọng **6 bài HỎNG**: hai bộ mang cờ, mỗi bộ ba bài tự độ
 
 - [ ] **Step 5: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **282**, trình duyệt **333**. Task này thêm 7 bài: một bài cho kiểu `Cap`, cộng ba bài tự động cho mỗi bộ sinh (cả hai đều mang cờ nên không có bài đối chiếu).
+Kỳ vọng: Node **283**, trình duyệt **334**. Task này thêm 7 bài: một bài cho kiểu `Cap`, cộng ba bài tự động cho mỗi bộ sinh (cả hai đều mang cờ nên không có bài đối chiếu).
 
 **Đo bề rộng cẩn thận cho `l7-day-ti-so`.** Đề của nó là chuỗi dài nhất của cả giai đoạn: `x/9 = y/2 và x + y = 132` là 28 ký tự, còn nhãn `Tìm x và y:` thêm một dòng. Dải 48mm chứa khoảng 23 ký tự mỗi dòng nên đề này sẽ **xuống hai dòng**. Cộng nhãn là ba dòng, khoảng 12,7mm — vẫn dưới ngân sách 20mm nhưng hãy đo thật và dán số. Nếu tràn ngang thì đó là lỗi thật.
 
@@ -2088,7 +2117,7 @@ function bocPoly(r, bac) {
 
 - [ ] **Step 4: Chạy cả hai bộ test và đo khổ giấy**
 
-Kỳ vọng: Node **295**, trình duyệt **350**.
+Kỳ vọng: Node **296**, trình duyệt **351**.
 
 **Đo bề rộng và chiều cao cho cả bốn bộ.** `l7-chia-da-thuc` là dạng dài nhất: `(6x² + 5x − 4) : (2x − 1)` khoảng 24 ký tự, nên xuống hai dòng, cộng nhãn `Tính:` là ba dòng. Có `sup` nên mỗi dòng chứa số mũ cao hơn dòng chữ thường một chút. Dán số đo cho cả bốn. Nếu bộ nào vượt 20mm thì báo cho tôi kèm số đo — **đừng nới ngân sách và đừng cắt bớt đề**.
 

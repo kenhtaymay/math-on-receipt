@@ -2591,6 +2591,27 @@ baiKiemTra('soHoc.bcnn: quan hệ ucln × bcnn = a × b', () => {
   return loi;
 });
 
+baiKiemTra('soHoc.bcnn: chặn đầu vào không phải số nguyên dương', () => {
+  /* Cùng khuôn hai lớp bảo vệ như bài chặn của phanTichNguyenTo. Bài này có mặt để phép kiểm đầu
+     vào của bcnn không thành mã không ai kiểm được — xóa hẳn guard ấy mà mọi bài vẫn xanh thì nó
+     là mã chết. */
+  if (typeof soHoc.bcnn !== 'function') return ['thiếu soHoc.bcnn'];
+  const loi = [];
+  for (const [a, b] of [[0, 5], [5, 0], [-4, 6], [2.5, 4], [4, 2.5]]) {
+    let nem = false;
+    try {
+      soHoc.bcnn(a, b);
+    } catch (e) {
+      if (e instanceof ReferenceError || e instanceof TypeError) {
+        return ['soHoc.bcnn không gọi được: ' + e.message];
+      }
+      nem = true;
+    }
+    if (!nem) loi.push('bcnn(' + a + ', ' + b + ') phải ném lỗi mà không ném');
+  }
+  return loi;
+});
+
 baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () => {
   const loi = [];
   const ca = [
@@ -2598,7 +2619,15 @@ baiKiemTra('soHoc.phanTichNguyenTo: đúng và nhân lại ra số gốc', () =>
     [97, [[97, 1]]],
     [64, [[2, 6]]],
     [2, [[2, 1]]],
-    [360, [[2, 3], [3, 2], [5, 1]]]
+    [360, [[2, 3], [3, 2], [5, 1]]],
+    /* Ba ca dưới là BÌNH PHƯƠNG của một số nguyên tố, và chúng là ca biên duy nhất phân biệt được
+       `p * p <= con` với `p * p < con` — lỗi lệch-một kinh điển của phép chia thử. Không có chúng
+       thì lỗi ấy chỉ bị bắt gián tiếp qua bài "l6-thua-so-nguyen-to: đủ biến thể", tức được bảo vệ
+       tình cờ bởi một lớp khác chứ không phải do thiết kế. Với `p * p < con` thì 49 cho [[49,1]],
+       nghĩa là 49 bị coi là số nguyên tố. */
+    [4, [[2, 2]]],
+    [49, [[7, 2]]],
+    [169, [[13, 2]]]
   ];
   for (const [n, mong] of ca) {
     const co = soHoc.phanTichNguyenTo(n);
