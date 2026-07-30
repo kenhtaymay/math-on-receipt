@@ -3704,9 +3704,24 @@ baiKiemTra('dinhDangSo: an toàn với số thập phân dấu phẩy động', 
 });
 
 baiKiemTra('dinhDangSo: dùng khoảng trắng cho hàng nghìn và dấu phẩy cho thập phân', () => {
+  /* N va TRU dung ESCAPE Unicode, khong dung ky tu that. Ly do: hang so KHOANG_TRANG_NGHIN va
+     DAU_TRU trong khoi [2] la ky tu that, nen neu mot cong cu chuan hoa file (doi U+00A0 thanh
+     khoang trang thuong, hay U+2212 thanh dau tru ASCII) thi hang so va ky tu doi chieu se doi
+     CUNG NHAU va bai kiem tra nay van xanh — trong khi san pham lang le vi pham quy uoc SGK ma
+     nguoi dung dat ra. Escape neo ky vong vao MOT nguon doc lap voi ma hoa file.
+     Chuyen nay khong phai gia dinh: cong cu soan thao cua mot nguoi trien khai Giai doan 3 da
+     am tham doi U+00A0 thanh khoang trang thuong, va no chi bi phat hien bang charCodeAt. */
   const loi = [];
-  const N = ' ';
-  const TRU = '−';
+  const N = '\u00a0';
+  const TRU = '\u2212';
+  if (KHOANG_TRANG_NGHIN !== N) {
+    loi.push('KHOANG_TRANG_NGHIN la U+' + KHOANG_TRANG_NGHIN.charCodeAt(0).toString(16).toUpperCase()
+      + ', phai la U+00A0 — co the mot cong cu da chuan hoa file');
+  }
+  if (DAU_TRU !== TRU) {
+    loi.push('DAU_TRU la U+' + DAU_TRU.charCodeAt(0).toString(16).toUpperCase()
+      + ', phai la U+2212 — co the mot cong cu da chuan hoa file');
+  }
   const ca = [
     [8, '8'],
     [99, '99'],
