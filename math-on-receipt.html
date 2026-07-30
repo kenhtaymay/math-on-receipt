@@ -7,8 +7,11 @@
 <style>
 /* Nếu máy in cắt mất mép giấy, giảm --kho-in (ví dụ 44mm).
    Nếu chữ quá nhỏ hoặc quá to, chỉnh --co-chu.
-   Hai biến này là chỗ duy nhất cần sửa để hợp với từng máy in. */
-:root { --kho-in: 48mm; --co-chu: 11px; }
+   --kho-in là bề rộng MỘT CỘT bài (.khung-do đo khổ giấy luôn dùng biến này).
+   --kho-to là bề rộng CẢ TỜ ĐỀ (#to-de dùng biến này) — ở khổ nhiệt hai biến bằng nhau,
+   ở A4 hai cột thì --kho-to (190mm) rộng hơn hẳn --kho-in (90mm, bề rộng một cột).
+   --so-cot là số cột của #to-de, đổi cùng lúc với khổ giấy qua datKhoGiay(). */
+:root { --kho-in: 48mm; --kho-to: 48mm; --co-chu: 11px; --so-cot: 1; }
 body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.5; }
 h1 { font-size: 1.25rem; margin: 0 0 16px; }
 .hang { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
@@ -20,7 +23,7 @@ input[type="number"] { width: 5em; }
 #nut-tao-de { font-size: 1rem; padding: 8px 20px; }
 #ket-qua { display: flex; gap: 24px; align-items: flex-start; margin-top: 20px; }
 #cot-de, #cot-dap-an { flex: 1 1 320px; min-width: 0; }
-#to-de { width: var(--kho-in); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; }
+#to-de { width: var(--kho-to); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; column-count: var(--so-cot, 1); column-gap: 10mm; }
 .dau-to-de { text-align: center; font-weight: bold; margin-bottom: 2mm; }
 .dong-dau { margin: 0 3mm; }
 .duong-ngan { border-top: 1px solid #000; margin: 2mm 3mm; }
@@ -49,8 +52,6 @@ input[type="number"] { width: 5em; }
 #bang-ket-qua .chi-tiet { color: #a00; margin-left: 2em; white-space: pre-wrap; }
 
 @media print {
-  @page { size: 58mm auto; margin: 0; }
-
   html, body { margin: 0; padding: 0; background: #fff; }
   h1 { display: none; }
   .khong-in { display: none !important; }
@@ -59,7 +60,7 @@ input[type="number"] { width: 5em; }
   #cot-de { flex: none; min-width: 0; }
 
   #to-de {
-    width: var(--kho-in);
+    width: var(--kho-to);
     margin: 0 auto;
     border: none;
     padding: 3mm 0 8mm;
@@ -71,6 +72,7 @@ input[type="number"] { width: 5em; }
   .dong-ke { border-bottom: 1px solid #000; height: 5mm; }
 }
 </style>
+<style id="kho-giay-in">@page { size: 58mm auto; margin: 0; }</style>
 </head>
 <body>
 <div id="goc">
@@ -81,6 +83,10 @@ input[type="number"] { width: 5em; }
       <label>Lớp <select id="o-lop"></select></label>
       <label>Số bài <input id="o-so-bai" type="number" min="1" max="50" value="20"></label>
       <label>Số dòng kẻ <input id="o-so-dong" type="number" min="0" max="15"></label>
+      <label>Khổ giấy <select id="o-kho-giay">
+        <option value="nhiet" selected>58mm (giấy in nhiệt)</option>
+        <option value="a4">A4</option>
+      </select></label>
     </div>
     <fieldset id="khung-dang-bai">
       <legend>Dạng bài</legend>
@@ -3683,10 +3689,35 @@ function kepTrongKhoang(v, min, max, macDinh) {
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
+/* Trả về nội dung thẻ <style id="kho-giay-in">. Tách thành hàm thuần để kiểm được dưới Node —
+   phần áp vào DOM nằm ở datKhoGiay và chỉ kiểm được trong trình duyệt. */
+function cssKhoGiay(kho) {
+  if (kho === 'a4') return '@page { size: A4; margin: 10mm; }';
+  if (kho === 'nhiet') return '@page { size: 58mm auto; margin: 0; }';
+  throw new Error('Khổ giấy không biết: ' + kho);
+}
+
+const KHO_GIAY = {
+  nhiet: { khoIn: '48mm', khoTo: '48mm', coChu: '11px', soCot: '1' },
+  a4:    { khoIn: '90mm', khoTo: '190mm', coChu: '12px', soCot: '2' }
+};
+
+function datKhoGiay(kho) {
+  const k = KHO_GIAY[kho];
+  if (!k) throw new Error('Khổ giấy không biết: ' + kho);
+  const g = document.documentElement.style;
+  g.setProperty('--kho-in', k.khoIn);
+  g.setProperty('--kho-to', k.khoTo);
+  g.setProperty('--co-chu', k.coChu);
+  g.setProperty('--so-cot', k.soCot);
+  document.getElementById('kho-giay-in').textContent = cssKhoGiay(kho);
+}
+
 function khoiDongGiaoDien() {
   const oLop = document.getElementById('o-lop');
   const oSoBai = document.getElementById('o-so-bai');
   const oSoDong = document.getElementById('o-so-dong');
+  const oKhoGiay = document.getElementById('o-kho-giay');
   const dsDangBai = document.getElementById('danh-sach-dang-bai');
   const nhacNho = document.getElementById('nhac-nho');
   const nutTaoDe = document.getElementById('nut-tao-de');
@@ -3795,9 +3826,14 @@ function khoiDongGiaoDien() {
   oLop.addEventListener('change', doiLop);
   nutTaoDe.addEventListener('click', taoDe);
   nutIn.addEventListener('click', function () { window.print(); });
+  oKhoGiay.addEventListener('change', function () { datKhoGiay(oKhoGiay.value); });
 
   oLop.value = String(cacLop[0]);
   oSoBai.value = String(SO_BAI_MAC_DINH);
+  // Gọi một lần lúc khởi tạo để trạng thái CSS (biến --kho-in/--kho-to/--co-chu/--so-cot và nội
+  // dung #kho-giay-in) và trạng thái ô chọn (mặc định "nhiet" trong HTML) luôn khớp nhau ngay từ
+  // đầu — không lưu trữ gì, mỗi lần tải trang đều bắt đầu lại từ khổ nhiệt.
+  datKhoGiay('nhiet');
   doiLop();
 }
 
@@ -5697,6 +5733,163 @@ baiKiemTra('giao diện: mọi lớp có bộ sinh đều có ít nhất một d
   }
   return loi;
 });
+
+/* ---- Khổ giấy A4: bốn bài kiểm tra ----
+   Bài 1 (cssKhoGiay) là hàm thuần, chạy giống hệt ở Node lẫn trình duyệt — cộng vào CẢ HAI cột.
+   Ba bài còn lại (datKhoGiay, đáp án không ra giấy, không tràn cột A4) đụng DOM thật, nên chỉ
+   ĐĂNG KÝ (gọi baiKiemTra) khi có `document` — dưới Node, `boKiemTra` không hề chứa chúng, khác
+   hẳn lối "tự thoát rỗng" của một số bài kiểm khác trong file này (ví dụ bài về line-height của
+   sup ở trên): những bài đó VẪN được đếm vào tổng của Node vì chúng ĐĂNG KÝ vô điều kiện rồi mới
+   tự thoát rỗng bên trong thân hàm. Ở đây cố ý đăng ký có điều kiện để giữ đúng bất biến mới:
+   số bài trình duyệt = số bài Node + số bộ sinh + 3 (ba bài dưới đây), không phải +4. Nếu sau
+   này ai thêm bài kiểm tra kiểu "tự thoát rỗng" cho khổ giấy, bất biến này sẽ lại lệch — đó
+   không phải lỗi số đếm, mà là do cách đăng ký khác nhau. */
+baiKiemTra('khổ giấy: cssKhoGiay trả đúng chuỗi @page', function () {
+  const loi = [];
+  if (typeof cssKhoGiay !== 'function') return ['thiếu hàm cssKhoGiay'];
+  const mong = {
+    nhiet: '@page { size: 58mm auto; margin: 0; }',
+    a4: '@page { size: A4; margin: 10mm; }'
+  };
+  for (const kho of Object.keys(mong)) {
+    const co = cssKhoGiay(kho);
+    if (co !== mong[kho]) loi.push(kho + ': được "' + co + '", phải là "' + mong[kho] + '"');
+  }
+  /* Hai lớp bảo vệ: kiểm hàm tồn tại bằng typeof ở trên, và trong catch coi cả ReferenceError
+     lẫn TypeError là lỗi hạ tầng chứ không phải "đã ném đúng như mong đợi". */
+  let daNem = false;
+  try { cssKhoGiay('letter'); }
+  catch (e) {
+    if (e instanceof ReferenceError || e instanceof TypeError) return ['lỗi hạ tầng: ' + e.message];
+    daNem = true;
+  }
+  if (!daNem) loi.push('khổ giấy lạ phải ném lỗi, nhưng không ném');
+  return loi;
+});
+
+if (typeof document !== 'undefined') {
+  baiKiemTra('khổ giấy: datKhoGiay đổi thật cả bốn biến CSS và nội dung thẻ #kho-giay-in', function () {
+    const loi = [];
+    try {
+      if (typeof datKhoGiay !== 'function') return ['thiếu hàm datKhoGiay'];
+      datKhoGiay('a4');
+      const g = document.documentElement.style;
+      const mongDoi = { '--kho-in': '90mm', '--kho-to': '190mm', '--co-chu': '12px', '--so-cot': '2' };
+      for (const bien of Object.keys(mongDoi)) {
+        const co = g.getPropertyValue(bien).trim();
+        if (co !== mongDoi[bien]) loi.push(bien + ': được "' + co + '", phải là "' + mongDoi[bien] + '"');
+      }
+      const the = document.getElementById('kho-giay-in');
+      if (!the) {
+        loi.push('thiếu thẻ <style id="kho-giay-in">');
+      } else {
+        const mongCss = cssKhoGiay('a4');
+        if (the.textContent !== mongCss) {
+          loi.push('#kho-giay-in chứa "' + the.textContent + '", phải là "' + mongCss + '"');
+        }
+      }
+    } catch (e) {
+      loi.push('ném lỗi: ' + (e && e.message ? e.message : e));
+    } finally {
+      // Luôn trả trạng thái về 'nhiet' dù thân hàm có lỗi giữa chừng — nếu không, mọi bài kiểm
+      // tra chạy SAU bài này (kể cả những bài chẳng liên quan gì tới khổ giấy) sẽ thấy trang còn
+      // kẹt ở A4 và có thể hỏng lây một cách khó hiểu.
+      datKhoGiay('nhiet');
+    }
+    return loi;
+  });
+
+  /* Chụp bản sao #to-de và #cot-dap-an NGAY LÚC NẠP TRANG (script đang ở cuối <body>, hai phần tử
+     này đã được trình duyệt phân tích xong), TRƯỚC KHI chayTrangKiemTra() (nếu có, ở chế độ
+     ?test=1) thay hẳn nội dung #goc bằng khung tự kiểm — nghĩa là bản sao này giữ nguyên class/id
+     THẬT của mã HTML gốc. Đây đúng là "bản sao vứt đi trong bộ nhớ": nếu ai lỡ bỏ class
+     "khong-in" khỏi <div id="cot-dap-an"> trong thân trang, bản sao chụp được sẽ thiếu class ấy
+     và bài kiểm dưới đây bắt được ngay — canh trên bản sao của chính mã thật, không phải một khối
+     JS bài kiểm tự dựng lại cấu trúc từ trí nhớ (dựng lại thì mutation trên mã thật sẽ không cắn). */
+  var BAN_SAO_TO_DE_GOC = document.getElementById('to-de')
+    ? document.getElementById('to-de').cloneNode(true) : null;
+  var BAN_SAO_COT_DAP_AN_GOC = document.getElementById('cot-dap-an')
+    ? document.getElementById('cot-dap-an').cloneNode(true) : null;
+
+  baiKiemTra('khổ giấy: đáp án không bao giờ được vẽ khi in, ở cả hai khổ (nhiệt và A4)', function () {
+    const loi = [];
+    if (!BAN_SAO_TO_DE_GOC || !BAN_SAO_COT_DAP_AN_GOC) {
+      return ['thiếu bản sao #to-de hoặc #cot-dap-an — không chụp được lúc nạp trang'];
+    }
+    const theGoc = document.querySelector('style:not(#kho-giay-in)');
+    if (!theGoc) return ['không tìm thấy thẻ <style> chính'];
+
+    /* Kỹ thuật đã dùng trong dự án: đổi @media print thành @media all trên MỘT BẢN SAO của thẻ
+       style (không đụng thẻ style thật), rồi đo bằng getClientRects() — KHÔNG dùng
+       getComputedStyle(display), vì một phần tử display:block nằm trong tổ tiên display:none vẫn
+       báo "block" qua getComputedStyle, cho kết luận sai. */
+    const theGia = document.createElement('style');
+    theGia.textContent = theGoc.textContent.replace(/@media print/g, '@media all');
+
+    const boc = document.createElement('div');
+    boc.style.position = 'absolute';
+    boc.style.left = '-10000px';
+    boc.style.top = '0';
+
+    try {
+      document.head.appendChild(theGia);
+      document.body.appendChild(boc);
+      for (const kho of ['nhiet', 'a4']) {
+        datKhoGiay(kho);
+        boc.innerHTML = '';
+        const toDe = BAN_SAO_TO_DE_GOC.cloneNode(true);
+        const dapAn = BAN_SAO_COT_DAP_AN_GOC.cloneNode(true);
+        boc.appendChild(toDe);
+        boc.appendChild(dapAn);
+
+        const soRectDapAn = dapAn.getClientRects().length;
+        if (soRectDapAn !== 0) {
+          loi.push(kho + ': #cot-dap-an (.khong-in) vẫn được vẽ khi in — getClientRects().length='
+            + soRectDapAn + ', đáp án có thể lọt ra giấy');
+        }
+        const soRectToDe = toDe.getClientRects().length;
+        if (soRectToDe === 0) {
+          loi.push(kho + ': #to-de không được vẽ khi in — đối chứng dương hỏng, phép đo có thể vô nghĩa');
+        }
+      }
+    } finally {
+      boc.remove();
+      theGia.remove();
+      datKhoGiay('nhiet');
+    }
+    return loi;
+  });
+
+  baiKiemTra('khổ giấy: nội dung không tràn bề rộng cột A4 (90mm) ở các bộ sinh rộng nhất', function () {
+    const loi = [];
+    // Phân thức xếp chồng và căn thức là những phần tử rộng nhất trong dự án — ưu tiên kiểm ở đây.
+    const CAC_BO_RONG_NHAT = ['l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc', 'l9-rut-gon-can', 'l9-truc-can-thuc'];
+    const khung = document.createElement('div');
+    khung.className = 'khung-do';
+    document.body.appendChild(khung);
+    try {
+      khung.style.setProperty('--kho-in', '90mm');
+      for (const id of CAC_BO_RONG_NHAT) {
+        const bs = layTheoId(id);
+        if (!bs) { loi.push(id + ': không tìm thấy bộ sinh'); continue; }
+        for (let i = 0; i < 100 && loi.length < 20; i++) {
+          const kq = bs.sinh(taoRng(i + 1));
+          khung.innerHTML = '';
+          khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
+          const noi = khung.querySelector('.noi-dung-de');
+          if (!noi) { loi.push(id + ' hạt ' + (i + 1) + ': không dựng được .noi-dung-de'); continue; }
+          if (noi.scrollWidth > noi.clientWidth + 1) {
+            loi.push(id + ' hạt ' + (i + 1) + ': tràn cột A4 ' + noi.scrollWidth + 'px > '
+              + noi.clientWidth + 'px — ' + kq.khoa);
+          }
+        }
+      }
+    } finally {
+      khung.remove();
+    }
+    return loi;
+  });
+}
 
 const SO_CA_DO_KHO_GIAY = 100;
 const NGAN_SACH_CAO_MM = 20;
