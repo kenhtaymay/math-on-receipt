@@ -3408,14 +3408,20 @@ dangKy({
 
 dangKy({
   id: 'l9-ham-ax2', lop: 9, ten: 'Hàm số y = ax²', bienThe: 80,
+  /* Hệ số a mở rộng thành ±1..9 (khớp quy ước hệ số một chữ số dùng xuyên suốt lớp 9 — vd
+     DS_L9_PT_BAC_HAI, hệ số a của l9-bat-pt) để không gian khóa (18 giá trị a × 9 giá trị x = 162)
+     có biên rộng rãi so với ngưỡng 80. Lý do này THUẦN VỀ CON SỐ, tách hẳn khỏi quyết định giữ
+     x = −1 ở sinh() bên dưới — quyết định đó thuần về sư phạm và không được phép dựa vào ngưỡng. */
   khoaKhongPhaiSoDe: true,
   sinh(r) {
-    let a = r.nguyen(-5, 4);
+    let a = r.nguyen(-9, 8);
     if (a >= 0) a++;
-    /* x = 0 cho đáp án luôn 0 bất kể a; x = 1 cho đáp án luôn bằng ĐÚNG hệ số a đã in trên đề
-       (1² = 1) — cả hai để trẻ đoán ra đáp án mà không cần bình phương gì. Dịch chỉ số qua khỏi
-       CẢ HAI điểm cùng lúc: bốc trên một khoảng hẹp hơn 2 đơn vị (−5..3, 9 giá trị) rồi cộng 2 cho
-       phần không âm, dồn 0 và 1 thành 2 và 3 — không thử lại. */
+    /* x = 0 và x = 1 bị loại vì đề "không hỏi gì": 1² = 1 là chuyện hiển nhiên, không có phép tính
+       nào để làm, đáp án đọc thẳng ra bằng đúng hệ số a đã in trên đề. x = −1 CỐ Ý giữ lại: nó hỏi
+       đúng một nội dung có thật của chương trình — bình phương của số âm là số dương ((−1)² = 1) —
+       trẻ chưa nắm điều đó sẽ trả lời −a, một lỗi sai thật chứ không phải một lối tắt luôn đúng như
+       ở x = 1. Dịch chỉ số qua khỏi CẢ HAI điểm 0 và 1 cùng lúc: bốc trên một khoảng hẹp hơn 2 đơn
+       vị (−5..3, 9 giá trị) rồi cộng 2 cho phần không âm, dồn 0 và 1 thành 2 và 3 — không thử lại. */
     let x = r.nguyen(-5, 3);
     if (x >= 0) x += 2;
     return {
@@ -3431,10 +3437,9 @@ dangKy({
     const p = kq.khoa.replace('hax2:', '').split(',').map(Number);
     if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
     const [a, x] = p;
-    if (a === 0 || Math.abs(a) > 5) return 'hệ số a bằng 0 hoặc vượt 5: ' + kq.khoa;
-    /* x = 0 cho đáp án luôn 0 bất kể a; x = 1 cho đáp án luôn bằng ĐÚNG hệ số a đã in trên đề
-       (1² = 1) — cả hai để trẻ đoán ra đáp án mà không cần bình phương gì. sinh() dịch chỉ số qua
-       khỏi cả hai điểm cùng lúc; giữ lưới phòng thủ ở đây. */
+    if (a === 0 || Math.abs(a) > 9) return 'hệ số a bằng 0 hoặc vượt 9: ' + kq.khoa;
+    /* x = 0 và x = 1: đề không hỏi gì (xem lý lẽ đầy đủ ở sinh()). x = −1 KHÔNG bị chặn — vẫn là đề
+       hợp lệ, hỏi đúng bình phương số âm. */
     if (x === 0 || x === 1 || Math.abs(x) > 5) return 'giá trị x bằng 0, bằng 1, hoặc vượt 5: ' + kq.khoa;
     if (kq.dap !== a * x * x) return 'đáp án ' + kq.dap + ' không khớp ' + (a * x * x);
     const mongDoiDe = 'y = ' + new Poly([0, 0, a]).chuoi()
