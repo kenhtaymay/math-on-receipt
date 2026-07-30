@@ -1341,10 +1341,18 @@ dangKy({
     if (kq.dap.co !== co || kq.dap.mu !== mongMu) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + co + '^' + mongMu + ')';
     }
-    /* KHÔNG có phép kiểm "giá trị vượt một triệu". Hai cận trên đã bao hàm nó: cơ số tối đa 9 và số
-       mũ tối đa 6 cho giá trị tối đa 9^6 = 531 441, luôn dưới một triệu. Một phép kiểm không bao giờ
-       chạy được thì không ai kiểm được nó — Giai đoạn 2 đã có phán quyết về lớp lỗi ấy. Ý nghĩa sư
-       phạm "số không quá lớn cho lớp 6" nằm ở chính hai cận trên, không cần phát biểu lại. */
+    /* KHÔNG có phép kiểm "giá trị vượt một triệu", và đây là lý do đầy đủ.
+
+       Cận ấy chỉ có nghĩa với TỪNG THỪA SỐ IN RA: cơ số tối đa 9 với số mũ tối đa 6 cho 9^6 =
+       531 441, luôn dưới một triệu. Nó KHÔNG áp cho đáp án — đáp án là co^(m1+m2) với số mũ tới 12,
+       và 9^12 vào khoảng 282 tỉ. Khoảng 27% số ca của nhánh nhân cho đáp án vượt một triệu.
+
+       Điều đó vô hại vì giá trị số của lũy thừa KHÔNG BAO GIỜ được tính hay in ra: đề in "9^6 × 9^5"
+       và đáp án in "9^11", cả hai đều là ký hiệu ngắn. Chính vì vậy một phép kiểm so giá trị với một
+       triệu vừa không bao giờ chạy được cho thừa số, vừa vô nghĩa cho đáp án — và mã không bao giờ
+       chạy được thì không ai kiểm được nó, theo đúng phán quyết của Giai đoạn 2.
+
+       Ý nghĩa sư phạm "số không quá lớn cho lớp 6" nằm ở hai cận co ≤ 9 và mu ≤ 6 phía trên. */
     return true;
   }
 });
