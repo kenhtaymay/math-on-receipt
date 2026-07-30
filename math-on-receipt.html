@@ -3005,12 +3005,16 @@ dangKy({
   id: 'l9-rut-gon-can', lop: 9, ten: 'Rút gọn căn thức bậc hai', bienThe: 200,
   khoaKhongPhaiSoDe: true,
   /* Bốc căn số KHÔNG chính phương từ danh sách tính sẵn. Nhánh trừ bốc h2 trước rồi h1 lớn hơn
-     — cận cứng, hiệu luôn dương. */
+     — cận cứng, hiệu luôn dương. Nhánh cộng bốc h1 trước rồi DỊCH CHỈ SỐ cho h2 (cùng lối
+     l9-can-bac-ba dùng cho DS_CAN_BAC_BA, l8-cong-tru-phan-thuc dùng cho nn/mm) để h2 luôn khác
+     h1 — cận cứng, không thử lại: h1 === h2 cho đề in ra hai căn thức TRÙNG LẶP HỆT NHAU (vd
+     "√637 + √637"), cùng loại ca suy biến mà bốn bộ lớp 9 khác (l9-can-bac-ba, l9-he-pt,
+     l9-pt-bac-hai, l9-viet) đều đã chặn. */
   sinh(r) {
     const c = r.chon(L9_CAN_PHI_CHINH_PHUONG);
     const cong = r.nguyen(0, 1) === 0;
     let h1, h2;
-    if (cong) { h1 = r.nguyen(1, 9); h2 = r.nguyen(1, 9); }
+    if (cong) { h1 = r.nguyen(1, 9); h2 = r.nguyen(1, 8); if (h2 >= h1) h2++; }
     else { h2 = r.nguyen(1, 8); h1 = r.nguyen(h2 + 1, 9); }
     return {
       de: {
@@ -3033,6 +3037,11 @@ dangKy({
     if (h1 < 1 || h1 > 9 || h2 < 1 || h2 > 9) return 'hệ số ngoài 1..9: ' + kq.khoa;
     if (L9_CAN_PHI_CHINH_PHUONG.indexOf(c) < 0) {
       return 'căn số ' + c + ' có ước chính phương, đề không luyện được rút gọn (chưa tối giản)';
+    }
+    /* Nhánh cộng: h1 === h2 cho đề in ra hai căn thức trùng lặp hệt nhau (vd "√637 + √637") —
+       cùng loại ca suy biến mà các bộ lớp 9 khác đã chặn (xem chú thích ở sinh()). */
+    if (m[1] === '+' && h1 === h2) {
+      return 'hai hệ số giống hệt nhau ở nhánh cộng (' + h1 + ' và ' + h2 + '), đề in ra hai căn thức trùng lặp hệt nhau: ' + kq.khoa;
     }
     if (!(kq.dap instanceof Can)) return 'đáp án phải là Can';
     const mongDoi = new Can(m[1] === '+' ? h1 + h2 : h1 - h2, c);
