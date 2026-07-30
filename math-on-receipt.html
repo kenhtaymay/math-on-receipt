@@ -3053,18 +3053,39 @@ dangKy({
   }
 });
 
+/* Dùng chung cho l9-can-bac-ba: cách in một căn bậc ba nguyên "∛n³" (hoặc "∛(−n³)" khi âm).
+   Kéo ra một chỗ vì sinh() và batBien() phải in giống hệt nhau, tránh sửa một bản mà quên bản
+   kia — nhưng kéo ra KHÔNG làm bài "đề in ra không khớp khóa" canh được bản thân quy ước định
+   dạng: xem chú thích tại chỗ dùng trong batBien. */
+function inCanBacBa(n) {
+  return '∛' + (n < 0 ? '(' + DAU_TRU + dinhDangSo(-n * n * n) + ')' : dinhDangSo(n * n * n));
+}
+
+/* Miền của mỗi căn bậc ba: ±2..±9, 16 giá trị. Tính ra từ chính điều kiện, không viết tay,
+   giống L9_CAN_KHONG_CHINH_PHUONG. */
+const DS_CAN_BAC_BA = (function () {
+  const ds = [];
+  for (let n = -9; n <= 9; n++) { if (Math.abs(n) >= 2) ds.push(n); }
+  return ds;
+})();
+
 dangKy({
   id: 'l9-can-bac-ba', lop: 9, ten: 'Căn bậc ba', bienThe: 300,
   khoaKhongPhaiSoDe: true,
-  /* Dựng ngược từ hai căn bậc ba nguyên, có thể âm. */
+  /* Dựng ngược từ hai căn bậc ba nguyên, có thể âm. b bốc bằng DỊCH CHỈ SỐ trên DS_CAN_BAC_BA
+     chứ KHÔNG thử lại — cùng lối đã dùng ở l8-cong-tru-phan-thuc (nn = r.nguyen(1,8); if (nn>=mm)
+     nn++;). Giá trị cấm cho b là a ở nhánh trừ (tránh a − a = 0) và −a ở nhánh cộng (tránh
+     a + (−a) = 0) — cả hai đều là đề triệt tiêu về 0 mà không cần tính căn bậc ba nào. */
   sinh(r) {
     const cong = r.nguyen(0, 1) === 0;
-    const a = r.nguyen(2, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
-    const b = r.nguyen(2, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
-    const CBB = '∛';
-    const inCan = n => CBB + (n < 0 ? '(' + DAU_TRU + dinhDangSo(-n * n * n) + ')' : dinhDangSo(n * n * n));
+    const a = r.chon(DS_CAN_BAC_BA);
+    const cam = cong ? -a : a;
+    const iCam = DS_CAN_BAC_BA.indexOf(cam);
+    let ib = r.nguyen(0, DS_CAN_BAC_BA.length - 2);
+    if (ib >= iCam) ib++;
+    const b = DS_CAN_BAC_BA[ib];
     return {
-      de: { nhan: null, noiDung: [inCan(a) + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + inCan(b)] },
+      de: { nhan: null, noiDung: [inCanBacBa(a) + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + inCanBacBa(b)] },
       dap: cong ? a + b : a - b,
       khoa: 'cbb' + (cong ? '+' : '-') + ':' + a + ',' + b
     };
@@ -3078,11 +3099,21 @@ dangKy({
     const a = Number(m[2]), b = Number(m[3]);
     if (Math.abs(a) < 2 || Math.abs(a) > 9) return 'căn bậc ba thứ nhất ngoài 2..9 về trị tuyệt đối: ' + kq.khoa;
     if (Math.abs(b) < 2 || Math.abs(b) > 9) return 'căn bậc ba thứ hai ngoài 2..9 về trị tuyệt đối: ' + kq.khoa;
+    /* Đề triệt tiêu về 0 (hai căn giống hệt ở nhánh trừ, hai căn đối nhau ở nhánh cộng) không
+       luyện được gì — trẻ chỉ cần thấy hai vế "giống nhau"/"đối nhau" mà không cần tính căn nào. */
+    if (m[1] === '-' && a === b) {
+      return 'hai căn bậc ba giống hệt nhau ở nhánh trừ (' + a + ' và ' + b + '), đề triệt tiêu về 0, không luyện được gì: ' + kq.khoa;
+    }
+    if (m[1] === '+' && a === -b) {
+      return 'hai căn bậc ba đối nhau ở nhánh cộng (' + a + ' và ' + b + '), đề triệt tiêu về 0, không luyện được gì: ' + kq.khoa;
+    }
     const mongDoi = m[1] === '+' ? a + b : a - b;
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
-    const CBB = '∛';
-    const inCan = n => CBB + (n < 0 ? '(' + DAU_TRU + dinhDangSo(-n * n * n) + ')' : dinhDangSo(n * n * n));
-    const mongDoiDe = inCan(a) + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + inCan(b);
+    /* mongDoiDe và deThat cùng gọi inCanBacBa() — bài này canh được sinh() có đặt đúng SỐ và đúng
+       THỨ TỰ hai căn bậc ba vào noiDung hay không. Nó KHÔNG canh được bản thân quy ước định dạng
+       của inCanBacBa() (kiểu ngoặc, vị trí dấu âm): nếu hàm đó bị sửa sai, hai vế vẫn đọc chung
+       một hàm nên vẫn khớp nhau, và bài này vẫn xanh dù giấy in ra sai. */
+    const mongDoiDe = inCanBacBa(a) + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + inCanBacBa(b);
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
     if (deThat !== mongDoiDe) {
       return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
