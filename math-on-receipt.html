@@ -2680,17 +2680,27 @@ dangKy({
       de = new Poly([-b * b, 0, a * a]);
       mongDap = [[new Poly([b, a]), 1], [new Poly([-b, a]), 1]];
     }
-    const mongChuoi = chuoiHoa({ kieu: 'nhanTu', cac: mongDap });
-    const dapChuoi = chuoiHoa(kq.dap);
-    if (dapChuoi !== mongChuoi) {
-      return 'đáp án ' + dapChuoi + ' không khớp ' + kq.khoa + ' (phải là ' + mongChuoi + ')';
-    }
-    /* Nhân lại các nhân tử phải cho đúng đề — một con đường độc lập với phép dựng ở trên. */
+    /* Nhân lại các nhân tử của kq.dap TRƯỚC, không đi qua mongDap: con đường độc lập thật sự, canh
+       tính đúng TOÁN HỌC của đáp án — nhân các nhân tử lại phải ra đúng đề dựng từ khóa. Đổi dấu
+       hay đổi số mũ một nhân tử làm tích lệch đề thì bị bắt ở đây.
+
+       Với miền hệ số 1..9, chuoiHoa là hàm nối chuỗi tất định nên hầu như mọi sai lệch của sinh()
+       cũng đổi luôn chuỗi — nếu phép so chuỗi bên dưới đứng trước, nó return sớm và chặn mất phép
+       nhân lại này trong gần hết các ca, dù bình luận cũ (đã bỏ) tự nhận là "độc lập". Đảo thứ tự
+       để cả hai phép đều có việc thật: phép này canh trước, so chuỗi canh sau. */
     let tich = new Poly([1]);
     for (const x of kq.dap.cac) {
       for (let i = 0; i < x[1]; i++) tich = tich.nhan(x[0]);
     }
     if (!tich.bang(de)) return 'nhân lại các nhân tử cho ' + tich.chuoi() + ', không bằng đề ' + de.chuoi();
+    /* So chuỗi SAU — canh DẠNG của đáp án: đúng thứ tự nhân tử, đúng số mũ, đúng dạng chuẩn tắc mà
+       học sinh được chấm. Đổi thứ tự hai nhân tử của hiệu hai bình phương thì tích không đổi (phép
+       nhân lại ở trên không thấy được), chỉ phép so chuỗi này bắt được lỗi dạng đó. */
+    const mongChuoi = chuoiHoa({ kieu: 'nhanTu', cac: mongDap });
+    const dapChuoi = chuoiHoa(kq.dap);
+    if (dapChuoi !== mongChuoi) {
+      return 'đáp án ' + dapChuoi + ' không khớp ' + kq.khoa + ' (phải là ' + mongChuoi + ')';
+    }
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
     if (deThat !== de.chuoi()) {
       return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + de.chuoi() + '")';
