@@ -349,6 +349,16 @@ Poly.prototype.chuoi = function () {
   return s;
 };
 
+/* Cặp nghiệm, dùng cho dãy tỉ số bằng nhau ở lớp 7 và cho hệ phương trình ở Giai đoạn 4.
+   Thứ tự có nghĩa: Cap(12, 20) khác Cap(20, 12). */
+function Cap(x, y) {
+  this.kieu = 'cap';
+  this.x = x;
+  this.y = y;
+}
+Cap.prototype.chuoi = function () { return 'x = ' + dinhDangSo(this.x) + '; y = ' + dinhDangSo(this.y); };
+Cap.prototype.bang = function (k) { return this.x === k.x && this.y === k.y; };
+
 function chuoiHoa(pt) {
   if (typeof pt === 'string') return pt;
   if (typeof pt === 'number') return dinhDangSo(pt);
@@ -356,6 +366,7 @@ function chuoiHoa(pt) {
   if (pt instanceof Frac) return pt.chuoi();
   if (pt instanceof LuyThua) return pt.chuoi();
   if (pt instanceof Poly) return pt.chuoi();
+  if (pt instanceof Cap) return pt.chuoi();
   if (pt && pt.kieu === 'thuongDu') {
     return dinhDangSo(pt.thuong) + ' (dư ' + dinhDangSo(pt.du) + ')';
   }
@@ -2106,6 +2117,96 @@ dangKy({
   }
 });
 
+dangKy({
+  id: 'l7-ti-le-thuc', lop: 7, ten: 'Tỉ lệ thức — tìm x', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    /* Dựng ngược: chọn tỉ số tối giản p/q rồi nhân vế phải với k2. Khi đó x/q = (p·k2)/(q·k2)
+       là tỉ lệ thức thật và x đúng bằng p.
+
+       Bốc k2 TRƯỚC rồi mới giới hạn p theo nó — nhờ vậy c = p·k2 luôn ≤ 60 mà không cần nhánh
+       dự phòng nào. Nếu bốc p trước rồi kiểm sau thì phần lớn số ca sẽ rơi vào dự phòng và
+       bienThe không đạt. */
+    const q = r.nguyen(2, 20);
+    const k2 = r.nguyen(2, 3);
+    const tranP = Math.floor(60 / k2);
+    const hopLe = [];
+    for (let p = 2; p <= tranP; p++) {
+      if (soHoc.ucln(p, q) === 1) hopLe.push(p);
+    }
+    /* Khẳng định, không phải nhánh dự phòng — cùng lý do như l6-ucln. Với q ≤ 20 và tranP ≥ 20
+       thì trong 2..20 luôn có số nguyên tố cùng nhau với q. */
+    if (hopLe.length === 0) {
+      throw new Error('l7-ti-le-thuc: không tìm được p nguyên tố cùng nhau với ' + q + ' trong 2..' + tranP);
+    }
+    const p = r.chon(hopLe);
+    const b = q, c = p * k2, d = q * k2;
+    return {
+      de: { nhan: 'Tìm x:', noiDung: ['x/' + dinhDangSo(b) + ' = ' + dinhDangSo(c) + '/' + dinhDangSo(d)] },
+      dap: p, khoa: 'tlt:' + p + ',' + b + ',' + c + ',' + d
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^tlt:(\d+),(\d+),(\d+),(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const x = Number(m[1]), b = Number(m[2]), c = Number(m[3]), d = Number(m[4]);
+    if (x < 2 || x > 60) return 'x ngoài 2..60: ' + kq.khoa;
+    if (b < 2 || b > 20 || c < 2 || c > 60 || d < 2 || d > 60) return 'toán hạng ngoài khoảng cho phép: ' + kq.khoa;
+    if (x * d !== b * c) return 'không phải tỉ lệ thức: ' + x + '×' + d + ' khác ' + b + '×' + c;
+    if (kq.dap !== x) return 'đáp án ' + kq.dap + ' không khớp x = ' + x;
+    if (c === x && d === b) return 'hai tỉ số y hệt nhau, đề tầm thường: ' + kq.khoa;
+    const mongDoiDe = 'x/' + dinhDangSo(b) + ' = ' + dinhDangSo(c) + '/' + dinhDangSo(d);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l7-day-ti-so', lop: 7, ten: 'Dãy tỉ số bằng nhau', bienThe: 300,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const p = r.nguyen(2, 9);
+    const cac = [];
+    for (let q = 2; q <= 9; q++) {
+      if (q !== p) cac.push(q);
+    }
+    const q = r.chon(cac);
+    const k = r.nguyen(2, 12);
+    const tong = (p + q) * k;
+    return {
+      de: {
+        nhan: 'Tìm x và y:',
+        noiDung: ['x/' + dinhDangSo(p) + ' = y/' + dinhDangSo(q) + ' và x + y = ' + dinhDangSo(tong)]
+      },
+      dap: new Cap(p * k, q * k),
+      khoa: 'dts:' + p + ',' + q + ',' + k
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^dts:(\d+),(\d+),(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const p = Number(m[1]), q = Number(m[2]), k = Number(m[3]);
+    if (p < 2 || p > 9 || q < 2 || q > 9) return 'hai tỉ số ngoài 2..9: ' + kq.khoa;
+    if (p === q) return 'hai tỉ số bằng nhau làm đề tầm thường: ' + kq.khoa;
+    if (k < 2 || k > 12) return 'hệ số tỉ lệ ngoài 2..12: ' + kq.khoa;
+    if (!(kq.dap instanceof Cap)) return 'đáp án phải là Cap';
+    if (!kq.dap.bang(new Cap(p * k, q * k))) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa
+        + ' (phải là x = ' + (p * k) + '; y = ' + (q * k) + ')';
+    }
+    const tong = (p + q) * k;
+    const mongDoiDe = 'x/' + dinhDangSo(p) + ' = y/' + dinhDangSo(q) + ' và x + y = ' + dinhDangSo(tong);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -3208,6 +3309,16 @@ baiKiemTra('Poly: chuoiHoa dùng dạng phẳng để soTrongChuoi thấy đủ 
   return loi;
 });
 
+baiKiemTra('Cap: chuỗi và so sánh', () => {
+  const loi = [];
+  const c = new Cap(12, 20);
+  if (c.chuoi() !== 'x = 12; y = 20') loi.push('chuỗi là ' + JSON.stringify(c.chuoi()));
+  if (!c.bang(new Cap(12, 20))) loi.push('hai cặp giống nhau phải bằng nhau');
+  if (c.bang(new Cap(20, 12))) loi.push('Cap(12,20) và Cap(20,12) không được coi là bằng nhau');
+  if (chuoiHoa(c) !== 'x = 12; y = 20') loi.push('chuoiHoa không dùng chuoi()');
+  return loi;
+});
+
 baiKiemTra('chuoiHoa: xử lý Frac, tapSo và mảng', () => {
   const loi = [];
   if (chuoiHoa(new Frac(3, 4)) !== '3/4') loi.push('Frac: ' + chuoiHoa(new Frac(3, 4)));
@@ -3479,7 +3590,8 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
   const duocPhep = ['l5-cong-tru-thap-phan', 'l5-nhan-thap-phan',
                     'l5-chia-thap-phan', 'l5-so-sanh-thap-phan',
                     'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan',
-                    'l6-thua-so-nguyen-to', 'l7-gia-tri-tuyet-doi', 'l7-can-bac-hai'];
+                    'l6-thua-so-nguyen-to', 'l7-gia-tri-tuyet-doi', 'l7-can-bac-hai',
+                    'l7-ti-le-thuc', 'l7-day-ti-so'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
