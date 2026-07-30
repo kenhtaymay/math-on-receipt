@@ -2737,15 +2737,21 @@ dangKy({
     }
     const tu = new Poly([-b * b, 0, a * a]);
     const mau = new Poly([b, a]);
+    /* Không canh sinh() — cả tu/mau và kq.dap ở đây đều là hàm thuần túy của khóa (a, b), phép trên
+       đã ghim kq.dap rồi. Vai trò thật của khối này là canh HAI CÔNG THỨC dựng từ khóa NGAY TRONG
+       batBien phải nhất quán với nhau: tu/mau ở trên và Poly([-b, a]) ở phép kiểm phía trên nữa.
+       Không phép nào khác buộc hai công thức ấy khớp nhau — sửa tu mà quên sửa đáp án kỳ vọng thì chỉ
+       phép này bắt được. Phải đứng TRƯỚC phép so chuỗi đề bên dưới: nếu đứng sau, một tu/mau sai sẽ
+       luôn kéo theo đề in sai (vì mongDoiDe cũng dựng từ tu/mau), phép so chuỗi đề sẽ return sớm và
+       che mất phép này hoàn toàn. */
+    const rg = new PhanThuc(tu, mau).rutGon();
+    if (!rg.bang(new PhanThuc(kq.dap, new Poly([1])))) {
+      return 'rút gọn đề cho ' + rg.chuoi() + ', không khớp đáp án ' + kq.dap.chuoi();
+    }
     const mongDoiDe = new PhanThuc(tu, mau).chuoi();
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
     if (deThat !== mongDoiDe) {
       return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
-    }
-    /* Rút gọn đề bằng chính PhanThuc.rutGon phải cho lại đáp án — con đường độc lập. */
-    const rg = new PhanThuc(tu, mau).rutGon();
-    if (!rg.bang(new PhanThuc(kq.dap, new Poly([1])))) {
-      return 'rút gọn đề cho ' + rg.chuoi() + ', không khớp đáp án ' + kq.dap.chuoi();
     }
     return true;
   }
@@ -2770,7 +2776,7 @@ dangKy({
       : A.tu.nhan(B.mau).tru(B.tu.nhan(A.mau));
     return {
       de: { nhan: 'Tính:', noiDung: [[A, cong ? ' + ' : ' ' + DAU_TRU + ' ', B]] },
-      dap: new PhanThuc(tu, A.mau.nhan(B.mau)),
+      dap: new PhanThuc(tu, A.mau.nhan(B.mau)).rutGon(),
       khoa: 'ctpt' + (cong ? '+' : '-') + ':' + p + ',' + mm + ',' + q + ',' + nn
     };
   },
@@ -2792,9 +2798,14 @@ dangKy({
     const tu = m[1] === '+'
       ? A.tu.nhan(B.mau).cong(B.tu.nhan(A.mau))
       : A.tu.nhan(B.mau).tru(B.tu.nhan(A.mau));
-    const mongDoi = new PhanThuc(tu, A.mau.nhan(B.mau));
+    const mongDoi = new PhanThuc(tu, A.mau.nhan(B.mau)).rutGon();
     if (!kq.dap.bang(mongDoi)) {
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
+    }
+    /* bang() so tích chéo, dung thứ mọi dạng chưa rút gọn — không ghim được DẠNG hiển thị của đáp
+       án. Phép này canh dạng chuẩn tắc, đứng SAU vì phép trên đã canh tính đúng toán học rồi. */
+    if (kq.dap.chuoi() !== mongDoi.chuoi()) {
+      return 'đáp án ' + kq.dap.chuoi() + ' đúng giá trị nhưng sai dạng, phải là ' + mongDoi.chuoi();
     }
     const mongDoiDe = A.chuoi() + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + B.chuoi();
     const deThat = kq.de.noiDung.map(chuoiHoa).join('');
