@@ -5919,35 +5919,19 @@ if (typeof document !== 'undefined') {
     return loi;
   });
 
-  baiKiemTra('khổ giấy: nội dung không tràn bề rộng cột A4 (90mm) ở các bộ sinh rộng nhất', function () {
+  baiKiemTra('khổ giấy: mọi bộ sinh vừa khổ giấy A4 hai cột (90mm/12px, cả bề rộng lẫn chiều cao)', function () {
+    /* Bản trước của bài này tự chép lại logic đo của doKhoGiay() thay vì gọi hàm thật, và mắc ba
+       thiếu sót cùng lúc:
+       1) đặt --kho-in: 90mm nhưng QUÊN --co-chu: 12px, nên đo ở cỡ chữ khổ nhiệt (11px) chứ không
+          phải cỡ chữ A4 thật (12px) — chữ nhỏ hơn thì dễ "vừa" hơn, con số ĐẠT không đáng tin;
+       2) chỉ soi 4/70 bộ sinh (CAC_BO_RONG_NHAT), bỏ qua 66 bộ còn lại;
+       3) bỏ hẳn phép đo chiều cao — chỉ canh scrollWidth, không canh scrollHeight.
+       Tham số hoá doKhoGiay(bs, soCa, kho) rồi gọi lại nó ở đây (kho='a4') vá cả ba thiếu sót cùng
+       lúc: đúng --co-chu, đủ mọi bộ sinh, và có luôn phép đo chiều cao (doKhoGiay tự làm cả hai).
+       Đã đo bù toàn bộ 70 bộ ở đúng 90mm/12px trước khi thay bài này — không bộ nào tràn. */
     const loi = [];
-    // Phân thức xếp chồng và căn thức là những phần tử rộng nhất trong dự án — ưu tiên kiểm ở đây.
-    const CAC_BO_RONG_NHAT = ['l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc', 'l9-rut-gon-can', 'l9-truc-can-thuc'];
-    const khung = document.createElement('div');
-    khung.className = 'khung-do';
-    document.body.appendChild(khung);
-    try {
-      khung.style.setProperty('--kho-in', '90mm');
-      for (const id of CAC_BO_RONG_NHAT) {
-        const bs = layTheoId(id);
-        if (!bs) { loi.push(id + ': không tìm thấy bộ sinh'); continue; }
-        // SO_CA_DO_KHO_GIAY khai báo bên dưới trong file (dùng chung với doKhoGiay) — tham chiếu
-        // được vì đây là closure, chỉ đọc giá trị lúc bài kiểm tra THỰC SỰ chạy (rất lâu sau khi
-        // toàn bộ script, kể cả dòng khai báo const đó, đã nạp xong).
-        for (let i = 0; i < SO_CA_DO_KHO_GIAY && loi.length < 20; i++) {
-          const kq = bs.sinh(taoRng(i + 1));
-          khung.innerHTML = '';
-          khung.appendChild(dungBai(i + 1, { bs: bs, kq: kq }, 0));
-          const noi = khung.querySelector('.noi-dung-de');
-          if (!noi) { loi.push(id + ' hạt ' + (i + 1) + ': không dựng được .noi-dung-de'); continue; }
-          if (noi.scrollWidth > noi.clientWidth + 1) {
-            loi.push(id + ' hạt ' + (i + 1) + ': tràn cột A4 ' + noi.scrollWidth + 'px > '
-              + noi.clientWidth + 'px — ' + kq.khoa);
-          }
-        }
-      }
-    } finally {
-      khung.remove();
+    for (const bs of soDangKy) {
+      for (const m of doKhoGiay(bs, SO_CA_DO_KHO_GIAY, 'a4')) loi.push(bs.id + ' ' + m);
     }
     return loi;
   });
@@ -6031,9 +6015,16 @@ function laCheDoKiemTra() {
   return typeof location !== 'undefined' && /[?&]test=1(?:&|$)/.test(location.search);
 }
 
-function doKhoGiay(bs, soCa) {
+function doKhoGiay(bs, soCa, kho) {
+  /* kho mặc định 'nhiet' — giữ nguyên hành vi cũ cho 70 bài "vừa khổ giấy 58mm" đăng ký bên dưới.
+     Truyền 'a4' để đo đúng cỡ chữ và bề rộng cột A4 thật (12px/90mm) thay vì đo hờ ở cỡ chữ khổ
+     nhiệt — xem bài "khổ giấy: mọi bộ sinh vừa khổ giấy A4" dùng tham số này. */
+  const k = KHO_GIAY[kho || 'nhiet'];
+  if (!k) throw new Error('doKhoGiay: khổ giấy không biết: ' + kho);
   const khung = document.createElement('div');
   khung.className = 'khung-do';
+  khung.style.setProperty('--kho-in', k.khoIn);
+  khung.style.setProperty('--co-chu', k.coChu);
   document.body.appendChild(khung);
 
   const loi = [];
