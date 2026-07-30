@@ -2207,6 +2207,185 @@ dangKy({
   }
 });
 
+/* ---- Lớp 7: đa thức ---- */
+
+/* Đọc một đa thức từ đoạn khóa dạng "0,-5,3" (hệ số của x^0, x^1, x^2). Trả về null nếu sai dạng
+   để batBien tự báo lỗi với thông báo của riêng nó. */
+function docPolyTuKhoa(s) {
+  if (!/^-?\d+(,-?\d+)*$/.test(s)) return null;
+  const hs = s.split(',').map(Number);
+  for (const h of hs) {
+    if (!Number.isInteger(h)) return null;
+  }
+  try { return new Poly(hs); } catch (e) { return null; }
+}
+
+/* Bốc một đa thức bậc `bac` với hệ số trong −9..9, hệ số cao nhất khác 0 để bậc đúng như yêu cầu. */
+function bocPoly(r, bac) {
+  const hs = [];
+  for (let i = 0; i < bac; i++) hs.push(r.nguyen(-9, 9));
+  const cao = r.nguyen(1, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
+  hs.push(cao);
+  return new Poly(hs);
+}
+
+dangKy({
+  id: 'l7-cong-tru-da-thuc', lop: 7, ten: 'Cộng, trừ đa thức một biến', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const cong = r.nguyen(0, 1) === 0;
+    const A = bocPoly(r, r.nguyen(1, 3));
+    const B = bocPoly(r, r.nguyen(1, 3));
+    return {
+      de: {
+        nhan: 'Tính:',
+        noiDung: [['(', A, ')' + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + '(', B, ')']]
+      },
+      dap: cong ? A.cong(B) : A.tru(B),
+      khoa: 'ctdt' + (cong ? '+' : '-') + ':' + A.hs.join(',') + ';' + B.hs.join(',')
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ctdt+') === 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const m = kq.khoa.match(/^ctdt([+-]):([^;]+);(.+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const A = docPolyTuKhoa(m[2]), B = docPolyTuKhoa(m[3]);
+    if (!A || !B) return 'khóa sai dạng: ' + kq.khoa;
+    if (A.bac() < 1 || A.bac() > 3 || B.bac() < 1 || B.bac() > 3) return 'bậc ngoài 1..3: ' + kq.khoa;
+    for (const h of A.hs.concat(B.hs)) {
+      if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    }
+    if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
+    const mongDoi = m[1] === '+' ? A.cong(B) : A.tru(B);
+    if (!kq.dap.bang(mongDoi)) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + mongDoi.chuoi() + ')';
+    }
+    /* Dấu phép tính GIỮA hai ngoặc dùng DAU_TRU vì đó là thứ sinh() đặt vào noiDung và là thứ
+       in ra giấy. Dấu trừ BÊN TRONG mỗi đa thức thì là '-' ASCII vì nó do Poly.chuoi() sinh ra,
+       và chuoiHoa(Poly) cũng gọi đúng hàm ấy — nên hai bên khớp nhau. Đừng đồng nhất hai loại
+       dấu trừ này: chúng đến từ hai đường khác nhau. */
+    const mongDoiDe = '(' + A.chuoi() + ')' + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + '(' + B.chuoi() + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l7-nhan-da-thuc', lop: 7, ten: 'Nhân đa thức một biến', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const A = bocPoly(r, 1);
+    const B = bocPoly(r, 1);
+    return {
+      de: { nhan: 'Tính:', noiDung: [['(', A, ')(', B, ')']] },
+      dap: A.nhan(B),
+      khoa: 'ndt:' + A.hs.join(',') + ';' + B.hs.join(',')
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^ndt:([^;]+);(.+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const A = docPolyTuKhoa(m[1]), B = docPolyTuKhoa(m[2]);
+    if (!A || !B) return 'khóa sai dạng: ' + kq.khoa;
+    if (A.bac() !== 1 || B.bac() !== 1) return 'cả hai nhân tử phải bậc 1: ' + kq.khoa;
+    for (const h of A.hs.concat(B.hs)) {
+      if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    }
+    if (A.hs[1] === 0 || B.hs[1] === 0) return 'hệ số của x không được bằng 0: ' + kq.khoa;
+    if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
+    if (!kq.dap.bang(A.nhan(B))) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa + ' (phải là ' + A.nhan(B).chuoi() + ')';
+    }
+    const mongDoiDe = '(' + A.chuoi() + ')(' + B.chuoi() + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l7-chia-da-thuc', lop: 7, ten: 'Chia đa thức một biến', bienThe: 300,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const thuong = bocPoly(r, 1);
+    const chia = bocPoly(r, 1);
+    const biChia = thuong.nhan(chia);
+    return {
+      de: { nhan: 'Tính:', noiDung: [['(', biChia, ') : (', chia, ')']] },
+      dap: thuong,
+      khoa: 'cdt:' + thuong.hs.join(',') + ';' + chia.hs.join(',')
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^cdt:([^;]+);(.+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const thuong = docPolyTuKhoa(m[1]), chia = docPolyTuKhoa(m[2]);
+    if (!thuong || !chia) return 'khóa sai dạng: ' + kq.khoa;
+    if (thuong.bac() !== 1 || chia.bac() !== 1) return 'thương và số chia phải bậc 1: ' + kq.khoa;
+    if (chia.hs[1] === 0) return 'hệ số của x trong số chia không được bằng 0: ' + kq.khoa;
+    for (const h of thuong.hs.concat(chia.hs)) {
+      if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    }
+    if (!(kq.dap instanceof Poly)) return 'đáp án phải là Poly';
+    if (!kq.dap.bang(thuong)) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp thương ' + thuong.chuoi();
+    }
+    /* Số bị chia dựng ngược từ thương × số chia, nên phép chia luôn hết. Kiểm lại điều đó bằng
+       chính Poly.chia — nếu nó ném lỗi hoặc còn dư thì bộ sinh đã dựng sai. */
+    const biChia = thuong.nhan(chia);
+    let kt;
+    try { kt = biChia.chia(chia); } catch (e) { return 'Poly.chia ném lỗi trên khóa hợp lệ: ' + e.message; }
+    if (!kt.du.laKhong()) return 'phép chia còn dư ' + kt.du.chuoi() + ' trên khóa ' + kq.khoa;
+    if (!kt.thuong.bang(thuong)) return 'chia ngược không cho lại thương: ' + kt.thuong.chuoi();
+    const mongDoiDe = '(' + biChia.chuoi() + ') : (' + chia.chuoi() + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l7-gia-tri-da-thuc', lop: 7, ten: 'Tính giá trị đa thức tại x = a', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  sinh(r) {
+    const f = bocPoly(r, r.nguyen(1, 3));
+    const a = r.nguyen(1, 5) * (r.nguyen(0, 1) === 0 ? 1 : -1);
+    return {
+      de: { nhan: null, noiDung: [['f(x) = ', f, ', tính f(' + inSoCoDauKhongNgoac(a) + ')']] },
+      dap: f.theTai(a),
+      khoa: 'gtdt:' + f.hs.join(',') + ';' + a
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^gtdt:([^;]+);(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const f = docPolyTuKhoa(m[1]);
+    if (!f) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]);
+    if (f.bac() < 1 || f.bac() > 3) return 'bậc ngoài 1..3: ' + kq.khoa;
+    for (const h of f.hs) {
+      if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    }
+    if (a < -5 || a > 5 || a === 0) return 'giá trị x ngoài −5..5 hoặc bằng 0: ' + kq.khoa;
+    if (kq.dap !== f.theTai(a)) {
+      return 'đáp án ' + kq.dap + ' không khớp f(' + a + ') = ' + f.theTai(a);
+    }
+    const mongDoiDe = 'f(x) = ' + f.chuoi() + ', tính f(' + inSoCoDauKhongNgoac(a) + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -3591,7 +3770,8 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l5-chia-thap-phan', 'l5-so-sanh-thap-phan',
                     'l5-chuyen-doi', 'l5-bieu-thuc-thap-phan',
                     'l6-thua-so-nguyen-to', 'l7-gia-tri-tuyet-doi', 'l7-can-bac-hai',
-                    'l7-ti-le-thuc', 'l7-day-ti-so'];
+                    'l7-ti-le-thuc', 'l7-day-ti-so',
+                    'l7-cong-tru-da-thuc', 'l7-nhan-da-thuc', 'l7-chia-da-thuc', 'l7-gia-tri-da-thuc'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
