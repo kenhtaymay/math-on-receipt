@@ -2989,9 +2989,13 @@ dangKy({
    Trần 21 chứ không phải 15: với trần 15, pool phi-chính-phương chỉ còn 10 giá trị (mất 8 và 12
    khỏi pool cũ 12 giá trị), kéo không gian khóa của l9-truc-can-thuc (ngưỡng bienThe 80) xuống còn
    đúng 90 khóa — biên chỉ 10, quá mỏng. Đo thật (Chrome không giao diện, 2000 hạt, khung-do 48mm
-   khổ nhiệt) tại trần 21: bề rộng xấu nhất 139px trong 181px khả dụng, chiều cao xấu nhất 9,53mm
-   trong ngân sách 20mm — dư nhiều, không tràn giấy. Trần 21 đưa không gian khóa của l9-truc-can-thuc
-   lên 117 khóa (biên 37, ~46%). */
+   khổ nhiệt) tại trần 21: bề rộng TỰ NHIÊN (không bị bọc dòng, đo bằng wrapper inline-block
+   shrink-to-fit, KHÔNG phải scrollWidth/clientWidth của .noi-dung-de — .noi-dung-de là khối bình
+   thường luôn được kéo giãn lấp đầy phần còn lại sau .so-thu-tu nổi bất kể nội dung, nên hai số đó
+   luôn bằng nhau và bằng bề rộng khối chứ không nói lên gì về nội dung) của đề xấu nhất là 91px
+   trong 139px khả dụng (bề rộng thật của .noi-dung-de, không phải 181px của .khung-do), chiều cao
+   xấu nhất 9,53mm trong ngân sách 20mm — dư nhiều, không tràn giấy. Trần 21 đưa không gian khóa của
+   l9-truc-can-thuc lên 117 khóa (biên 37, ~46%). */
 const L9_CAN_PHI_CHINH_PHUONG = (function () {
   const ds = [];
   for (let c = 2; c <= 21; c++) {
@@ -3041,10 +3045,17 @@ dangKy({
     if (L9_CAN_PHI_CHINH_PHUONG.indexOf(c) < 0) {
       return 'căn số ' + c + ' có ước chính phương, đề không luyện được rút gọn (chưa tối giản)';
     }
-    /* Nhánh cộng: h1 === h2 cho đề in ra hai căn thức trùng lặp hệt nhau (vd "√637 + √637") —
-       cùng loại ca suy biến mà các bộ lớp 9 khác đã chặn (xem chú thích ở sinh()). */
-    if (m[1] === '+' && h1 === h2) {
-      return 'hai hệ số giống hệt nhau ở nhánh cộng (' + h1 + ' và ' + h2 + '), đề in ra hai căn thức trùng lặp hệt nhau: ' + kq.khoa;
+    /* h1 === h2 cho đề in ra hai căn thức trùng lặp hệt nhau (vd "√637 + √637" ở nhánh cộng, hoặc
+       "√637 − √637" triệt tiêu về 0 ở nhánh trừ) — cùng loại ca suy biến mà các bộ lớp 9 khác đã
+       chặn (xem chú thích ở sinh()). sinh() hôm nay chỉ tạo ra ca này ở nhánh cộng (nhánh trừ đã tự
+       đảm bảo h1 > h2 qua cách bốc dịch chỉ số của nó, xem sinh()) — NHƯNG batBien vừa là đặc tả
+       vừa là phép kiểm DUY NHẤT của bộ này, nó phải chặn được thứ mà đặc tả cấm bất kể sinh() hôm
+       nay có sinh ra hay không, nên KHÔNG giới hạn theo nhánh ('+' hay '-') ở đây: nếu sinh() sau
+       này bị sửa hỏng để nhánh trừ cũng ra được h1 === h2 (đáp án triệt tiêu về 0), dòng kiểm này
+       phải đỏ ngay, không được im lặng chờ một bài kiểm tra khác. */
+    if (h1 === h2) {
+      return 'hai hệ số giống hệt nhau (' + h1 + ' và ' + h2 + ') ở nhánh ' + (m[1] === '+' ? 'cộng' : 'trừ')
+        + ', đề in ra hai căn thức trùng lặp hệt nhau: ' + kq.khoa;
     }
     if (!(kq.dap instanceof Can)) return 'đáp án phải là Can';
     const mongDoi = new Can(m[1] === '+' ? h1 + h2 : h1 - h2, c);
@@ -3053,10 +3064,20 @@ dangKy({
     }
     if (kq.dap.heSo < 0) return 'đáp án âm ' + kq.dap.chuoi() + ' — nhánh trừ phải cho hệ số thứ nhất lớn hơn';
     /* Can.chuoi() KHÔNG tự rút gọn (giữ trung thực với dữ liệu — xem chú thích tại Can.chuoi()), và
-       Can.bang() thì CÓ rút gọn để so sánh nên phép kiểm ngay trên không bắt được đáp án chưa rút
-       gọn hết (vd 8√12 "bằng" 16√3 theo bang() dù chưa tối giản). Đúng khuôn l8-nhan-chia-phan-thuc
-       (:2875): so chuỗi in ra với chuỗi sau khi tự rút gọn — đây là phép duy nhất khẳng định được
-       đáp án ĐÃ ở dạng chuẩn tắc, không chỉ trị số đúng. */
+       Can.bang() thì CÓ rút gọn để so sánh nên phép kiểm bang() ngay trên không bắt được đáp án
+       chưa rút gọn hết (vd 8√12 "bằng" 16√3 theo bang() dù chưa tối giản). Đúng khuôn
+       l8-nhan-chia-phan-thuc (:2875): so chuỗi in ra với chuỗi sau khi tự rút gọn.
+
+       THẬT RA: với pool L9_CAN_PHI_CHINH_PHUONG đúng (square-free) như hiện tại, mọi h1·can(c)
+       (h1 trong 1..9, c square-free) đã sẵn ở dạng chuẩn tắc — rutGon() là hàm không đổi trên nó —
+       nên dòng if ngay dưới VĨNH VIỄN không đỏ trong miền hiện hành (đã đo: xóa hẳn khối if này thì
+       403/403 vẫn xanh). Đây KHÔNG phải phép canh đang hoạt động, mà là LƯỚI CHỐNG HỒI QUY điều
+       kiện hoá vào tính đúng của L9_CAN_PHI_CHINH_PHUONG: nếu hằng ấy hỏng trở lại (ví dụ ai đó lại
+       lọc "không phải số chính phương" thay vì square-free, tái hiện đúng lỗi N1), dòng if này mới
+       thật sự đỏ. Vẫn nên giữ — nó là hàng phòng thủ thứ hai cho đúng lớp lỗi nghiêm trọng nhất của
+       cả nhánh — nhưng đừng đọc nó như một phép kiểm sống, và xem bài kiểm tra riêng khẳng định
+       Can.chuoi() không tự rút gọn ở gần định nghĩa Can để giữ tiền đề của lưới này không mọc lại
+       trong im lặng. */
     if (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) {
       return 'đáp án ' + kq.dap.chuoi() + ' chưa rút gọn hết, phải là ' + kq.dap.rutGon().chuoi();
     }
@@ -3102,7 +3123,11 @@ dangKy({
       return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
     }
     /* Cùng lý do như l9-rut-gon-can: bang() rút gọn trước khi so nên không bắt được đáp án chưa
-       tối giản (vd 3√12 "bằng" 6√3). So chuỗi in ra với chuỗi tự rút gọn để bắt đúng lớp lỗi này. */
+       tối giản (vd 3√12 "bằng" 6√3). So chuỗi in ra với chuỗi tự rút gọn để bắt lớp lỗi này — nhưng
+       cùng như ở l9-rut-gon-can, với pool square-free đúng như hiện tại, dòng if ngay dưới VĨNH
+       VIỄN không đỏ (đã đo: xóa hẳn khối if này thì 403/403 vẫn xanh). Đây là lưới chống hồi quy
+       điều kiện hoá vào tính đúng của L9_CAN_PHI_CHINH_PHUONG, không phải phép canh đang hoạt động
+       — xem chú thích đầy đủ ở batBien của l9-rut-gon-can. */
     if (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) {
       return 'đáp án ' + kq.dap.chuoi() + ' chưa rút gọn hết, phải là ' + kq.dap.rutGon().chuoi();
     }
@@ -4811,6 +4836,26 @@ baiKiemTra('Can: chuỗi phẳng đúng dạng chuẩn tắc', () => {
   return loi;
 });
 
+baiKiemTra('Can: chuoi() KHÔNG tự rút gọn — giữ nguyên dữ liệu chưa chuẩn hoá', () => {
+  /* Khóa lệnh cấm "không sửa Can.chuoi() cho nó tự rút gọn" (xem chú thích tại Can.chuoi() và tại
+     batBien của l9-rut-gon-can, l9-truc-can-thuc) hiện chỉ SỐNG TRONG BÌNH LUẬN — không có bài
+     kiểm tra nào khẳng định nó trước bài này. Đã tự kiểm chứng: cho Can.prototype.chuoi() gọi
+     this.rutGon().chuoi() trên một bản sao thì 403/403 VẪN XANH.
+
+     Vì sao hậu quả nghiêm trọng: nếu ai đó sau này thật sự sửa chuoi() để tự rút gọn (tưởng là
+     "tiện" vì luôn in ra dạng đẹp), phép so dạng chuẩn tắc vừa thêm ở batBien của hai bộ trên
+     (kq.dap.chuoi() !== kq.dap.rutGon().chuoi()) sẽ CHẾT LẶNG LẼ — cả hai vế đều tự rút gọn nên
+     luôn bằng nhau — và cả lớp lỗi N1 (đáp án căn thức hiện lên màn hình chưa rút gọn hết, phụ
+     huynh chấm sai trẻ làm đúng) quay lại ở dạng ẩn, không phép kiểm nào trong file này bắt được
+     nữa. Bài này là hàng phòng thủ đầu tiên giữ cho tiền đề ấy không mọc lại trong im lặng. */
+  const loi = [];
+  const co = new Can(8, 12).chuoi();
+  if (co !== '8can12') {
+    loi.push('Can(8, 12).chuoi() cho ' + JSON.stringify(co) + ', phải là "8can12" — chuoi() không được tự rút gọn');
+  }
+  return loi;
+});
+
 baiKiemTra('Can: giá trị số và so sánh sau khi rút gọn', () => {
   const loi = [];
   if (Math.abs(new Can(1, 48).giaTriSo() - 4 * Math.sqrt(3)) > 1e-9) loi.push('giaTriSo của can48 sai');
@@ -5940,10 +5985,71 @@ if (typeof document !== 'undefined') {
        3) bỏ hẳn phép đo chiều cao — chỉ canh scrollWidth, không canh scrollHeight.
        Tham số hoá doKhoGiay(bs, soCa, kho) rồi gọi lại nó ở đây (kho='a4') vá cả ba thiếu sót cùng
        lúc: đúng --co-chu, đủ mọi bộ sinh, và có luôn phép đo chiều cao (doKhoGiay tự làm cả hai).
-       Đã đo bù toàn bộ 70 bộ ở đúng 90mm/12px trước khi thay bài này — không bộ nào tràn. */
+       Đã đo bù toàn bộ 70 bộ ở đúng 90mm/12px trước khi thay bài này — không bộ nào tràn.
+
+       QUAN TRỌNG — bài này KHÔNG THỂ ĐỎ MỘT MÌNH với các thông số KHO_GIAY hiện hành: cột A4
+       (90mm/12px) rộng hơn khổ nhiệt (48mm/11px) ở MỌI chiều (bề rộng khung 90mm > 48mm, và cỡ
+       chữ 12px > 11px chỉ khiến nội dung phình theo font ~9% trong khi khung rộng thêm tới ~88% —
+       phần khung rộng thêm luôn lấn át phần chữ phình thêm). Bất kỳ đề nào vừa 70 bài "vừa khổ giấy
+       58mm" (kho mặc định 'nhiet') thì về mặt toán học chắc chắn cũng vừa ở đây — bài này là LƯỚI
+       DỰ PHÒNG cho ngày ai đó đổi thông số KHO_GIAY.a4 (vd thu hẹp khoIn hoặc phóng to coChu) làm
+       quan hệ bao trùm ấy không còn đúng nữa, không phải một phép canh độc lập với 70 bài kia. */
     const loi = [];
     for (const bs of soDangKy) {
       for (const m of doKhoGiay(bs, SO_CA_DO_KHO_GIAY, 'a4')) loi.push(bs.id + ' ' + m);
+    }
+    return loi;
+  });
+
+  baiKiemTra('khổ giấy: tiêu đề tờ đề và dòng Họ tên/Ngày trải hết #to-de ở A4 (không co về một cột)', function () {
+    /* .dau-to-de, .dong-dau, .duong-ngan cần column-span: all để trải ngang cả tờ giấy A4 hai cột
+       (#to-de có column-count: 2 ở A4) — không có nó, ba phần tử này nằm gọn trong cột 1. Không bài
+       nào canh điều này trước đây: xóa "column-span: all" khỏi cả ba quy tắc CSS vẫn để mọi bài
+       khác xanh — đúng loại lỗ hổng mà bài CSS số mũ (".nhan-tu sup") vừa được vá.
+
+       Dựng trực tiếp cấu trúc #to-de (không bấm nút "Tạo đề" thật, để không đụng vào DOM trang
+       thật) — cùng bộ ba phần tử/class mà khoiDongGiaoDien() dựng khi người dùng bấm nút. */
+    const loi = [];
+    const boc = document.createElement('div');
+    boc.id = 'to-de';
+    boc.style.position = 'absolute';
+    boc.style.left = '-10000px';
+    boc.style.top = '0';
+    try {
+      document.body.appendChild(boc);
+      datKhoGiay('a4');
+
+      const dau = document.createElement('div');
+      dau.className = 'dau-to-de';
+      dau.textContent = 'TOÁN LỚP 9';
+      boc.appendChild(dau);
+      const hoTen = document.createElement('div');
+      hoTen.className = 'dong-dau';
+      hoTen.textContent = 'Họ tên: ..............';
+      boc.appendChild(hoTen);
+      const duong = document.createElement('div');
+      duong.className = 'duong-ngan';
+      boc.appendChild(duong);
+      // Cần nội dung thật để #to-de có bề rộng đầy đủ hai cột — #to-de rỗng thì phép so bên dưới
+      // vô nghĩa (không có gì buộc nó rộng hết khổ giấy).
+      const ketQua = chonDe({ idDuocChon: layTheoLop(9).map(function (bs) { return bs.id; }), soBai: 30, rng: taoRng(1) });
+      ketQua.bai.forEach(function (muc, i) { boc.appendChild(dungBai(i + 1, muc, 0)); });
+
+      const rToDe = boc.getBoundingClientRect();
+      const cacPhan = [['.dau-to-de', dau.getBoundingClientRect()], ['.dong-dau', hoTen.getBoundingClientRect()],
+        ['.duong-ngan', duong.getBoundingClientRect()]];
+      // Sàn 90%: chừa sai số nhỏ do border/margin, nhưng phải trải GẦN HẾT #to-de — nếu
+      // column-span: all mất, bề rộng chỉ còn khoảng nửa #to-de (co về cột 1).
+      const SAN = 0.9;
+      for (const [ten, r] of cacPhan) {
+        if (r.width < rToDe.width * SAN) {
+          loi.push(ten + ' rộng ' + r.width.toFixed(1) + 'px, #to-de rộng ' + rToDe.width.toFixed(1)
+            + 'px — không trải hết cả tờ (thiếu column-span: all?)');
+        }
+      }
+    } finally {
+      boc.remove();
+      datKhoGiay('nhiet');
     }
     return loi;
   });
@@ -6053,13 +6159,17 @@ function doKhoGiay(bs, soCa, kho) {
       }
 
       if (noi.scrollWidth > noi.clientWidth + 1) {
-        loi.push('hạt ' + (i + 1) + ': tràn ngang ' + noi.scrollWidth + 'px > '
-          + noi.clientWidth + 'px — ' + kq.khoa);
+        loi.push('hạt ' + (i + 1) + ' (khổ ' + (kho || 'nhiet') + '): tràn ngang ' + noi.scrollWidth
+          + 'px > ' + noi.clientWidth + 'px — ' + kq.khoa);
       }
       const caoMm = noi.scrollHeight * 25.4 / 96;
       if (caoMm > NGAN_SACH_CAO_MM) {
-        loi.push('hạt ' + (i + 1) + ': đề cao ' + caoMm.toFixed(1) + 'mm, ngân sách '
-          + NGAN_SACH_CAO_MM + 'mm — ' + kq.khoa);
+        /* NGAN_SACH_CAO_MM (20mm) là ngân sách chiều cao TOÀN DỰ ÁN, áp dụng cho mọi khổ giấy —
+           không phải một con số riêng của giấy nhiệt dù tên hằng không nói rõ điều đó. doKhoGiay
+           dùng chung một ngân sách cho cả kho='nhiet' lẫn kho='a4', nên câu thông báo phải tự nêu
+           khổ đang đo để không đọc nhầm là "ngân sách của riêng khổ nhiệt". */
+        loi.push('hạt ' + (i + 1) + ' (khổ ' + (kho || 'nhiet') + '): đề cao ' + caoMm.toFixed(1)
+          + 'mm, ngân sách ' + NGAN_SACH_CAO_MM + 'mm (áp dụng cho mọi khổ giấy) — ' + kq.khoa);
       }
     }
   } finally {
