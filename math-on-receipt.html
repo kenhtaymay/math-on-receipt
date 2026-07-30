@@ -3122,6 +3122,209 @@ dangKy({
   }
 });
 
+/* ---- Lớp 9 (tiếp) ---- */
+
+/* Dựng một phương trình hai ẩn thành chuỗi: "2x + y = 7", "3x − 2y = 11", "x + 5y = 4".
+   Hệ số 1 không viết số. Hệ số y âm chuyển thành dấu trừ của phép tính, không thành dấu âm dính
+   vào số — "3x − 2y" chứ không phải "3x + −2y". a luôn dương nên vế trái không mở đầu bằng dấu.
+
+   sinh() VÀ batBien() của l9-he-pt cùng gọi hàm này — cách duy nhất giữ hai bên khớp mà không chép
+   mã. Nhưng vì vậy bài "đề in ra khớp khóa" bên dưới KHÔNG canh được quy ước định dạng của chính
+   hàm này (kiểu dấu, cách viết hệ số 1...): nếu l9VePt bị sửa sai, hai vế vẫn đọc chung một hàm nên
+   vẫn khớp nhau, và bài kiểm vẫn xanh dù giấy in sai. Nó chỉ canh được sinh() đặt sai SỐ hoặc sai
+   THỨ TỰ bốn hệ số và hai vế phải khi ghép vào de.noiDung. */
+function l9VePt(a, b, c) {
+  return (a === 1 ? 'x' : dinhDangSo(a) + 'x')
+    + (b < 0 ? ' ' + DAU_TRU + ' ' : ' + ')
+    + (Math.abs(b) === 1 ? 'y' : dinhDangSo(Math.abs(b)) + 'y')
+    + ' = ' + inSoCoDauKhongNgoac(c);
+}
+
+dangKy({
+  id: 'l9-he-pt', lop: 9, ten: 'Giải hệ hai phương trình bậc nhất hai ẩn', bienThe: 400,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Giải hệ:'],
+  /* Dựng ngược từ nghiệm (x, y). a1 ∈ 1..9, b1 ∈ ±1..9 bốc tự do. a2, b2 phải làm định thức
+     a1·b2 − a2·b1 khác 0: hai phương trình TỈ LỆ NHAU (định thức = 0) vô nghiệm hoặc vô số nghiệm,
+     không giải được bằng thế/cộng đại số như đề định luyện, và trẻ chỉ cần nhìn thấy hai phương
+     trình "giống nhau theo tỉ lệ" là biết đề hỏng mà không cần giải gì — cùng loại rủi ro như hai
+     căn bậc ba triệt tiêu ở l9-can-bac-ba. Chặn bằng cách liệt kê hết các cặp (a2, b2) hợp lệ rồi
+     bốc đều trong đó — cận cứng, không thử lại. b2 quét cả âm lẫn dương: nếu chỉ quét dương thì
+     nhánh "b < 0" của l9VePt không bao giờ chạy, và một nhánh chết của hàm dùng chung là đúng thứ
+     mà không phép kiểm nào bắt được. */
+  sinh(r) {
+    const x = r.nguyen(1, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
+    const y = r.nguyen(1, 9) * (r.nguyen(0, 1) === 0 ? 1 : -1);
+    const a1 = r.nguyen(1, 9);
+    let b1 = r.nguyen(-9, 8);
+    if (b1 >= 0) b1++;             /* b1 khác 0, nhận cả giá trị âm */
+    const hopLe = [];
+    for (let a2 = 1; a2 <= 9; a2++) {
+      for (let b2 = -9; b2 <= 9; b2++) {
+        if (b2 !== 0 && a1 * b2 - a2 * b1 !== 0) hopLe.push([a2, b2]);
+      }
+    }
+    if (hopLe.length === 0) {
+      throw new Error('l9-he-pt: không tìm được cặp hệ số cho định thức khác 0 — cận đã bị sửa');
+    }
+    const cap = r.chon(hopLe);
+    const a2 = cap[0], b2 = cap[1];
+    return {
+      de: {
+        nhan: 'Giải hệ:',
+        /* Hai phương trình là HAI DÒNG riêng của noiDung (không ghép một dòng bằng dấu chấm phẩy):
+           dải 48mm chứa khoảng 23 ký tự, một phương trình đã chiếm tới 14-15. batBien join('')
+           không cần dấu ngăn vì mỗi phần tử đã là một phương trình trọn vẹn. */
+        noiDung: [l9VePt(a1, b1, a1 * x + b1 * y), l9VePt(a2, b2, a2 * x + b2 * y)]
+      },
+      dap: new Cap(x, y),
+      khoa: 'hpt:' + x + ',' + y + ',' + a1 + ',' + b1 + ',' + a2 + ',' + b2
+    };
+  },
+  batBien(kq) {
+    /* Khóa lưu hai nghiệm và bốn hệ số: a1·x + b1·y = c1 ; a2·x + b2·y = c2. */
+    const m = kq.khoa.match(/^hpt:(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const x = Number(m[1]), y = Number(m[2]);
+    const a1 = Number(m[3]), b1 = Number(m[4]), a2 = Number(m[5]), b2 = Number(m[6]);
+    if (Math.abs(x) > 9 || Math.abs(y) > 9) return 'nghiệm vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    for (const h of [a1, b1, a2, b2]) {
+      if (h === 0) return 'hệ số bằng 0 làm hệ suy biến: ' + kq.khoa;
+      if (Math.abs(h) > 9) return 'hệ số vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    }
+    const dinhThuc = a1 * b2 - a2 * b1;
+    if (dinhThuc === 0) return 'định thức bằng 0, hệ không có nghiệm duy nhất (hai phương trình tỉ lệ nhau): ' + kq.khoa;
+    if (!(kq.dap instanceof Cap)) return 'đáp án phải là Cap';
+    if (!kq.dap.bang(new Cap(x, y))) {
+      return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
+    }
+    const c1 = a1 * x + b1 * y, c2 = a2 * x + b2 * y;
+    const mongDoiDe = l9VePt(a1, b1, c1) + l9VePt(a2, b2, c2);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+/* Miền nghiệm dùng chung cho l9-pt-bac-hai: ±1..9, 18 giá trị, tính ra từ chính điều kiện —
+   cùng lối đã dùng cho L9_CAN_KHONG_CHINH_PHUONG và DS_CAN_BAC_BA. */
+const DS_L9_PT_BAC_HAI = (function () {
+  const ds = [];
+  for (let n = -9; n <= 9; n++) { if (n !== 0) ds.push(n); }
+  return ds;
+})();
+
+dangKy({
+  id: 'l9-pt-bac-hai', lop: 9, ten: 'Giải phương trình bậc hai', bienThe: 140,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Giải phương trình:'],
+  /* Dựng ngược từ hai nghiệm nguyên p, q trong ±1..9 — đề là x² − (p+q)x + pq = 0, nghiệm luôn
+     nguyên. p + q = 0 (hai nghiệm đối nhau) làm hệ số bậc nhất triệt tiêu: đề suy biến thành
+     x² − k = 0, giải ngay bằng hiệu hai bình phương mà không cần đến cách giải phương trình bậc
+     hai tổng quát mà bài này định luyện — cùng loại rủi ro như hai phương trình tỉ lệ nhau ở
+     l9-he-pt. Chặn bằng DỊCH CHỈ SỐ trên DS_L9_PT_BAC_HAI, không thử lại — cùng lối đã dùng ở
+     l9-can-bac-ba (cấm giá trị đối, dịch chỉ số nếu trúng cấm).
+
+     Nghiệm kép (p === q) KHÔNG bị chặn: đó là ca chuẩn của SGK (Δ = 0), học sinh vẫn phải lập và
+     giải phương trình mới ra chứ không đoán được từ dạng đề. */
+  sinh(r) {
+    const ip = r.nguyen(0, DS_L9_PT_BAC_HAI.length - 1);
+    const p = DS_L9_PT_BAC_HAI[ip];
+    const cam = -p;
+    const iCam = DS_L9_PT_BAC_HAI.indexOf(cam);
+    let iq = r.nguyen(0, DS_L9_PT_BAC_HAI.length - 2);
+    if (iq >= iCam) iq++;
+    const q = DS_L9_PT_BAC_HAI[iq];
+    const n1 = Math.min(p, q), n2 = Math.max(p, q);
+    const de = new Poly([n1 * n2, -(n1 + n2), 1]);
+    return {
+      de: { nhan: 'Giải phương trình:', noiDung: [[de, ' = 0']] },
+      dap: { kieu: 'tapSo', cac: n1 === n2 ? [n1] : [n1, n2] },
+      khoa: 'ptbh:' + n1 + ',' + n2
+    };
+  },
+  batBien(kq) {
+    /* Khóa lưu hai nghiệm. Đề là x² − (n1+n2)·x + n1·n2 = 0, dựng ngược nên nghiệm luôn nguyên. */
+    const m = kq.khoa.match(/^ptbh:(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const n1 = Number(m[1]), n2 = Number(m[2]);
+    if (Math.abs(n1) > 9 || Math.abs(n2) > 9) return 'nghiệm vượt 9 về trị tuyệt đối: ' + kq.khoa;
+    /* Miền hiện tại (DS_L9_PT_BAC_HAI) đã loại 0 nên nhánh này không đỏ được với sinh() hiện tại —
+       giữ lại như lưới phòng thủ nếu miền đổi sau này, cùng kiểu với cách l9-rut-gon-can vẫn canh
+       căn số chính phương dù danh sách nguồn đã lọc sẵn. */
+    if (n1 === 0 || n2 === 0) return 'một nghiệm bằng 0: ' + kq.khoa;
+    if (n1 > n2) return 'hai nghiệm phải ghi theo thứ tự tăng dần trong khóa: ' + kq.khoa;
+    if (n1 + n2 === 0) {
+      return 'hai nghiệm đối nhau (' + n1 + ', ' + n2 + '), hệ số bậc nhất triệt tiêu, đề suy biến thành hiệu hai bình phương: ' + kq.khoa;
+    }
+    if (!kq.dap || kq.dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
+    const mong = n1 === n2 ? [n1] : [n1, n2];
+    if (kq.dap.cac.join(',') !== mong.join(',')) {
+      return 'đáp án [' + kq.dap.cac.join(',') + '] sai, phải là [' + mong.join(',') + ']';
+    }
+    /* de.chuoi() là phương thức Poly dùng chung, đã được kiểm rộng qua nhiều bộ sinh đa thức khác
+       (l7-cong-tru-da-thuc...) — rủi ro "hai vế đọc chung một hàm sai" ở đây nhẹ hơn nhiều so với
+       l9VePt/inCanBacBa (hàm mới toanh chỉ Task 8 mới thêm), nhưng nguyên lý vẫn như nhau: bài này
+       canh sinh() đặt sai hệ số vào Poly, không canh được nếu bản thân Poly.chuoi() sai. */
+    const de = new Poly([n1 * n2, -(n1 + n2), 1]);
+    const mongDoiDe = de.chuoi() + ' = 0';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l9-viet', lop: 9, ten: 'Định lý Vi-ét — tìm hai số', bienThe: 40,
+  khoaKhongPhaiSoDe: true,
+  cacNhan: ['Tìm hai số:'],
+  /* p, q bốc độc lập trong 1..9 rồi sắp lại n1 ≤ n2. KHÔNG thêm phép chặn nào ở đây, dù
+     l9-pt-bac-hai có chặn "hai nghiệm đối nhau": đã xét đủ ba ca coi là suy biến ở đó và không ca
+     nào áp dụng cho bộ này theo cùng lý do "trẻ đoán ra đáp án mà không cần làm toán":
+       - n1 = 0: không xảy ra được, miền đã là 1..9.
+       - n1 = n2 (hai số trùng nhau): "tìm hai số" vẫn còn nghĩa dù hai số bằng nhau — SGK không
+         đòi hai số PHẢI khác nhau — và tìm ra vẫn cần lập t² − s·t + p = 0 rồi giải, không đoán
+         được thẳng từ câu văn bản "tổng ..., tích ...".
+       - n1 = 1: không có mẹo nào lộ ra từ đề dạng văn bản; đây không phải một phương trình có hệ số
+         để áp dụng mẹo nhẩm nghiệm a+b+c=0 như ở l9-pt-bac-hai — không tương đương.
+     Không gian khóa ở đây vốn đã chật nhất Giai đoạn 4 (chỉ 45 khóa cho ngưỡng bienThe = 40, dư 5)
+     — thêm một phép chặn không cần thiết có thể đẩy con số đo được xuống dưới ngưỡng mà không đổi
+     lại gì về chất lượng đề, nên cố tình để nguyên miền đầy đủ. */
+  sinh(r) {
+    const p = r.nguyen(1, 9), q = r.nguyen(1, 9);
+    const n1 = Math.min(p, q), n2 = Math.max(p, q);
+    return {
+      de: { nhan: 'Tìm hai số:', noiDung: ['tổng ' + dinhDangSo(n1 + n2) + ', tích ' + dinhDangSo(n1 * n2)] },
+      dap: { kieu: 'tapSo', cac: n1 === n2 ? [n1] : [n1, n2] },
+      khoa: 'viet:' + n1 + ',' + n2
+    };
+  },
+  batBien(kq) {
+    const m = kq.khoa.match(/^viet:(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const n1 = Number(m[1]), n2 = Number(m[2]);
+    if (n1 < 1 || n1 > 9 || n2 < 1 || n2 > 9) return 'hai số ngoài 1..9: ' + kq.khoa;
+    if (n1 > n2) return 'hai số phải ghi theo thứ tự tăng dần trong khóa: ' + kq.khoa;
+    if (!kq.dap || kq.dap.kieu !== 'tapSo') return 'đáp án phải có kiểu tapSo';
+    const mong = n1 === n2 ? [n1] : [n1, n2];
+    if (kq.dap.cac.join(',') !== mong.join(',')) {
+      return 'đáp án [' + kq.dap.cac.join(',') + '] sai, phải là [' + mong.join(',') + ']';
+    }
+    /* dinhDangSo là hàm định dạng số dùng chung toàn dự án, đã được hàng chục bộ sinh khác kiểm
+       qua — không phải hàm riêng của l9-viet, nên rủi ro "hai vế đọc chung hàm sai" ở đây thấp. */
+    const mongDoiDe = 'tổng ' + dinhDangSo(n1 + n2) + ', tích ' + dinhDangSo(n1 * n2);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
@@ -5041,7 +5244,8 @@ baiKiemTra('cờ khoaKhongPhaiSoDe chỉ được dùng ở những bộ sinh đ
                     'l8-hang-dang-thuc', 'l8-phan-tich-nhan-tu',
                     'l8-rut-gon-phan-thuc', 'l8-cong-tru-phan-thuc', 'l8-nhan-chia-phan-thuc',
                     'l8-pt-bac-nhat',
-                    'l9-rut-gon-can', 'l9-truc-can-thuc', 'l9-can-bac-ba'];
+                    'l9-rut-gon-can', 'l9-truc-can-thuc', 'l9-can-bac-ba',
+                    'l9-he-pt', 'l9-pt-bac-hai', 'l9-viet'];
   const loi = [];
   for (const bs of soDangKy) {
     if (bs.khoaKhongPhaiSoDe && duocPhep.indexOf(bs.id) < 0) {
