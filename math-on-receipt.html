@@ -32,7 +32,7 @@ input[type="number"] { width: 5em; }
 .phan-so { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.15em; }
 .phan-so .tu { display: block; border-bottom: 1px solid #000; padding: 0 0.2em; }
 .phan-so .mau { display: block; padding: 0 0.2em; }
-.luy-thua sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
+.luy-thua sup, .da-thuc sup { font-size: 0.65em; vertical-align: super; line-height: 0; }
 .dong-ke { border-bottom: 1px solid #000; height: 5mm; clear: both; }
 .dong-dap-an { font-family: Consolas, "DejaVu Sans Mono", monospace; }
 .ghi-chu { color: #666; font-size: 0.85rem; }
@@ -2446,6 +2446,7 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
   if (typeof Poly.prototype.chia !== 'function') return ['thiếu Poly.prototype.chia'];
   const loi = [];
   let nem = false;
+  let thongBao = '';
   try {
     new Poly([0, 3]).chia(new Poly([0, 2]));
   } catch (e) {
@@ -2453,8 +2454,18 @@ baiKiemTra('Poly: chia ném lỗi khi hệ số không nguyên hoặc chia cho �
       return ['Poly hoặc phụ thuộc chưa gọi được: ' + e.message];
     }
     nem = true;
+    thongBao = e.message;
   }
-  if (!nem) loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
+  if (!nem) {
+    loi.push('3x : 2x cho hệ số 1,5 nên phải ném lỗi mà không ném');
+  } else if (thongBao.indexOf('Phép chia đa thức') < 0) {
+    /* Phải khẳng định NỘI DUNG thông báo, không chỉ "có ném lỗi". Hàm dựng Poly đã chặn mọi hệ số
+       không nguyên, nên một thương lẻ sẽ ném lỗi dù phép kiểm trong chia() có tồn tại hay không —
+       nếu bài này chỉ đòi "có ném lỗi" thì bỏ hẳn phép kiểm ấy đi cũng không bài nào đỏ, tức nó là
+       mã không ai kiểm được. Giá trị thật của phép kiểm là thông báo chỉ đúng vào bước chia. */
+    loi.push('lỗi ném ra "' + thongBao + '" không đến từ phép kiểm trong chia() mà từ hàm dựng Poly'
+      + ' — nghĩa là phép kiểm trong chia() không có tác dụng gì và không ai kiểm được nó');
+  }
   nem = false;
   try {
     new Poly([1, 1]).chia(new Poly([0]));
