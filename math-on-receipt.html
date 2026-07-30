@@ -1540,6 +1540,132 @@ dangKy({
   }
 });
 
+/* Số âm luôn bọc ngoặc để trẻ đọc rõ khi nó đứng cạnh dấu phép tính: "(−17) + 25" chứ không
+   "−17 + 25". Số không âm in như thường. Dấu âm là DAU_TRU (U+2212), không phải '-' ASCII. */
+function inSoCoDau(n) {
+  return n < 0 ? '(' + DAU_TRU + dinhDangSo(-n) + ')' : dinhDangSo(n);
+}
+
+/* ---- Lớp 6 ---- */
+
+dangKy({
+  id: 'l6-cong-tru-nguyen', lop: 6, ten: 'Cộng, trừ số nguyên', bienThe: 500,
+  sinh(r) {
+    const cong = r.nguyen(0, 1) === 0;
+    /* Ba tổ hợp dấu: (âm, dương), (dương, âm), (âm, âm). Bốc đều trong ba, nên mọi ca đều có
+       ít nhất một số âm — đúng ràng buộc batBien kiểm. */
+    const to = r.nguyen(0, 2);
+    const dauA = to === 1 ? 1 : -1;
+    const dauB = to === 0 ? 1 : -1;
+    const a = dauA * r.nguyen(1, 99);
+    const b = dauB * r.nguyen(1, 99);
+    return {
+      de: { nhan: null, noiDung: [inSoCoDau(a) + (cong ? ' + ' : ' ' + DAU_TRU + ' ') + inSoCoDau(b)] },
+      dap: cong ? a + b : a - b,
+      khoa: 'ctn' + (cong ? '+' : '-') + ':' + a + ',' + b
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ctn+') === 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const m = kq.khoa.match(/^ctn([+-]):(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]);
+    if (a < -99 || a > 99 || b < -99 || b > 99) return 'toán hạng ngoài −99..99: ' + kq.khoa;
+    if (a === 0 || b === 0) return 'toán hạng bằng 0 làm đề mất ý nghĩa: ' + kq.khoa;
+    if (a > 0 && b > 0) return 'cả hai toán hạng đều dương, đề không luyện được số âm: ' + kq.khoa;
+    const mongDoi = m[1] === '+' ? a + b : a - b;
+    if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    const mongDoiDe = inSoCoDau(a) + (m[1] === '+' ? ' + ' : ' ' + DAU_TRU + ' ') + inSoCoDau(b);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l6-nhan-chia-nguyen', lop: 6, ten: 'Nhân, chia số nguyên', bienThe: 400,
+  sinh(r) {
+    const to = r.nguyen(0, 2);
+    const dauA = to === 1 ? 1 : -1;
+    const dauB = to === 0 ? 1 : -1;
+    if (r.nguyen(0, 1) === 0) {
+      const a = dauA * r.nguyen(2, 12);
+      const b = dauB * r.nguyen(2, 12);
+      return {
+        de: { nhan: null, noiDung: [inSoCoDau(a) + ' ' + DAU_NHAN + ' ' + inSoCoDau(b)] },
+        dap: a * b, khoa: 'ncn x:' + a + ',' + b
+      };
+    }
+    const b = dauB * r.nguyen(2, 12);
+    const thuong = dauA * r.nguyen(2, 12);
+    const a = b * thuong;
+    return {
+      de: { nhan: null, noiDung: [inSoCoDau(a) + ' : ' + inSoCoDau(b)] },
+      dap: thuong, khoa: 'ncn ::' + a + ',' + b
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('ncn x') === 0 ? 'nhan' : 'chia'; },
+  batBien(kq) {
+    const m = kq.khoa.match(/^ncn ([x:]):(-?\d+),(-?\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const a = Number(m[2]), b = Number(m[3]);
+    if (b === 0) return 'số chia hoặc thừa số thứ hai bằng 0: ' + kq.khoa;
+    if (a === 0) return 'toán hạng thứ nhất bằng 0 làm đề mất ý nghĩa: ' + kq.khoa;
+    if (a > 0 && b > 0) return 'cả hai toán hạng đều dương, đề không luyện được dấu: ' + kq.khoa;
+    if (m[1] === 'x') {
+      if (Math.abs(a) > 12 || Math.abs(b) > 12) return 'thừa số vượt 12 về trị tuyệt đối: ' + kq.khoa;
+      if (kq.dap !== a * b) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    } else {
+      if (Math.abs(b) < 2 || Math.abs(b) > 12) return 'số chia ngoài 2..12 về trị tuyệt đối: ' + kq.khoa;
+      if (a % b !== 0) return a + ' không chia hết cho ' + b;
+      if (Math.abs(a / b) > 12) return 'thương vượt 12 về trị tuyệt đối: ' + kq.khoa;
+      if (kq.dap !== a / b) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    }
+    const mongDoiDe = inSoCoDau(a) + (m[1] === 'x' ? ' ' + DAU_NHAN + ' ' : ' : ') + inSoCoDau(b);
+    if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
+      return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
+        + ' (phải là "' + mongDoiDe + '")';
+    }
+    return true;
+  }
+});
+
+dangKy({
+  id: 'l6-phan-so-am', lop: 6, ten: 'Phân số có số âm', bienThe: 400,
+  sinh(r) {
+    const cong = r.nguyen(0, 1) === 0;
+    const to = r.nguyen(0, 2);
+    const dauA = to === 1 ? 1 : -1;
+    const dauB = to === 0 ? 1 : -1;
+    const A = new Frac(dauA * r.nguyen(1, 9), r.nguyen(2, 12));
+    const B = new Frac(dauB * r.nguyen(1, 9), r.nguyen(2, 12));
+    return {
+      de: { nhan: 'Tính:', noiDung: [[A, cong ? ' + ' : ' ' + DAU_TRU + ' ', B]] },
+      dap: (cong ? A.cong(B) : A.tru(B)).rutGon(),
+      khoa: 'psa' + (cong ? '+' : '-') + ':' + A.chuoi() + ',' + B.chuoi()
+    };
+  },
+  nhomKhoa(khoa) { return khoa.indexOf('psa+') === 0 ? 'cong' : 'tru'; },
+  batBien(kq) {
+    const m = kq.khoa.match(/^psa([+-]):(-?\d+)\/(\d+),(-?\d+)\/(\d+)$/);
+    if (!m) return 'khóa sai dạng: ' + kq.khoa;
+    const A = new Frac(Number(m[2]), Number(m[3]));
+    const B = new Frac(Number(m[4]), Number(m[5]));
+    if (A.mau < 2 || A.mau > 12 || B.mau < 2 || B.mau > 12) return 'mẫu số ngoài 2..12: ' + kq.khoa;
+    if (Math.abs(A.tu) < 1 || Math.abs(A.tu) > 9) return 'tử số thứ nhất ngoài 1..9 về trị tuyệt đối: ' + kq.khoa;
+    if (Math.abs(B.tu) < 1 || Math.abs(B.tu) > 9) return 'tử số thứ hai ngoài 1..9 về trị tuyệt đối: ' + kq.khoa;
+    if (A.tu > 0 && B.tu > 0) return 'cả hai phân số đều dương, đề không luyện được số âm: ' + kq.khoa;
+    if (!(kq.dap instanceof Frac)) return 'đáp án phải là Frac';
+    const mongDoi = m[1] === '+' ? A.cong(B) : A.tru(B);
+    if (!kq.dap.bang(mongDoi)) return 'đáp án ' + kq.dap.chuoi() + ' không khớp ' + kq.khoa;
+    if (soHoc.ucln(Math.abs(kq.dap.tu), kq.dap.mau) !== 1) return 'đáp án ' + kq.dap.chuoi() + ' chưa tối giản';
+    if (kq.dap.mau <= 0) return 'mẫu số đáp án phải dương: ' + kq.dap.chuoi();
+    return true;
+  }
+});
+
 /* ---- Chọn đề ---- */
 
 const TOI_DA_THU_LAI = 50;
