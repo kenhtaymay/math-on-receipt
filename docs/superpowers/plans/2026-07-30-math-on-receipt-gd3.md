@@ -1005,7 +1005,7 @@ Chạy lại — kỳ vọng **240/240**: task này chạy sau Task 4 nên xuấ
 
 ```js
 dangKy({
-  id: 'l6-thua-so-nguyen-to', lop: 6, ten: 'Phân tích ra thừa số nguyên tố', bienThe: 300,
+  id: 'l6-thua-so-nguyen-to', lop: 6, ten: 'Phân tích ra thừa số nguyên tố', bienThe: 180,
   khoaKhongPhaiSoDe: true,
   sinh(r) { throw new Error('chưa làm'); },
   batBien(kq) {
@@ -1017,6 +1017,10 @@ dangKy({
       return 'đáp án ' + JSON.stringify(kq.dap) + ' sai, phải là ' + JSON.stringify(mong) + ' cho ' + n;
     }
     if (mong.length < 2) return n + ' chỉ có một thừa số nguyên tố, đề không luyện được phân tích';
+    if (mong[mong.length - 1][0] > 13) {
+      return 'thừa số nguyên tố lớn nhất ' + mong[mong.length - 1][0] + ' vượt 13 — trẻ lớp 6 chưa'
+        + ' nhận ra số đó là nguyên tố: ' + kq.khoa;
+    }
     const mongDoiDe = dinhDangSo(n) + ' = ...';
     if (kq.de.noiDung.map(chuoiHoa).join('') !== mongDoiDe) {
       return 'đề in ra "' + kq.de.noiDung.map(chuoiHoa).join('') + '" không khớp khóa ' + kq.khoa
@@ -1047,7 +1051,7 @@ dangKy({
   batBien(kq) {
     const p = kq.khoa.replace('bcnn:', '').split(',').map(Number);
     if (p.length !== 2 || !Number.isInteger(p[0]) || !Number.isInteger(p[1])) return 'khóa sai dạng: ' + kq.khoa;
-    if (p[0] < 4 || p[0] > 30 || p[1] < 4 || p[1] > 30) return 'toán hạng ngoài 4..30: ' + kq.khoa;
+    if (p[0] < 4 || p[0] > 60 || p[1] < 4 || p[1] > 60) return 'toán hạng ngoài 4..60: ' + kq.khoa;
     const b = soHoc.bcnn(p[0], p[1]);
     if (kq.dap !== b) return 'đáp án ' + kq.dap + ' không khớp BCNN(' + p[0] + ', ' + p[1] + ') = ' + b;
     if (p[0] === p[1]) return 'hai số bằng nhau làm đề tầm thường: ' + kq.khoa;
@@ -1073,23 +1077,30 @@ Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. 
 
 - [ ] **Step 4: Viết thân `sinh`**
 
-`l6-thua-so-nguyen-to` — dựng ngược từ các thừa số nên chắc chắn có ít nhất hai thừa số khác nhau:
+`l6-thua-so-nguyen-to` — **liệt kê sẵn mọi số hợp lệ rồi bốc đều**, không dựng bằng cách nhân các thừa số.
+
+Cách dựng-bằng-nhân đã được thử và **hỏng**: `2 × 3 = 6` và `2 × 5 = 10` đều dưới cận `12` mà `batBien` đòi, nên `batBien` từ chối chúng; và nó chỉ cho **70 khóa khác nhau** trên 1000 hạt, xa dưới ngưỡng. Liệt kê sẵn thì mọi số đều trong cận **theo cách dựng**, và biến thể đạt trần của không gian.
+
+Đặt cạnh các hằng số của khối `[4]`, **dưới** `soHoc.phanTichNguyenTo`:
+
+```js
+/* Mọi số trong 12..999 có ít nhất hai thừa số nguyên tố khác nhau, và thừa số lớn nhất không vượt 13.
+   Điều kiện thứ hai là ràng buộc sư phạm: trẻ lớp 6 chưa nhận ra 97 là số nguyên tố, nên 194 = 2 × 97
+   không phải đề phân tích mà là đề đoán. Danh sách được TÍNH RA từ chính hai điều kiện ấy, không viết
+   tay, nên không thể có phần tử sai. Đo được đúng 212 số. */
+const L6_SO_PHAN_TICH = (function () {
+  const ds = [];
+  for (let n = 12; n <= 999; n++) {
+    const pt = soHoc.phanTichNguyenTo(n);
+    if (pt.length >= 2 && pt[pt.length - 1][0] <= 13) ds.push(n);
+  }
+  return ds;
+})();
+```
 
 ```js
   sinh(r) {
-    const NGUYEN_TO = [2, 3, 5, 7, 11, 13];
-    /* Dựng ngược: bốc hai thừa số nguyên tố khác nhau rồi nhân với số mũ nhỏ, nên n luôn có ít
-       nhất hai thừa số — đúng ràng buộc batBien kiểm. Vòng while có cận cứng vì chỉ số j được
-       dịch khi trùng, không phải bốc lại. */
-    const i = r.nguyen(0, NGUYEN_TO.length - 1);
-    let j = r.nguyen(0, NGUYEN_TO.length - 2);
-    if (j >= i) j++;
-    const p = NGUYEN_TO[i], q = NGUYEN_TO[j];
-    let n = p * q;
-    const themP = r.nguyen(0, 2);
-    for (let k = 0; k < themP && n * p <= 999; k++) n *= p;
-    const themQ = r.nguyen(0, 1);
-    for (let k = 0; k < themQ && n * q <= 999; k++) n *= q;
+    const n = r.chon(L6_SO_PHAN_TICH);
     return {
       de: { nhan: 'Phân tích ra thừa số nguyên tố:', noiDung: [dinhDangSo(n) + ' = ...'] },
       dap: soHoc.phanTichNguyenTo(n),
@@ -1098,17 +1109,24 @@ Bộ lọc `l6-` cũng bắt ba bộ sinh của Task 4 nhưng chúng đã xanh. 
   },
 ```
 
+**`bienThe` của bộ này là 180 chứ không phải 300**, và đó là con số có chủ ý: không gian khóa **chỉ có 212 phần tử** nên 300 là bất khả. Bốc đều trên 212 phần tử qua 1000 hạt cho đúng 212 khóa mỗi lần — bão hoà tất định, không phụ thuộc phân bố — nên dư 32 là ổn định, khác hẳn ca `l5-ti-so-phan-tram` ở Giai đoạn 2 (dư 5 vì phân bố lệch). Đây là cùng dạng với `l2-bang-chia` (20 khóa, ngưỡng 15).
+
 `l6-ucln` — dựng ngược từ ƯCLN nên nó luôn lớn hơn 1:
 
 ```js
   sinh(r) {
     const d = r.nguyen(2, 12);
-    /* Hai thừa số phải nguyên tố cùng nhau để ƯCLN đúng bằng d. Dùng vòng dịch chỉ số thay vì
-       bốc lại: bốc u rồi bốc v trong các số nguyên tố cùng nhau với u. Dựng tập hợp ấy rồi bốc
-       đều — cận cứng, không thử lại. */
-    const u = r.nguyen(2, Math.floor(200 / d));
+    /* Hai thừa số phải nguyên tố cùng nhau để ƯCLN đúng bằng d. Dựng tập hợp các v hợp lệ rồi bốc
+       đều — cận cứng, không thử lại.
+
+       CẬN DƯỚI của u và v là max(2, ceil(8/d)), KHÔNG phải 2. Với d = 2 mà u = 3 thì a = 6, dưới
+       cận 8 mà batBien đòi, và batBien sẽ từ chối. Đã thử với cận dưới 2 và nó sinh ra ucln:6,51
+       ngay ở hạt thứ 66. */
+    const canDuoi = Math.max(2, Math.ceil(8 / d));
+    const tran = Math.floor(200 / d);
+    const u = r.nguyen(canDuoi, tran);
     const hopLe = [];
-    for (let v = 2; v <= Math.floor(200 / d); v++) {
+    for (let v = canDuoi; v <= tran; v++) {
       if (v !== u && soHoc.ucln(u, v) === 1) hopLe.push(v);
     }
     /* Khẳng định, không phải nhánh dự phòng: với d ≤ 12 thì Math.floor(200/d) ≥ 16, nên trong
@@ -1134,17 +1152,20 @@ Câu ném lỗi trên là **khẳng định**, không phải nhánh sinh đề. 
 
 ```js
   sinh(r) {
+    /* TRẦN là 60, không phải 30. Với trần 30 thì không gian khóa chỉ cho 193 khóa khác nhau trên
+       1000 hạt, xa dưới ngưỡng bienThe 400 — đã đo. Trần 45 cho 364, vẫn thiếu. Trần 60 cho 504,
+       dư 104. BCNN của hai số đến 60 vẫn đúng tầm lớp 6: BCNN(48, 60) = 240. */
     const d = r.nguyen(2, 6);
-    const u = r.nguyen(2, Math.floor(30 / d));
+    const canDuoi = Math.max(2, Math.ceil(4 / d));
+    const tranUV = Math.floor(60 / d);
+    const u = r.nguyen(canDuoi, tranUV);
     const hopLe = [];
-    for (let v = 2; v <= Math.floor(30 / d); v++) {
+    for (let v = canDuoi; v <= tranUV; v++) {
       if (v !== u) hopLe.push(v);
     }
+    /* Khẳng định, không phải nhánh dự phòng: với d ≤ 6 thì tranUV ≥ 10 nên luôn có v khác u. */
     if (hopLe.length === 0) {
-      return {
-        de: { nhan: 'Tìm BCNN:', noiDung: ['BCNN(' + dinhDangSo(2 * d) + ', ' + dinhDangSo(3 * d) + ')'] },
-        dap: soHoc.bcnn(2 * d, 3 * d), khoa: 'bcnn:' + (2 * d) + ',' + (3 * d)
-      };
+      throw new Error('l6-bcnn: không tìm được v khác u (d=' + d + ') — cận đã bị sửa');
     }
     const v = r.chon(hopLe);
     const a = d * u, b = d * v;
