@@ -4,6 +4,8 @@ Sinh đề toán ngẫu nhiên cho học sinh lớp 1 đến lớp 9, in ngay tr
 
 Một file HTML duy nhất. Nhấp đúp là chạy. Không cần cài gì, không cần mạng, không cần tài khoản.
 
+**Dùng thử ngay:** https://kenhtaymay.github.io/math-on-receipt/
+
 ---
 
 ## Vì sao có nó
@@ -101,3 +103,18 @@ Một nguyên tắc xuyên suốt: **một phép kiểm chỉ được tính là
 - **Chỉ có bài tính toán.** Không có toán có lời văn, không hình học, không biểu đồ.
 - **Ở khổ A4, hành vi ngắt trang chưa được kiểm tự động.** Việc bài không bị cắt ngang giữa hai cột thì đã có phép kiểm; còn việc trình duyệt chia trang khi in nhiều trang thì chưa có cách đo tự động, mới chỉ xem bằng mắt trên bản PDF.
 - Đã thử trên Chrome. Các trình duyệt khác nhiều khả năng chạy được nhưng chưa kiểm.
+
+## Giấy phép
+
+[0BSD](LICENSE) — dùng, sửa, phân phối vào bất kỳ mục đích gì, thương mại hay không, **không cần xin phép và không cần ghi nguồn**. Không kèm bảo hành.
+
+Cứ lấy về, sửa cho hợp lớp con bạn, đưa cho hàng xóm. Không phải hỏi ai.
+
+## Ghi chú về các file trong repo
+
+| File | Là gì |
+|---|---|
+| `math-on-receipt.html` | **Toàn bộ ứng dụng.** Chỉ cần file này. |
+| `index.html` | Vài dòng chuyển hướng, chỉ để GitHub Pages mở được ứng dụng từ địa chỉ gốc. Không chứa chương trình. |
+| `chay-test.js` | Công cụ chạy kiểm tra dưới Node, chỉ dùng lúc phát triển. |
+| `docs/` | Bản thiết kế và hồ sơ nghiệm thu từng giai đoạn. |
