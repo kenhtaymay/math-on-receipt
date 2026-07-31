@@ -1663,6 +1663,14 @@ dangKy({
     const pt = p[0] * 100 / p[1];
     if (!Number.isInteger(pt)) return 'tỉ số phần trăm của ' + kq.khoa + ' không nguyên: ' + pt;
     if (kq.dap !== pt + '%') return 'đáp án ' + JSON.stringify(kq.dap) + ' sai, phải là ' + pt + '%';
+    /* Chữ " và " chính là phép toán — nó nói cho người đọc biết đây là tỉ số của hai số, không phải
+       tổng hay hiệu. Nhãn 'Tìm tỉ số phần trăm:' đã được cacNhan canh riêng (nằm trong de.nhan, không
+       thuộc de.noiDung — xem dungDe()), nên phép so dưới đây chỉ cần canh noiDung. */
+    const mongDoiDe = dinhDangSo(p[0]) + ' và ' + dinhDangSo(p[1]);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -1686,6 +1694,14 @@ dangKy({
     const mongDoi = p[1] * p[0] / 100;
     if (!Number.isInteger(mongDoi)) return 'kết quả ' + kq.khoa + ' không nguyên: ' + mongDoi;
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    /* Đáp án đúng không đảm bảo ĐỀ đúng: chữ "% của " là chính phép toán của bài, không phải trang
+       trí. Đối chiếu chuỗi đề dựng từ khóa để bắt cả trường hợp chữ bị đổi (ví dụ "% cộng với ") lẫn
+       trường hợp số gốc in thô không qua dinhDangSo. */
+    const mongDoiDe = p[0] + '% của ' + dinhDangSo(p[1]);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -1984,6 +2000,17 @@ dangKy({
     if (kq.dap !== d) return 'đáp án ' + kq.dap + ' không khớp ƯCLN(' + p[0] + ', ' + p[1] + ') = ' + d;
     if (d === 1) return 'ƯCLN bằng 1 làm đề mất ý nghĩa: ' + kq.khoa;
     if (p[0] === p[1]) return 'hai số bằng nhau làm đề tầm thường: ' + kq.khoa;
+    /* Chữ "ƯCLN(" trong noiDung không được nhãn 'Tìm ƯCLN:' che chở — dungDe() vẽ de.nhan thành một
+       div riêng ("nhan-de"), tách khỏi de.noiDung (các div "dong-de"), nên kq.de.noiDung.map(chuoiHoa)
+       KHÔNG bao gồm nhãn. Nếu "ƯCLN(" trôi thành "BCNN(" thì nhãn ở trên vẫn đứng yên nhưng biểu thức
+       ngay dưới đổi phép toán — trẻ đọc biểu thức, tính BCNN, và bị chấm sai vì đáp án trên màn hình
+       là ƯCLN. Vì nhãn không thuộc noiDung, phép so dưới đây chỉ cần canh noiDung — cacNhan đã canh
+       nhãn riêng, hai lớp bổ nhau chứ không chồng nhau. */
+    const mongDoiDe = 'ƯCLN(' + dinhDangSo(p[0]) + ', ' + dinhDangSo(p[1]) + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
@@ -2022,6 +2049,15 @@ dangKy({
     if (kq.dap !== b) return 'đáp án ' + kq.dap + ' không khớp BCNN(' + p[0] + ', ' + p[1] + ') = ' + b;
     if (p[0] === p[1]) return 'hai số bằng nhau làm đề tầm thường: ' + kq.khoa;
     if (b === p[0] * p[1]) return 'hai số nguyên tố cùng nhau, BCNN chỉ là phép nhân: ' + kq.khoa;
+    /* Đối xứng với l6-ucln: chữ "BCNN(" trong noiDung không được nhãn 'Tìm BCNN:' che chở, vì
+       dungDe() vẽ de.nhan tách khỏi de.noiDung. Nếu "BCNN(" trôi thành "ƯCLN(" thì nhãn vẫn đứng yên
+       nhưng biểu thức đổi phép toán — trẻ đọc biểu thức, tính ƯCLN, và bị chấm sai vì đáp án trên
+       màn hình là BCNN. Phép so dưới đây chỉ canh noiDung — cacNhan đã canh nhãn riêng rồi. */
+    const mongDoiDe = 'BCNN(' + dinhDangSo(p[0]) + ', ' + dinhDangSo(p[1]) + ')';
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
