@@ -55,7 +55,7 @@ Số dòng kẻ để con làm bài tự đổi theo lớp (lớp 1–2 là 3 d�
 | **58mm** (mặc định) | giấy in nhiệt, nội dung 48mm | một cột |
 | **A4** | giấy thường | **hai cột**, đỡ phí giấy |
 
-Chọn ở ô **Khổ giấy**. Mỗi đề được thiết kế để cao không quá 20mm trên dải giấy nhiệt, và có phép kiểm tự động đo từng dạng bài để bảo đảm không có đề nào tràn ra ngoài mép giấy.
+Chọn ở ô **Khổ giấy**. Mỗi đề được thiết kế để cao không quá 20mm — ngân sách này áp cho **cả hai khổ giấy**, không riêng giấy nhiệt — và có phép kiểm tự động đo từng dạng bài để bảo đảm không có đề nào tràn ra ngoài mép giấy.
 
 ## Máy in của tôi in bị lệch thì sao
 
