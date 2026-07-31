@@ -55,9 +55,11 @@ Số dòng kẻ để con làm bài tự đổi theo lớp (lớp 1–2 là 3 d�
 | | Bề rộng | Cách bày |
 |---|---|---|
 | **58mm** (mặc định) | giấy in nhiệt, nội dung 48mm | một cột |
-| **A4** | giấy thường | **hai cột**, đỡ phí giấy |
+| **A4** | giấy thường | **ba cột** (mỗi cột 58mm, cách nhau 8mm), đỡ phí giấy |
 
 Chọn ở ô **Khổ giấy**. Mỗi đề được thiết kế để cao không quá 20mm — ngân sách này áp cho **cả hai khổ giấy**, không riêng giấy nhiệt — và có phép kiểm tự động đo từng dạng bài để bảo đảm không có đề nào tràn ra ngoài mép giấy.
+
+Ba cột tiết kiệm được bao nhiêu: một tờ 30 bài lớp 9 (10 dòng kẻ mỗi bài) xuất ra PDF hết **3 trang**, so với **4 trang** của bản hai cột trước đây.
 
 ## Máy in của tôi in bị lệch thì sao
 
@@ -101,7 +103,8 @@ Một nguyên tắc xuyên suốt: **một phép kiểm chỉ được tính là
 ## Giới hạn đã biết
 
 - **Chỉ có bài tính toán.** Không có toán có lời văn, không hình học, không biểu đồ.
-- **Ở khổ A4, hành vi ngắt trang chưa được kiểm tự động.** Việc bài không bị cắt ngang giữa hai cột thì đã có phép kiểm; còn việc trình duyệt chia trang khi in nhiều trang thì chưa có cách đo tự động, mới chỉ xem bằng mắt trên bản PDF.
+- **Ở khổ A4, hành vi ngắt trang chưa được kiểm tự động.** Việc bài không bị cắt ngang giữa các cột thì đã có phép kiểm; còn việc trình duyệt chia trang khi in nhiều trang thì chưa có cách đo tự động, mới chỉ xem bằng mắt trên bản PDF.
+- **Cột A4 sát ngưỡng xuống dòng.** Ở bề rộng cột dưới 57mm, dạng bài `l5-chuyen-doi` xuống thêm một dòng và cao 19,6mm trên ngân sách 20mm. Cột hiện tại là 58mm nên ca cao nhất chỉ 15,1mm, nhưng ai nới khe cột (`column-gap`) hay phóng to `--co-chu` của khổ A4 thì phải chỉnh `--kho-in` theo và chạy lại phép kiểm.
 - Đã thử trên Chrome. Các trình duyệt khác nhiều khả năng chạy được nhưng chưa kiểm.
 
 ## Giấy phép

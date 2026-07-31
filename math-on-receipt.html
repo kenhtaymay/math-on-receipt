@@ -9,7 +9,7 @@
    Nếu chữ quá nhỏ hoặc quá to, chỉnh --co-chu.
    --kho-in là bề rộng MỘT CỘT bài (.khung-do đo khổ giấy luôn dùng biến này).
    --kho-to là bề rộng CẢ TỜ ĐỀ (#to-de dùng biến này) — ở khổ nhiệt hai biến bằng nhau,
-   ở A4 hai cột thì --kho-to (190mm) rộng hơn hẳn --kho-in (90mm, bề rộng một cột).
+   ở A4 ba cột thì --kho-to (190mm) rộng hơn hẳn --kho-in (57mm, bề rộng một cột).
    --so-cot là số cột của #to-de, đổi cùng lúc với khổ giấy qua datKhoGiay(). */
 :root { --kho-in: 48mm; --kho-to: 48mm; --co-chu: 11px; --so-cot: 1; }
 body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.5; }
@@ -23,8 +23,8 @@ input[type="number"] { width: 5em; }
 #nut-tao-de { font-size: 1rem; padding: 8px 20px; }
 #ket-qua { display: flex; gap: 24px; align-items: flex-start; margin-top: 20px; }
 #cot-de, #cot-dap-an { flex: 1 1 320px; min-width: 0; }
-#to-de { width: var(--kho-to); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; column-count: var(--so-cot, 1); column-gap: 10mm; }
-/* column-span: all — ở A4 hai cột (#to-de có column-count: 2), không có nó thì tiêu đề tờ đề và
+#to-de { width: var(--kho-to); font: var(--co-chu)/1.45 Consolas, "DejaVu Sans Mono", monospace; border: 1px dashed #bbb; padding: 4mm 0; column-count: var(--so-cot, 1); column-gap: 8mm; }
+/* column-span: all — ở A4 ba cột (#to-de có column-count: 3), không có nó thì tiêu đề tờ đề và
    dòng Họ tên/Ngày nằm gọn trong cột 1 thay vì trải ngang cả tờ giấy. Ở khổ nhiệt một cột,
    column-span: all không có tác dụng gì (chỉ một cột để "trải ngang"), nên an toàn để luôn bật. */
 .dau-to-de { text-align: center; font-weight: bold; margin-bottom: 2mm; column-span: all; }
@@ -88,7 +88,7 @@ input[type="number"] { width: 5em; }
       <label>Số dòng kẻ <input id="o-so-dong" type="number" min="0" max="15"></label>
       <label>Khổ giấy <select id="o-kho-giay">
         <option value="nhiet" selected>58mm (giấy in nhiệt)</option>
-        <option value="a4">A4</option>
+        <option value="a4">A4 (3 cột)</option>
       </select></label>
     </div>
     <fieldset id="khung-dang-bai">
@@ -3823,7 +3823,18 @@ function cssKhoGiay(kho) {
 
 const KHO_GIAY = {
   nhiet: { khoIn: '48mm', khoTo: '48mm', coChu: '11px', soCot: '1' },
-  a4:    { khoIn: '90mm', khoTo: '190mm', coChu: '12px', soCot: '2' }
+  /* A4 dọc rộng 210mm, trừ lề 10mm mỗi bên còn 190mm (--kho-to). Ba cột cách nhau 8mm (column-gap
+     của #to-de) nên mỗi cột thật sự rộng đúng (190 − 2×8)/3 = 58mm; --kho-in lấy 57mm để khung đo
+     hẹp hơn cột thật 1mm, không bao giờ rộng hơn.
+
+     Vì sao khe cột là 8mm chứ không phải 10mm như bản hai cột: đã ĐO chiều cao lớn nhất của cả 70
+     bộ sinh (100 hạt mỗi bộ) ở nhiều bề rộng khung, và có một "vách" nằm giữa 56,5mm và 57mm —
+     dưới vách, l5-chuyen-doi xuống thêm một dòng và cao 19,6mm, chỉ còn 0,4mm dưới ngân sách 20mm;
+     từ 57mm trở lên, ca cao nhất là l4-rut-gon-phan-so với 15,1mm (dư ~25%). Khe 10mm cho cột
+     56,67mm tức là rơi ngay dưới vách; khe 8mm đẩy cột lên 58mm, qua hẳn vách. Nếu sau này ai nới
+     khe cột trở lại, hãy đo lại chiều cao trước — bài kiểm tra "vừa khổ giấy A4 ba cột" đo ở
+     --kho-in, nên nó sẽ bắt được, nhưng chỉ khi --kho-in được sửa theo cho khớp. */
+  a4:    { khoIn: '57mm', khoTo: '190mm', coChu: '12px', soCot: '3' }
 };
 
 function datKhoGiay(kho) {
@@ -5926,7 +5937,7 @@ if (typeof document !== 'undefined') {
       if (typeof datKhoGiay !== 'function') return ['thiếu hàm datKhoGiay'];
       datKhoGiay('a4');
       const g = document.documentElement.style;
-      const mongDoi = { '--kho-in': '90mm', '--kho-to': '190mm', '--co-chu': '12px', '--so-cot': '2' };
+      const mongDoi = { '--kho-in': '57mm', '--kho-to': '190mm', '--co-chu': '12px', '--so-cot': '3' };
       for (const bien of Object.keys(mongDoi)) {
         const co = g.getPropertyValue(bien).trim();
         if (co !== mongDoi[bien]) loi.push(bien + ': được "' + co + '", phải là "' + mongDoi[bien] + '"');
@@ -6012,24 +6023,29 @@ if (typeof document !== 'undefined') {
     return loi;
   });
 
-  baiKiemTra('khổ giấy: mọi bộ sinh vừa khổ giấy A4 hai cột (90mm/12px, cả bề rộng lẫn chiều cao)', function () {
+  baiKiemTra('khổ giấy: mọi bộ sinh vừa khổ giấy A4 ba cột (57mm/12px, cả bề rộng lẫn chiều cao)', function () {
     /* Bản trước của bài này tự chép lại logic đo của doKhoGiay() thay vì gọi hàm thật, và mắc ba
        thiếu sót cùng lúc:
-       1) đặt --kho-in: 90mm nhưng QUÊN --co-chu: 12px, nên đo ở cỡ chữ khổ nhiệt (11px) chứ không
-          phải cỡ chữ A4 thật (12px) — chữ nhỏ hơn thì dễ "vừa" hơn, con số ĐẠT không đáng tin;
+       1) đặt --kho-in thủ công nhưng QUÊN --co-chu: 12px, nên đo ở cỡ chữ khổ nhiệt (11px) chứ
+          không phải cỡ chữ A4 thật (12px) — chữ nhỏ hơn thì dễ "vừa" hơn, con số ĐẠT không đáng tin;
        2) chỉ soi 4/70 bộ sinh (CAC_BO_RONG_NHAT), bỏ qua 66 bộ còn lại;
        3) bỏ hẳn phép đo chiều cao — chỉ canh scrollWidth, không canh scrollHeight.
        Tham số hoá doKhoGiay(bs, soCa, kho) rồi gọi lại nó ở đây (kho='a4') vá cả ba thiếu sót cùng
        lúc: đúng --co-chu, đủ mọi bộ sinh, và có luôn phép đo chiều cao (doKhoGiay tự làm cả hai).
-       Đã đo bù toàn bộ 70 bộ ở đúng 90mm/12px trước khi thay bài này — không bộ nào tràn.
 
-       QUAN TRỌNG — bài này KHÔNG THỂ ĐỎ MỘT MÌNH với các thông số KHO_GIAY hiện hành: cột A4
-       (90mm/12px) rộng hơn khổ nhiệt (48mm/11px) ở MỌI chiều (bề rộng khung 90mm > 48mm, và cỡ
-       chữ 12px > 11px chỉ khiến nội dung phình theo font ~9% trong khi khung rộng thêm tới ~88% —
-       phần khung rộng thêm luôn lấn át phần chữ phình thêm). Bất kỳ đề nào vừa 70 bài "vừa khổ giấy
-       58mm" (kho mặc định 'nhiet') thì về mặt toán học chắc chắn cũng vừa ở đây — bài này là LƯỚI
-       DỰ PHÒNG cho ngày ai đó đổi thông số KHO_GIAY.a4 (vd thu hẹp khoIn hoặc phóng to coChu) làm
-       quan hệ bao trùm ấy không còn đúng nữa, không phải một phép canh độc lập với 70 bài kia. */
+       QUAN TRỌNG — biên an toàn của bài này MỎNG hơn hẳn thời A4 hai cột (90mm/12px), và đó là lý
+       do nó đáng chạy chứ không còn là lưới dự phòng suông. Cột A4 ba cột chỉ rộng 57mm so với
+       48mm của khổ nhiệt (+19%), trong khi cỡ chữ 12px so với 11px làm nội dung phình ~9%; trừ đi
+       2×3mm lề của .bai ở cả hai khổ thì phần chứa chữ là 51mm so với 42mm (+21%) — chỉ còn
+       khoảng 11% dư so với khổ nhiệt, thay vì ~72% như hồi hai cột. Với 90mm thì quan hệ bao trùm
+       "vừa 58mm ⇒ chắc chắn vừa A4" đúng một cách hiển nhiên; với 57mm thì phần dư ấy là thật
+       nhưng hẹp, nên một bộ sinh chỉ cần rộng thêm chút ít so với hiện nay là vừa khổ nhiệt mà
+       tràn cột A4, và bài này sẽ đỏ trong khi 70 bài "vừa khổ giấy 58mm" vẫn xanh.
+
+       Ràng buộc CẮN THẬT ở đây là CHIỀU CAO, không phải bề rộng: đo cả 70 bộ × 100 hạt ở 57mm/12px
+       cho ca cao nhất 15,1mm (l4-rut-gon-phan-so hạt 1) trên ngân sách 20mm, và không ca nào tràn
+       ngang. Nhưng chỉ cần hẹp thêm nửa milimét — ở 56,5mm — thì l5-chuyen-doi xuống thêm một dòng
+       và vọt lên 19,6mm, sát trần. Xem chú thích ở KHO_GIAY.a4 để biết vì sao khe cột là 8mm. */
     const loi = [];
     for (const bs of soDangKy) {
       for (const m of doKhoGiay(bs, SO_CA_DO_KHO_GIAY, 'a4')) loi.push(bs.id + ' ' + m);
@@ -6038,8 +6054,8 @@ if (typeof document !== 'undefined') {
   });
 
   baiKiemTra('khổ giấy: tiêu đề tờ đề và dòng Họ tên/Ngày trải hết #to-de ở A4 (không co về một cột)', function () {
-    /* .dau-to-de, .dong-dau, .duong-ngan cần column-span: all để trải ngang cả tờ giấy A4 hai cột
-       (#to-de có column-count: 2 ở A4) — không có nó, ba phần tử này nằm gọn trong cột 1. Không bài
+    /* .dau-to-de, .dong-dau, .duong-ngan cần column-span: all để trải ngang cả tờ giấy A4 ba cột
+       (#to-de có column-count: 3 ở A4) — không có nó, ba phần tử này nằm gọn trong cột 1. Không bài
        nào canh điều này trước đây: xóa "column-span: all" khỏi cả ba quy tắc CSS vẫn để mọi bài
        khác xanh — đúng loại lỗ hổng mà bài CSS số mũ (".nhan-tu sup") vừa được vá.
 
@@ -6066,7 +6082,7 @@ if (typeof document !== 'undefined') {
       const duong = document.createElement('div');
       duong.className = 'duong-ngan';
       boc.appendChild(duong);
-      // Cần nội dung thật để #to-de có bề rộng đầy đủ hai cột — #to-de rỗng thì phép so bên dưới
+      // Cần nội dung thật để #to-de có bề rộng đầy đủ ba cột — #to-de rỗng thì phép so bên dưới
       // vô nghĩa (không có gì buộc nó rộng hết khổ giấy).
       const ketQua = chonDe({ idDuocChon: layTheoLop(9).map(function (bs) { return bs.id; }), soBai: 30, rng: taoRng(1) });
       ketQua.bai.forEach(function (muc, i) { boc.appendChild(dungBai(i + 1, muc, 0)); });
@@ -6075,7 +6091,7 @@ if (typeof document !== 'undefined') {
       const cacPhan = [['.dau-to-de', dau.getBoundingClientRect()], ['.dong-dau', hoTen.getBoundingClientRect()],
         ['.duong-ngan', duong.getBoundingClientRect()]];
       // Sàn 90%: chừa sai số nhỏ do border/margin, nhưng phải trải GẦN HẾT #to-de — nếu
-      // column-span: all mất, bề rộng chỉ còn khoảng nửa #to-de (co về cột 1).
+      // column-span: all mất, bề rộng chỉ còn khoảng một phần ba #to-de (co về cột 1).
       const SAN = 0.9;
       for (const [ten, r] of cacPhan) {
         if (r.width < rToDe.width * SAN) {
@@ -6147,11 +6163,13 @@ if (typeof document !== 'undefined') {
             + ' rect, phải là 1 — bị cắt ngang qua ranh giới cột');
         }
       }
-      // Đối chứng dương: nội dung phải THẬT SỰ dùng cả hai cột (ít nhất hai vị trí trái khác
-      // nhau), nếu không phép kiểm không có ranh giới cột nào để canh và "đạt" một cách vô nghĩa.
-      if (cacTrai.size < 2) {
-        loi.push('nội dung chưa tràn sang cột thứ hai (chỉ thấy ' + cacTrai.size
-          + ' vị trí trái khác nhau trong các rect) — chưa có ranh giới cột nào để canh, hãy tăng số bài');
+      // Đối chứng dương: nội dung phải THẬT SỰ dùng cả ba cột (ít nhất ba vị trí trái khác nhau),
+      // nếu không phép kiểm không có đủ ranh giới cột để canh và "đạt" một cách vô nghĩa. Ngưỡng
+      // này phải bằng đúng số cột của khổ A4 — để 2 thì bài vẫn xanh dù cột thứ ba bỏ trống.
+      const SO_COT_A4 = Number(KHO_GIAY.a4.soCot);
+      if (cacTrai.size < SO_COT_A4) {
+        loi.push('nội dung chưa dùng hết ' + SO_COT_A4 + ' cột (chỉ thấy ' + cacTrai.size
+          + ' vị trí trái khác nhau trong các rect) — chưa đủ ranh giới cột để canh, hãy tăng số bài');
       }
     } finally {
       boc.remove();
@@ -6171,7 +6189,7 @@ function laCheDoKiemTra() {
 
 function doKhoGiay(bs, soCa, kho) {
   /* kho mặc định 'nhiet' — giữ nguyên hành vi cũ cho 70 bài "vừa khổ giấy 58mm" đăng ký bên dưới.
-     Truyền 'a4' để đo đúng cỡ chữ và bề rộng cột A4 thật (12px/90mm) thay vì đo hờ ở cỡ chữ khổ
+     Truyền 'a4' để đo đúng cỡ chữ và bề rộng cột A4 thật (12px/57mm) thay vì đo hờ ở cỡ chữ khổ
      nhiệt — xem bài "khổ giấy: mọi bộ sinh vừa khổ giấy A4" dùng tham số này. */
   const k = KHO_GIAY[kho || 'nhiet'];
   if (!k) throw new Error('doKhoGiay: khổ giấy không biết: ' + kho);
