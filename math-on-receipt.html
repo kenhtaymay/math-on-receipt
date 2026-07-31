@@ -1686,6 +1686,14 @@ dangKy({
     const mongDoi = p[1] * p[0] / 100;
     if (!Number.isInteger(mongDoi)) return 'kết quả ' + kq.khoa + ' không nguyên: ' + mongDoi;
     if (kq.dap !== mongDoi) return 'đáp án ' + kq.dap + ' không khớp ' + kq.khoa;
+    /* Đáp án đúng không đảm bảo ĐỀ đúng: chữ "% của " là chính phép toán của bài, không phải trang
+       trí. Đối chiếu chuỗi đề dựng từ khóa để bắt cả trường hợp chữ bị đổi (ví dụ "% cộng với ") lẫn
+       trường hợp số gốc in thô không qua dinhDangSo. */
+    const mongDoiDe = p[0] + '% của ' + dinhDangSo(p[1]);
+    const deThat = kq.de.noiDung.map(chuoiHoa).join('');
+    if (deThat !== mongDoiDe) {
+      return 'đề in ra "' + deThat + '" không khớp khóa ' + kq.khoa + ' (phải là "' + mongDoiDe + '")';
+    }
     return true;
   }
 });
